@@ -1,0 +1,52 @@
+{
+  "blend": "mclaren_mp4_4.blend",
+  "sun": [
+    3.2,
+    252
+  ],
+  "scenery": "track",
+  "hills": true,
+  "hide": [
+    "Marker_",
+    "Hinge_"
+  ],
+  "shots": {
+    "card": {
+      "camera": [
+        5.4,
+        4.3,
+        0.75
+      ],
+      "target": [
+        0.1,
+        0.0,
+        0.5
+      ],
+      "lens": 40,
+      "size": [
+        1200,
+        900
+      ],
+      "frame": 1
+    },
+    "hero": {
+      "camera": [
+        7.4,
+        5.4,
+        1.05
+      ],
+      "target": [
+        -0.2,
+        0.0,
+        0.5
+      ],
+      "lens": 33,
+      "shift": -0.3,
+      "size": [
+        2000,
+        900
+      ],
+      "frame": 1
+    }
+  }
+}

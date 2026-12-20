@@ -1,0 +1,11 @@
+{
+  "blend": "space_shuttle.blend",
+  "sun": [5.0, 330],
+  "scenery": "field",
+  "hills": true,
+  "hide": ["Prop_", "Marker_"],
+  "shots": {
+    "card": { "camera": [32.5, -26.5, 8.0], "target": [3.0, 0.0, 3.4], "fov": 42, "size": [1200, 900], "frame": 720 },
+    "hero": { "camera": [36.0, -30.0, 5.5], "target": [-3.0, 0.0, 6.0], "fov": 42, "size": [2000, 900], "frame": 720 }
+  }
+}

@@ -1,9 +1,11 @@
 """
-Render the exhibit images with Cycles: one still per timeline phase, plus the card and hero.
+Render the exhibit images with Cycles: one still per timeline phase. (The card and hero come from
+the museum's shared golden-hour script: python -c "exec(open('tools/render-thumbnails.py').read())"
+-- space-shuttle, run from the repository root, with the shots in thumbnails.json.)
 
     python scripts/render.py                      # everything, into renders/
     python scripts/render.py -- --phase 3         # one phase
-    python scripts/render.py -- --only card,hero  # just these
+    python scripts/render.py -- --only card,hero  # the old blue-sky card and hero, for comparison
     python scripts/render.py -- --scale 50 --samples 16 --out /tmp/preview
 
 Phase cameras use the `view` of each phase in timeline.json (the web page's camera, in its
@@ -151,7 +153,7 @@ def main():
         v = phase["view"]
         render(os.path.join(args.out, os.path.basename(phase["image"])), phase["still"],
                three_to_blender(v["position"]), three_to_blender(v["target"]), 1280, 720, i in SPACE_PHASES, args)
-    if args.phase is None:
+    if args.phase is None and only:  # card and hero only when asked for by name
         for name, (pos, tgt, frame, w, h) in SHOTS.items():
             if only and name not in only:
                 continue
