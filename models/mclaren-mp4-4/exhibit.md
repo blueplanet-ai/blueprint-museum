@@ -11,7 +11,7 @@ hero: hero.jpg
 model: model.glb
 timeline: false
 scale: "1:1 (1 unit = 1 m)"
-environment: studio
+environment: showroom
 view:
   position: [4.3, 1.8, -3.5]
   target: [0.1, 0.35, 0]

@@ -9,6 +9,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addBayEnvironment } from './environments';
+import { addShowroomEnvironment, BACKDROPS, type Backdrop } from './showroom';
 import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
@@ -19,7 +20,7 @@ export interface ViewerConfig {
   model: string; // URL of the GLB
   assetBase: string; // URL of the model's asset folder, ending in /
   timeline: boolean;
-  environment: 'studio' | 'bay';
+  environment: 'studio' | 'bay' | 'showroom';
   view?: View;
   hide: string[];
   insideHide: string[];
@@ -101,11 +102,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     update?: (camera: THREE.Camera, dt?: number) => void;
     prepareModel?: (model: THREE.Object3D) => void;
     setShadows?: (on: boolean) => void;
+    setBackdrop?: (name: Backdrop) => void;
   } = {};
   let studioKey: THREE.DirectionalLight | null = null;
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.49;
+  } else if (config.environment === 'showroom') {
+    env = addShowroomEnvironment(scene, renderer);
+    controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
   } else {
     scene.background = new THREE.Color('#12151c');
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -208,7 +213,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
     const dist = (radius * margin) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
     const dir = camera.position.clone().sub(controls.target).normalize();
-    if (config.environment === 'bay' && dir.y < 0.15) dir.y = 0.15;
+    if (config.environment !== 'studio' && dir.y < 0.15) dir.y = 0.15;
     moveCamera({ position: center.clone().addScaledVector(dir.normalize(), dist), target: center });
   }
 
@@ -505,6 +510,20 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     groundButton?.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} the ground (G)`);
   }
   groundButton?.addEventListener('click', () => setGround(!groundShown));
+
+  // Backdrop buttons (showroom environment): remembered between visits.
+  const backdropButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-backdrop]')];
+  function setBackdrop(name: Backdrop) {
+    env.setBackdrop?.(name);
+    backdropButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.backdrop === name)));
+    try { localStorage.setItem('backdrop', name); } catch {}
+  }
+  if (env.setBackdrop) {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('backdrop'); } catch {}
+    if (saved && (BACKDROPS as readonly string[]).includes(saved)) setBackdrop(saved as Backdrop);
+    backdropButtons.forEach(b => b.addEventListener('click', () => setBackdrop(b.dataset.backdrop as Backdrop)));
+  }
   $('[data-fullscreen]')?.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else root.querySelector<HTMLElement>('[data-viewer-shell]')?.requestFullscreen?.();

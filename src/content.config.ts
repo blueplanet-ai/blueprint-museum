@@ -28,7 +28,7 @@ const models = defineCollection({
     model: z.string().optional(), // GLB file name in web/
     timeline: z.boolean().default(false), // uses timeline.json for the Timeline mode
     scale: z.string().optional(),
-    environment: z.enum(['studio', 'bay']).default('studio'),
+    environment: z.enum(['studio', 'bay', 'showroom']).default('studio'), // showroom: studio lights and a backdrop picker, for cars
     // Inside > Section: a cross-section that slides along the model's length.
     section: z
       .object({
