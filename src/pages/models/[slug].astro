@@ -29,6 +29,11 @@ const config = {
   parts: d.parts,
   hotspots: d.hotspots,
 };
+// Backdrops: the museum's shared three, plus extras for the showroom (cars). Each model starts in
+// its own look (the bay at golden hour, the others in the studio) until a visitor picks another.
+const backdrops: [string, string][] = [['studio', 'Studio'], ['sky', 'Blue sky'], ['golden', 'Golden hour']];
+if (d.environment === 'showroom') backdrops.push(['garage', 'Garage'], ['blueprint', 'Blueprint']);
+const startBackdrop = d.environment === 'bay' ? 'golden' : 'studio';
 const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/models/${model.id}`;
 ---
 <Base title={d.title} description={d.summary} image={d.hero && assetPath(model, `renders/${d.hero}`)} header="bordered">
@@ -79,17 +84,12 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
 
         <aside class="panel">
           <div data-panel="explore">
-            {d.environment === 'showroom' && (
-              <div class="backdrops">
-                <h2 class="panel-title">Backdrop</h2>
-                <div class="seg" role="group" aria-label="Backdrop">
-                  <button data-backdrop="showroom" aria-pressed="true">Showroom</button>
-                  <button data-backdrop="pitlane" aria-pressed="false">Garage</button>
-                  <button data-backdrop="track" aria-pressed="false">Track</button>
-                  <button data-backdrop="blueprint" aria-pressed="false">Blueprint</button>
-                </div>
+            <div class="backdrops">
+              <h2 class="panel-title">Backdrop</h2>
+              <div class="seg" role="group" aria-label="Backdrop">
+                {backdrops.map(([key, label]) => <button data-backdrop={key} aria-pressed={String(key === startBackdrop)}>{label}</button>)}
               </div>
-            )}
+            </div>
             {d.moving.length > 0 && (
               <div class="moving" data-moving>
                 <h2 class="panel-title">Moving parts</h2>
@@ -281,7 +281,8 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .seg { display: flex; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
   .seg button { flex: 1; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: #d6d2c8; font: 500 14px var(--sans); cursor: pointer; }
   .seg button[aria-pressed="true"] { background: #2b2f39; color: #fff; }
-  .backdrops .seg button { padding: 8px 2px; font-size: 13px; }
+  .backdrops .seg { flex-wrap: wrap; }
+  .backdrops .seg button { flex: 1 0 30%; padding: 8px 2px; font-size: 13px; }
   .moving { margin-bottom: 22px; }
   .moving-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
   .moving-row > span { flex: 1; font-size: 14px; }

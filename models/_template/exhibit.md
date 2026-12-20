@@ -11,12 +11,12 @@ place: City, Country
 summary: One or two sentences for the home page card and link previews.
 
 # Files. Images live in renders/, the web model in web/ (written by scripts/export_web.py).
-card: card.jpg # 4:3 studio render for the home page
+card: card.jpg # 4:3 golden-hour render for the home page (tools/render-thumbnails.py)
 hero: hero.jpg # wide render for the page header and link previews
 model: model.glb
 timeline: false # true to add a Timeline mode from timeline.json (see the Golden Gate Bridge)
 scale: "1:10"
-environment: studio # studio, or bay (sky and water)
+environment: studio # starting look: studio, bay (sky and water) or showroom (cars); Blue sky and Golden hour are offered for all
 # view: { position: [30, 12, 40], target: [0, 5, 0] } # starting camera; default: fit the whole model
 hide: [] # object-name prefixes hidden in Explore and Inside, e.g. [Prop_]
 insideHide: [] # also hidden in Inside, e.g. scenery: [Env_]

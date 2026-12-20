@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BLUE_SKY, GOLDEN_SKY, setSky, skyMaterial, type Backdrop } from './sky';
 
 /**
  * A photo-studio setting for small objects such as cars, with a choice of backdrops the visitor
@@ -8,8 +9,7 @@ import * as THREE from 'three';
  * panels, walls or sky), a key light that casts soft shadows, a rim light that traces the outline
  * from behind, a soft contact shadow under the model, and a floor.
  */
-export const BACKDROPS = ['showroom', 'pitlane', 'track', 'blueprint'] as const;
-export type Backdrop = (typeof BACKDROPS)[number];
+const BACKDROPS: Backdrop[] = ['studio', 'sky', 'golden', 'garage', 'blueprint'];
 
 interface Look {
   background: THREE.Color | THREE.Texture;
@@ -75,38 +75,6 @@ function contactShadow(width: number, length: number) {
   return m;
 }
 
-/** A gradient sky with a low sun, for the track. */
-function skyMaterial(sun: THREE.Vector3) {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: { sun: { value: sun } },
-    vertexShader: /* glsl */ `
-      varying vec3 vDirection;
-      void main() {
-        vDirection = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 sun;
-      varying vec3 vDirection;
-      void main() {
-        vec3 d = normalize(vDirection);
-        float h = d.y;
-        vec3 c = mix(vec3(0.98, 0.62, 0.36), vec3(0.85, 0.66, 0.52), clamp(h / 0.10, 0.0, 1.0));
-        c = mix(c, vec3(0.38, 0.55, 0.78), clamp((h - 0.08) / 0.30, 0.0, 1.0));
-        c = mix(c, vec3(0.16, 0.30, 0.56), clamp((h - 0.35) / 0.55, 0.0, 1.0));
-        if (h < 0.0) c = mix(vec3(0.42, 0.36, 0.28), vec3(0.98, 0.62, 0.36), clamp(1.0 + h * 12.0, 0.0, 1.0));
-        float s = max(dot(d, sun), 0.0);
-        c += vec3(1.0, 0.6, 0.3) * (pow(s, 8.0) * 0.45 + pow(s, 90.0) * 0.9) + vec3(20.0, 14.0, 8.0) * smoothstep(0.9993, 0.9996, s);
-        gl_FragColor = vec4(c, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 /** Emissive rectangle, for light panels seen in reflections. */
 function panel(w: number, h: number, color: THREE.ColorRepresentation, intensity: number) {
   const m = new THREE.Mesh(
@@ -156,11 +124,12 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
   let contact: THREE.Mesh | null = null;
   const floorY = { value: 0 };
 
-  const SUN = v(-0.55, 0.36, 0.8);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 32), skyMaterial(SUN));
+  const skyMat = skyMaterial(GOLDEN_SKY);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 32), skyMat);
+  const outdoor = (name: Backdrop) => name === 'golden' || name === 'sky';
 
   const looks: Record<Backdrop, Look> = {
-    showroom: {
+    studio: {
       background: new THREE.Color('#0c0e13'),
       exposure: 1.0,
       envIntensity: 1.0,
@@ -168,7 +137,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       rim: { dir: v(-0.6, 0.5, -0.8), color: 0xdfe8ff, intensity: 2.4 },
       fill: { sky: 0xdfe8ff, ground: 0x111111, intensity: 0.25 },
     },
-    pitlane: {
+    garage: {
       background: new THREE.Color('#2a2d33'),
       exposure: 1.0,
       envIntensity: 0.9,
@@ -176,14 +145,23 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       rim: { dir: v(-0.7, 0.45, -0.6), color: 0xffffff, intensity: 1.4 },
       fill: { sky: 0xeef2ff, ground: 0x3a3c40, intensity: 0.45 },
     },
-    track: {
+    golden: {
       background: new THREE.Color('#e7a26c'),
       fog: new THREE.Fog(new THREE.Color(0.93, 0.68, 0.5), 60, 420),
       exposure: 1.0,
       envIntensity: 1.0,
-      key: { dir: SUN.clone(), color: 0xffc58a, intensity: 3.6, shadow: 0.6 },
+      key: { dir: GOLDEN_SKY.sun.clone(), color: 0xffc58a, intensity: 3.6, shadow: 0.6 },
       rim: { dir: v(0.6, 0.35, -0.7), color: 0x9fc0ff, intensity: 0.9 },
       fill: { sky: 0x9fbce8, ground: 0x6a5a48, intensity: 0.8 },
+    },
+    sky: {
+      background: new THREE.Color('#9cc0ec'),
+      fog: new THREE.Fog(new THREE.Color(0.8, 0.86, 0.93), 80, 480),
+      exposure: 1.0,
+      envIntensity: 1.0,
+      key: { dir: BLUE_SKY.sun.clone(), color: 0xfff8ee, intensity: 3.2, shadow: 0.55 },
+      rim: { dir: v(0.6, 0.4, -0.7), color: 0xdce9ff, intensity: 0.8 },
+      fill: { sky: 0xb8d4ff, ground: 0x5d5a50, intensity: 0.9 },
     },
     blueprint: {
       background: new THREE.Color('#1d4e89'),
@@ -199,7 +177,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
     let tex = envMaps.get(name);
     if (tex) return tex;
     let s: THREE.Scene;
-    if (name === 'showroom') {
+    if (name === 'studio') {
       // Dark hall with a big soft box overhead and two tall strips to the sides: long clean
       // highlights along the bodywork, as in a car photo studio.
       s = reflectionRoom('#07080b', '#0b0c0f', [30, 12, 30]);
@@ -215,7 +193,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       const back = panel(12, 1.5, 0xffffff, 2.5);
       back.position.set(0, 2.5, -12);
       s.add(top, left, right, back);
-    } else if (name === 'pitlane') {
+    } else if (name === 'garage') {
       s = reflectionRoom('#55595f', '#6b6e72', [14, 5.5, 22]);
       for (let i = -3; i <= 3; i++) {
         const strip = panel(0.25, 3.2, 0xf4f8ff, 6);
@@ -226,9 +204,9 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       const door = panel(10, 4, 0xfff0dc, 1.6); // the open garage door, daylight outside
       door.position.set(0, 1.6, 10.9);
       s.add(door);
-    } else if (name === 'track') {
+    } else if (outdoor(name)) {
       s = new THREE.Scene();
-      s.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 32), skyMaterial(SUN)));
+      s.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 32), skyMaterial(name === 'sky' ? BLUE_SKY : GOLDEN_SKY)));
       const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 32), new THREE.MeshBasicMaterial({ color: '#4b4540' }));
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = -0.5;
@@ -509,9 +487,10 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       blueprint.add(floor);
     }
 
-    sets.set('showroom', showroom);
-    sets.set('pitlane', pitlane);
-    sets.set('track', track);
+    sets.set('studio', showroom);
+    sets.set('garage', pitlane);
+    sets.set('golden', track);
+    sets.set('sky', track); // the same track, at midday
     sets.set('blueprint', blueprint);
     for (const g of sets.values()) {
       g.visible = false;
@@ -519,13 +498,15 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
     }
   }
 
-  let current: Backdrop = 'showroom';
+  let current: Backdrop = 'studio';
   function apply(name: Backdrop) {
     current = name;
     const look = looks[name];
-    for (const [n, g] of sets) g.visible = n === name;
-    sky.visible = name === 'track';
-    scene.background = name === 'track' ? null : look.background;
+    for (const g of sets.values()) g.visible = false;
+    sets.get(name)!.visible = true;
+    sky.visible = outdoor(name);
+    if (outdoor(name)) setSky(skyMat, name === 'sky' ? BLUE_SKY : GOLDEN_SKY);
+    scene.background = outdoor(name) ? null : look.background;
     scene.fog = look.fog ?? null;
     scene.environment = envMap(name);
     scene.environmentIntensity = look.envIntensity;
@@ -567,6 +548,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       key.castShadow = on;
       if (contact) contact.visible = on;
     },
+    backdrops: BACKDROPS,
     setBackdrop: apply,
     get backdrop() {
       return current;
