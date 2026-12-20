@@ -199,13 +199,15 @@ def build_tub():
 
 # Sidepods: (u, outer half-width, top z)
 POD = [
-    (0.72, 0.635, 0.495),
-    (0.90, 0.645, 0.510),
-    (1.40, 0.645, 0.505),
-    (1.85, 0.625, 0.490),
-    (2.15, 0.550, 0.470),
-    (2.40, 0.450, 0.445),
-    (2.62, 0.330, 0.410),
+    (0.88, 0.650, 0.430),
+    (1.00, 0.690, 0.450),
+    (1.40, 0.700, 0.452),
+    (1.90, 0.690, 0.448),
+    (2.10, 0.675, 0.440),
+    (2.20, 0.630, 0.436),
+    (2.30, 0.535, 0.430),
+    (2.40, 0.440, 0.420),
+    (2.62, 0.320, 0.400),
 ]
 POD_IN, POD_BOT = 0.24, 0.070
 
@@ -224,7 +226,7 @@ def build_sidepods():
     objs = []
     for side, tag in ((1, "Left"), (-1, "Right")):
         bm = bmesh.new()
-        us = stations(0.72, 2.62, 0.04)
+        us = stations(0.88, 2.62, 0.04)
         # Raked leading edge: the inlet face leans back at the top
         rings = []
         for u in us:
@@ -240,10 +242,10 @@ def build_sidepods():
 
 # Engine cover: (u, top z, half-width at z = 0.45)
 COVER = [
-    (1.22, 0.590, 0.235),
-    (1.30, 0.715, 0.255),
-    (1.40, 0.775, 0.270),
-    (1.62, 0.770, 0.275),
+    (1.34, 0.590, 0.235),
+    (1.41, 0.705, 0.255),
+    (1.49, 0.770, 0.270),
+    (1.66, 0.770, 0.275),
     (1.93, 0.705, 0.265),
     (2.23, 0.640, 0.240),
     (2.42, 0.600, 0.205),
@@ -274,7 +276,7 @@ def cover_ring(u, count=56):
 
 def build_engine_cover():
     bm = bmesh.new()
-    rings = [cover_ring(u) for u in stations(1.22, 2.66, 0.03)]
+    rings = [cover_ring(u) for u in stations(1.34, 2.66, 0.03)]
     loft(bm, rings)
     return new_object("Body_Cover_Engine", bm, M['livery'])
 
@@ -294,7 +296,7 @@ def build_roll_hoop():
     prof = outer + list(reversed(inner))   # closed band, U-shaped
     # Thickness along X, leaning back slightly
     rings = []
-    for (u, lean) in ((1.35, 0.0), (1.43, 0.02)):
+    for (u, lean) in ((1.45, 0.0), (1.53, 0.02)):
         rings.append([(X(u) - lean * (z - 0.74) / 0.16, y, z) for (y, z) in prof])
     loft(bm, rings)
     return new_object("Body_Cover_Roll_Hoop", bm, M['livery'])
@@ -302,7 +304,7 @@ def build_roll_hoop():
 
 def build_floor_and_diffuser():
     bm = bmesh.new()
-    outline = [(0.05, 0.19), (0.70, 0.22), (0.72, 0.635), (1.85, 0.625), (2.20, 0.55), (2.45, 0.45), (2.62, 0.43)]
+    outline = [(0.05, 0.19), (0.86, 0.22), (0.88, 0.650), (1.40, 0.700), (2.10, 0.690), (2.52, 0.690), (2.58, 0.45), (2.62, 0.43)]
     top = [(X(u), w, 0.068) for (u, w) in outline] + [(X(u), -w, 0.068) for (u, w) in reversed(outline)]
     bot = [(x, y, 0.045) for (x, y, _) in top]
     loft(bm, [list(reversed(bot)), list(reversed(top))])
