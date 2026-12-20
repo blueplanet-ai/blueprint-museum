@@ -71,6 +71,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             <button data-zoom="out" aria-label="Zoom out (−)" data-tip="Zoom out · hold to keep going" data-key="−"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
             <span class="sep" aria-hidden="true"></span>
             {d.ground.length > 0 && <button data-ground aria-pressed="true" aria-label="Hide the ground (G)" data-tip="Ground: hide it to see underneath" data-key="G"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 20h14M12 4l5 9H7z" /></svg></button>}
+            {d.hotspots.length > 0 && <button data-markers aria-pressed="false" aria-label="Show the numbered labels (L)" data-tip="Labels: show the numbered points" data-key="L"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M11 9l1.5-1v8" /></svg></button>}
             <button data-reset aria-label="Back to the starting view (H)" data-tip="Back to the starting view" data-key="H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10" /></svg></button>
           </div>
           <p class="hint" data-hint>Drag to turn · Scroll or pinch to zoom · Right-drag to pan</p>
@@ -245,6 +246,8 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .status[hidden] { display: none; }
   .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .labels :global(.marker) { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; background: var(--accent); color: #fff; font: 600 13px var(--sans); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .labels.markers-off :global(.marker:not(.selected)) { display: none !important; }
+  .nav-rail button[hidden] { display: none; }
   .labels :global(.tag), .labels :global(.callout) { position: absolute; left: 0; top: 0; translate: -50% calc(-100% - 10px); white-space: nowrap; background: rgba(13,15,20,.9); border: 1px solid var(--accent); color: #fff; font: 600 12px var(--sans); padding: 5px 9px; border-radius: 7px; }
   .stage-tools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
   .stage-tools button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(13,15,20,.8); color: #fff; cursor: pointer; display: grid; place-items: center; }

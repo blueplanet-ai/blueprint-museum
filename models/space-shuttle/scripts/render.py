@@ -25,7 +25,7 @@ MODEL_DIR = os.path.dirname(HERE)
 
 # Card and hero cameras, in Blender axes: (position, target, frame)
 SHOTS = {
-    "card": ((27.0, -25.0, 8.5), (-1.5, 0.0, 5.0), 720, 1200, 900),
+    "card": ((32.5, -26.5, 8.0), (3.0, 0.0, 3.4), 720, 1200, 900),
     "hero": ((36.0, -30.0, 5.5), (-3.0, 0.0, 6.0), 720, 2000, 900),
 }
 SPACE_PHASES = {5, 6, 7}
