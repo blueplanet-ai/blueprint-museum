@@ -1,10 +1,12 @@
 """
-Render the MP4/4: the card and hero images, and views matched to the reference photos for checking.
+Render the MP4/4 from views matched to the reference photos, in the grey studio, for checking.
 
-    python -c "exec(open('scripts/render.py').read())" -- --only card,hero
     python -c "exec(open('scripts/render.py').read())" -- --only compare --samples 32 --out /tmp/mp44
 
-The card is shot on a race track at golden hour (setup_golden); everything else in the grey studio.
+The card and hero come from the museum's shared golden-hour script, with this model's shots in
+thumbnails.json (run from the repository root):
+
+    python -c "exec(open('tools/render-thumbnails.py').read())" -- mclaren-mp4-4
 
 The .blend file is never saved.
 """
@@ -40,7 +42,7 @@ COMPARE = {
 
 def parse_args():
     p = argparse.ArgumentParser(prog="render.py")
-    p.add_argument("--only", default="card,hero")
+    p.add_argument("--only", default="compare")
     p.add_argument("--samples", type=int, default=128)
     p.add_argument("--scale", type=int, default=100)
     p.add_argument("--out", default=os.path.join(MODEL_DIR, "renders"))

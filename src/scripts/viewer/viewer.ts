@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addBayEnvironment } from './environments';
-import { addShowroomEnvironment, BACKDROPS, type Backdrop } from './showroom';
+import { addShowroomEnvironment } from './showroom';
+import { addStudioEnvironment } from './studio';
+import { savedBackdrop, saveBackdrop, type Backdrop } from './sky';
 import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
@@ -99,12 +100,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   resize();
 
   let env: {
-    update?: (camera: THREE.Camera, dt?: number) => void;
+    update?: (camera: THREE.Camera, dt?: number, target?: THREE.Vector3) => void;
     prepareModel?: (model: THREE.Object3D) => void;
+    fitScene?: (box: THREE.Box3) => void;
     setShadows?: (on: boolean) => void;
-    setBackdrop?: (name: Backdrop) => void;
-  } = {};
-  let studioKey: THREE.DirectionalLight | null = null;
+    setGround?: (show: boolean) => void;
+    backdrops: Backdrop[];
+    backdrop: Backdrop;
+    setBackdrop: (name: Backdrop) => void;
+  };
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.49;
@@ -112,24 +116,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     env = addShowroomEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
   } else {
-    scene.background = new THREE.Color('#12151c');
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    // A warm key light that casts soft shadows. It and its shadow box follow the point the camera
-    // looks at, so shadows stay sharp wherever the model is (the timeline moves it a long way).
-    const key = new THREE.DirectionalLight(0xfff3e2, 2.6);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.04;
-    key.shadow.radius = 3;
-    scene.add(key, key.target);
-    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a342c, 0.35));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    studioKey = key;
+    env = addStudioEnvironment(scene, renderer);
   }
-  const KEY_DIRECTION = new THREE.Vector3(3, 5, 4).normalize();
 
   // --- Model ---
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -156,18 +144,6 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
   });
   const original = new Map(meshes.map(m => [m, m.material]));
-  if (studioKey) {
-    for (const m of meshes) m.castShadow = m.receiveShadow = true;
-    // Size the shadow box to the model (at least 20 m, at most 70 m across).
-    const size = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3());
-    const half = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.35, 10, 35);
-    const cam = studioKey.shadow.camera;
-    cam.left = cam.bottom = -half;
-    cam.right = cam.top = half;
-    cam.near = 1;
-    cam.far = half * 6;
-    cam.updateProjectionMatrix();
-  }
   const nameOf = new Map(meshes.map(m => [m, blenderName(m)]));
   const partOf = new Map(meshes.map(m => [m, config.parts.findIndex(p => startsWithAny(nameOf.get(m)!, p.match))]));
 
@@ -500,7 +476,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"][data-mode]')];
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
-    if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
+    if (mode === 'timeline' && next !== 'timeline') {
+      timeline?.stop();
+      if (config.environment === 'studio') env.setBackdrop(backdrop);
+    }
     if (mode === 'inside' && next !== 'inside') leaveInside();
     mode = next;
     env.setShadows?.(next !== 'inside');
@@ -510,6 +489,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (next === 'explore') enterExplore();
     if (next === 'inside') enterInside();
     if (next === 'timeline' && timeline) {
+      // The timeline sets its own scenes (a launch pad, orbit), so it plays in the studio.
+      if (config.environment === 'studio') env.setBackdrop('studio');
       restoreMaterials();
       setLabels([]);
       timeline.start(setLabels);
@@ -529,24 +510,25 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function setGround(show: boolean) {
     groundShown = show;
     for (const o of groundParts) o.layers.set(show ? 0 : GROUND_OFF);
+    env.setGround?.(show);
     groundButton?.setAttribute('aria-pressed', String(show));
     groundButton?.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} the ground (G)`);
   }
   groundButton?.addEventListener('click', () => setGround(!groundShown));
 
-  // Backdrop buttons (showroom environment): remembered between visits.
+  // Backdrop buttons: each model starts in its own look; once a visitor picks a backdrop, it is
+  // remembered and used on every exhibit that offers it.
   const backdropButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-backdrop]')];
-  function setBackdrop(name: Backdrop) {
-    env.setBackdrop?.(name);
+  let backdrop = env.backdrop;
+  function setBackdrop(name: Backdrop, save = true) {
+    backdrop = name;
+    env.setBackdrop(name);
     backdropButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.backdrop === name)));
-    try { localStorage.setItem('backdrop', name); } catch {}
+    if (save) saveBackdrop(name);
   }
-  if (env.setBackdrop) {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem('backdrop'); } catch {}
-    if (saved && (BACKDROPS as readonly string[]).includes(saved)) setBackdrop(saved as Backdrop);
-    backdropButtons.forEach(b => b.addEventListener('click', () => setBackdrop(b.dataset.backdrop as Backdrop)));
-  }
+  const saved = savedBackdrop();
+  setBackdrop(saved && env.backdrops.includes(saved) ? saved : env.backdrop, false);
+  backdropButtons.forEach(b => b.addEventListener('click', () => setBackdrop(b.dataset.backdrop as Backdrop)));
   $('[data-fullscreen]')?.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else root.querySelector<HTMLElement>('[data-viewer-shell]')?.requestFullscreen?.();
@@ -640,6 +622,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
 
   // --- Start ---
   enterExplore();
+  env.fitScene?.(boxOf(visibleModel()));
   moveCamera(homeView(), true);
   status.hidden = true;
   root.querySelector('.poster')?.remove();
@@ -667,12 +650,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (move.t === 1) move = null;
     }
     controls.update();
-    env.update?.(camera, dt);
-    if (studioKey) {
-      studioKey.castShadow = mode !== 'inside'; // the see-through X-ray parts shouldn't cast shadows
-      studioKey.target.position.copy(controls.target);
-      studioKey.position.copy(controls.target).addScaledVector(KEY_DIRECTION, studioKey.shadow.camera.far / 2);
-    }
+    env.update?.(camera, dt, controls.target);
     updateLabels();
     renderer.render(scene, camera);
   });

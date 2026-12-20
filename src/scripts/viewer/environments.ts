@@ -1,13 +1,19 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { BLUE_SKY, skyMaterial, type Backdrop } from './sky';
 
 // Sun direction in viewer space (Blender Z-up turned Y-up), matching Sun_GoldenHour in the .blend.
 const SUN = new THREE.Vector3(-0.522, 0.339, 0.783).normalize();
 // Haze colour near the horizon, so far hills and water fade into the sky behind them.
 const HAZE = new THREE.Color(0.95, 0.56, 0.33);
 
+// Midday, for the Blue sky backdrop: the sun higher in the same quarter of the sky.
+const DAY_SUN = new THREE.Vector3(-0.42, 0.78, 0.62).normalize();
+
 /**
  * Golden-hour sky with a sun glow, sun shadows, a thin haze, and moving water, matching the
  * Golden Gate .blend world. Models set `environment: bay` in exhibit.md to use it.
+ * Golden hour is its own look; Blue sky and Studio are the museum's shared alternatives.
  */
 export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const sky = new THREE.Mesh(
@@ -40,13 +46,20 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
         }`,
     }),
   );
-  const skyScene = new THREE.Scene();
-  skyScene.add(sky.clone());
+  const goldenSkyMat = sky.material;
+  const blueSkyMat = skyMaterial(BLUE_SKY);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(skyScene, 0, 1, 2000).texture;
-  pmrem.dispose();
+  const envOf = (m: THREE.Material) => {
+    const s = new THREE.Scene();
+    s.add(new THREE.Mesh(sky.geometry, m));
+    return pmrem.fromScene(s, 0, 1, 2000).texture;
+  };
+  const goldenEnv = envOf(goldenSkyMat);
+  let blueEnv: THREE.Texture | null = null;
+  let roomEnv: THREE.Texture | null = null;
   scene.add(sky);
-  scene.fog = new THREE.FogExp2(HAZE, 0.0011);
+  const goldenFog = new THREE.FogExp2(HAZE, 0.0011);
+  const blueFog = new THREE.FogExp2(new THREE.Color(0.72, 0.8, 0.9), 0.0007);
 
   // Sun shadows over the bridge and its approaches (the model is about 300 units long).
   renderer.shadowMap.enabled = true;
@@ -60,6 +73,7 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   scene.add(sun.target);
+  const goldenShadowBox = { left: -150, right: 150, top: 60, bottom: -50, near: 150, far: 700 };
 
   // A hemisphere light has no specular, so the blue fill doesn't glint off the water.
   const fill = new THREE.HemisphereLight(new THREE.Color(0.65, 0.8, 1.0), 0x000000, 0.45);
@@ -98,8 +112,38 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
   };
   scene.add(sun, fill, water);
 
+  // Backdrops. Golden hour is the bay's own look.
+  let current: Backdrop = 'golden';
+  function setBackdrop(name: Backdrop) {
+    current = name;
+    const golden = name === 'golden';
+    const day = name === 'sky';
+    sky.visible = golden || day;
+    sky.material = day ? blueSkyMat : goldenSkyMat;
+    if (golden) scene.environment = goldenEnv;
+    else if (day) scene.environment = blueEnv ??= envOf(blueSkyMat);
+    else scene.environment = roomEnv ??= pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.background = sky.visible ? null : new THREE.Color('#12151c');
+    scene.fog = golden ? goldenFog : day ? blueFog : null;
+    sun.position.copy(golden ? SUN : day ? DAY_SUN : new THREE.Vector3(3, 5, 4).normalize()).multiplyScalar(400);
+    sun.color.set(golden ? new THREE.Color(1.0, 0.78, 0.52) : day ? new THREE.Color(1.0, 0.97, 0.92) : new THREE.Color(0xfff3e2));
+    sun.intensity = golden ? 5.5 : day ? 4.2 : 3.0;
+    // Seen from a higher sun, the bridge's shadow spreads across a wider strip.
+    Object.assign(sun.shadow.camera, golden ? goldenShadowBox : { left: -160, right: 160, top: 160, bottom: -160, near: 50, far: 900 });
+    sun.shadow.camera.updateProjectionMatrix();
+    fill.color.set(golden ? new THREE.Color(0.65, 0.8, 1.0) : day ? new THREE.Color(0.7, 0.82, 1.0) : new THREE.Color(0xdfe8ff));
+    fill.intensity = golden ? 0.45 : day ? 0.7 : 0.4;
+    (water.material as THREE.MeshStandardMaterial).color.set(day ? new THREE.Color(0.01, 0.04, 0.06) : new THREE.Color(0.004, 0.02, 0.032));
+  }
+  setBackdrop('golden');
+
   let shadowsOn = true;
   return {
+    backdrops: ['studio', 'sky', 'golden'] as Backdrop[],
+    setBackdrop,
+    get backdrop() {
+      return current;
+    },
     update(camera: THREE.Camera, dt = 0) {
       sky.position.copy(camera.position);
       waveTime.value += dt;

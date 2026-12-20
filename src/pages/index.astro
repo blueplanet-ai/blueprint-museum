@@ -63,8 +63,10 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
 
 <style>
   .hero { position: relative; height: min(78vh, 680px); min-height: 480px; overflow: hidden; }
-  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,15,20,.92) 0%, rgba(13,15,20,.55) 45%, rgba(13,15,20,.05) 80%), linear-gradient(0deg, rgba(13,15,20,1) 0%, rgba(13,15,20,0) 25%), linear-gradient(180deg, rgba(13,15,20,.7) 0%, rgba(13,15,20,0) 20%); }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% 50%; } /* keep the model, on the right, in view on narrow screens */
+  /* Light enough to keep the render's colour; dark only behind the words and where it meets the page. */
+  .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,15,20,.72) 0%, rgba(13,15,20,.38) 38%, rgba(13,15,20,0) 62%), linear-gradient(0deg, rgba(13,15,20,1) 0%, rgba(13,15,20,0) 18%), linear-gradient(180deg, rgba(13,15,20,.6) 0%, rgba(13,15,20,0) 18%); }
+  .copy { text-shadow: 0 1px 2px rgba(0,0,0,.25), 0 2px 28px rgba(13,15,20,.45); }
   .copy { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 64px; }
   .hero h1 { font-size: clamp(40px, 6vw, 68px); max-width: 680px; margin: 14px 0; line-height: 1.02; }
   .hero p { font-size: 18px; color: #d6d2c8; max-width: 520px; margin: 0 0 26px; }
