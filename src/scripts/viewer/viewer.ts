@@ -289,7 +289,26 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const hotspotObjects = config.hotspots.map(h => gltf.scene.getObjectByName(h.object) ?? null);
   const hotspotButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-hotspot]')];
   const hotspotNote = $('[data-hotspot-note]');
+  // Numbered markers start hidden so the model can be seen clean; the Labels button (L) shows them
+  // all. Picking a point from the list still shows that one marker.
+  const markersButton = $('[data-markers]') as HTMLButtonElement | null;
+  let markersShown = false;
+  let selectedHotspot = -1;
+  let markerEls: HTMLElement[] = [];
+  function applyMarkers() {
+    labelLayer.classList.toggle('markers-off', !markersShown);
+    markerEls.forEach((el, j) => el.classList.toggle('selected', j === selectedHotspot));
+    markersButton?.setAttribute('aria-pressed', String(markersShown));
+    markersButton?.setAttribute('aria-label', `${markersShown ? 'Hide' : 'Show'} the numbered labels (L)`);
+  }
+  function setMarkers(show: boolean) {
+    markersShown = show;
+    applyMarkers();
+  }
+  markersButton?.addEventListener('click', () => setMarkers(!markersShown));
   function selectHotspot(i: number) {
+    selectedHotspot = i;
+    applyMarkers();
     hotspotButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
     const obj = hotspotObjects[i];
     if (hotspotNote) {
@@ -304,11 +323,13 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function enterExplore() {
     finishedState();
     restoreMaterials();
+    markerEls = [];
     setLabels(config.hotspots.flatMap((h, i) => {
       const obj = hotspotObjects[i];
       if (!obj) return [];
       const el = document.createElement('button');
       el.className = 'marker';
+      markerEls[i] = el;
       el.textContent = String(i + 1);
       el.setAttribute('aria-label', h.label);
       el.addEventListener('click', () => selectHotspot(i));
@@ -322,6 +343,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       obj.traverse(o => own.add(o));
       return [{ el, at: () => center, own }];
     }));
+    applyMarkers();
   }
 
   // Inside
@@ -484,6 +506,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     env.setShadows?.(next !== 'inside');
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
     panels.forEach(p => { p.hidden = p.dataset.panel !== next; });
+    if (markersButton) markersButton.hidden = next !== 'explore';
     if (next === 'explore') enterExplore();
     if (next === 'inside') enterInside();
     if (next === 'timeline' && timeline) {
@@ -610,6 +633,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     else if (e.key === 'p' || e.key === 'P') setNavMode('pan');
     else if (e.key === 'h' || e.key === 'H') moveCamera(homeView());
     else if ((e.key === 'g' || e.key === 'G') && groundParts.length) setGround(!groundShown);
+    else if ((e.key === 'l' || e.key === 'L') && markersButton && mode === 'explore') setMarkers(!markersShown);
     else return;
     e.preventDefault();
   });
