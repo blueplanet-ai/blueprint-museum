@@ -64,6 +64,33 @@ def srgb(h):
 
 
 M = {}
+TEX_DIR = os.path.join(MODEL_DIR, "textures")
+FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
+
+
+def tyre_lettering(material):
+    """Gold GOODYEAR and EAGLE on the sidewalls, as one strip that wraps once round the tyre
+    (U = angle, V = rim to tread; see tyre_uvs). 4096 x 400 keeps the letters in proportion."""
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 4096, 400
+    rubber, gold = (35, 35, 35), (196, 166, 104)
+    im = Image.new("RGB", (W, H), rubber)
+    font = ImageFont.truetype(FONT, 150)
+    for word, centre, width in (("GOODYEAR", 0.25, 980), ("EAGLE", 0.75, 600)):
+        bb = font.getbbox(word)
+        txt = Image.new("L", (bb[2] + 40, bb[3] + 40), 0)
+        ImageDraw.Draw(txt).text((20, 20), word, font=font, fill=255)
+        txt = txt.crop(txt.getbbox()).resize((width, 92))   # wide, like the real sidewall type
+        x0 = int(W * centre - width / 2)
+        y0 = int(H * (1 - 0.70))                              # cap tops at 70% of the way to the tread
+        im.paste(Image.new("RGB", txt.size, gold), (x0, y0), txt)
+    os.makedirs(TEX_DIR, exist_ok=True)
+    path = os.path.join(TEX_DIR, "tyre_lettering.png")
+    im.save(path)
+    tree = material.node_tree
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(path, check_existing=True)
+    tree.links.new(tex.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def make_materials():
@@ -72,7 +99,8 @@ def make_materials():
     M['livery'] = mat("Livery", srgb('#f4f4f0'), 0.25, coat=0.6)  # gets the baked texture
     M['black'] = mat("Black_Satin", srgb('#1b1b1c'), 0.55)
     M['carbon'] = mat("Carbon", srgb('#242527'), 0.35, coat=0.4)
-    M['tyre'] = mat("Tyre_Rubber", srgb('#232323'), 0.85)
+    M['tyre'] = mat("Tyre_Rubber", srgb('#232323'), 0.82)
+    tyre_lettering(M['tyre'])
     M['rim'] = mat("Wheel_Black", srgb('#1a1a1a'), 0.45, metal=0.3)
     M['nut'] = mat("Steel_Bright", srgb('#c9ccd0'), 0.25, metal=1.0)
     M['steel'] = mat("Steel_Exhaust", srgb('#9a8f86'), 0.35, metal=1.0)
@@ -92,12 +120,12 @@ def make_materials():
 
 # Monocoque and nose: (u, half-width, bottom z, top z)
 TUB = [
-    (-0.82, 0.070, 0.105, 0.205),
-    (-0.74, 0.100, 0.100, 0.255),
-    (-0.55, 0.130, 0.100, 0.330),
-    (-0.30, 0.155, 0.105, 0.410),
-    (0.00, 0.190, 0.095, 0.480),
-    (0.25, 0.225, 0.085, 0.545),
+    (-0.82, 0.055, 0.100, 0.190),
+    (-0.74, 0.078, 0.095, 0.240),
+    (-0.55, 0.102, 0.095, 0.315),
+    (-0.30, 0.122, 0.100, 0.395),
+    (0.00, 0.160, 0.095, 0.470),
+    (0.25, 0.205, 0.085, 0.540),
     (0.50, 0.265, 0.080, 0.600),
     (0.66, 0.290, 0.080, 0.625),
     (0.82, 0.305, 0.080, 0.610),
@@ -112,8 +140,8 @@ def tub_ring(u, count=48):
     hw = curve([(s[0], s[1]) for s in TUB], u)
     zb = curve([(s[0], s[2]) for s in TUB], u)
     zt = curve([(s[0], s[3]) for s in TUB], u)
-    n_top = 2.3 + 0.9 * min(1, max(0, (u + 0.6) / 1.2))   # rounder nose, squarer tub
-    return superellipse(X(u), hw, zb, zt, n_top, 4.5, count)
+    n_top = 3.4 + 1.2 * min(1, max(0, (u + 0.6) / 1.2))   # flat-topped nose with crisp shoulders, squarer tub
+    return superellipse(X(u), hw, zb, zt, n_top, 6.0, count)
 
 
 def stations(u0, u1, step):
@@ -171,13 +199,13 @@ def build_tub():
 
 # Sidepods: (u, outer half-width, top z)
 POD = [
-    (0.72, 0.690, 0.500),
-    (0.90, 0.700, 0.520),
-    (1.40, 0.700, 0.520),
-    (1.85, 0.680, 0.515),
-    (2.15, 0.600, 0.500),
-    (2.40, 0.480, 0.475),
-    (2.62, 0.350, 0.440),
+    (0.72, 0.635, 0.495),
+    (0.90, 0.645, 0.510),
+    (1.40, 0.645, 0.505),
+    (1.85, 0.625, 0.490),
+    (2.15, 0.550, 0.470),
+    (2.40, 0.450, 0.445),
+    (2.62, 0.330, 0.410),
 ]
 POD_IN, POD_BOT = 0.24, 0.070
 
@@ -185,8 +213,8 @@ POD_IN, POD_BOT = 0.24, 0.070
 def pod_ring(u, side, count=36):
     w = curve([(s[0], s[1]) for s in POD], u)
     h = curve([(s[0], s[2]) for s in POD], u)
-    r = 0.11
-    pts = shapes.rounded_rect(POD_IN, w, POD_BOT, h, 0.0, r, 0.025, 0.0, steps=6)
+    r = 0.035
+    pts = shapes.rounded_rect(POD_IN, w, POD_BOT, h, 0.0, r, 0.012, 0.0, steps=4)
     pts = shapes.resample(pts, count)
     ring = [(X(u), y * side, z) for (y, z) in pts]
     return ring if side > 0 else list(reversed(ring))
@@ -212,25 +240,25 @@ def build_sidepods():
 
 # Engine cover: (u, top z, half-width at z = 0.45)
 COVER = [
-    (1.22, 0.600, 0.260),
-    (1.30, 0.760, 0.330),
-    (1.40, 0.845, 0.400),
-    (1.62, 0.850, 0.420),
-    (1.93, 0.780, 0.400),
-    (2.23, 0.690, 0.330),
-    (2.42, 0.640, 0.250),
-    (2.56, 0.570, 0.190),
-    (2.66, 0.500, 0.150),
+    (1.22, 0.590, 0.235),
+    (1.30, 0.715, 0.255),
+    (1.40, 0.775, 0.270),
+    (1.62, 0.770, 0.275),
+    (1.93, 0.705, 0.265),
+    (2.23, 0.640, 0.240),
+    (2.42, 0.600, 0.205),
+    (2.56, 0.545, 0.170),
+    (2.66, 0.490, 0.140),
 ]
 
 
 def cover_ring(u, count=56):
-    """Engine cover section: a narrow rounded top with flanks sloping out to the sidepods."""
+    """Engine cover section: a narrow flat top with steep flanks dropping to the sidepods."""
     top = curve([(s[0], s[1]) for s in COVER], u)
     bw = curve([(s[0], s[2]) for s in COVER], u)
-    tw = min(0.13, bw * 0.45)
+    tw = min(0.16, bw * 0.62)
     z0 = 0.20
-    zf = min(0.50, top - 0.06)
+    zf = min(0.50, top - 0.12)
     half = [(0.0, top), (tw * 0.55, top - 0.005), (tw, top - 0.03), (bw, zf), (bw, z0), (0.0, z0)]
     pts = half + [(-y, z) for (y, z) in reversed(half[1:-1])]
     # Chaikin smoothing rounds the corners without moving the outline much
@@ -259,22 +287,22 @@ def build_roll_hoop():
     n = 16
     for i in range(n + 1):
         a = math.pi * i / n
-        outer.append((0.085 * math.cos(a), 0.86 + 0.115 * math.sin(a) + 0.0))
-        inner.append((0.040 * math.cos(a), 0.86 + 0.070 * math.sin(a)))
-    outer = [(0.085, 0.80)] + outer + [(-0.085, 0.80)]
-    inner = [(0.040, 0.83)] + inner + [(-0.040, 0.83)]
+        outer.append((0.068 * math.cos(a), 0.835 + 0.067 * math.sin(a)))
+        inner.append((0.036 * math.cos(a), 0.835 + 0.036 * math.sin(a)))
+    outer = [(0.068, 0.74)] + outer + [(-0.068, 0.74)]
+    inner = [(0.036, 0.79)] + inner + [(-0.036, 0.79)]
     prof = outer + list(reversed(inner))   # closed band, U-shaped
     # Thickness along X, leaning back slightly
     rings = []
-    for (u, lean) in ((1.33, 0.0), (1.45, 0.03)):
-        rings.append([(X(u) - lean * (z - 0.8) / 0.18, y, z) for (y, z) in prof])
+    for (u, lean) in ((1.35, 0.0), (1.43, 0.02)):
+        rings.append([(X(u) - lean * (z - 0.74) / 0.16, y, z) for (y, z) in prof])
     loft(bm, rings)
     return new_object("Body_Cover_Roll_Hoop", bm, M['livery'])
 
 
 def build_floor_and_diffuser():
     bm = bmesh.new()
-    outline = [(0.05, 0.19), (0.70, 0.22), (0.72, 0.69), (1.85, 0.68), (2.20, 0.60), (2.45, 0.48), (2.62, 0.45)]
+    outline = [(0.05, 0.19), (0.70, 0.22), (0.72, 0.635), (1.85, 0.625), (2.20, 0.55), (2.45, 0.45), (2.62, 0.43)]
     top = [(X(u), w, 0.068) for (u, w) in outline] + [(X(u), -w, 0.068) for (u, w) in reversed(outline)]
     bot = [(x, y, 0.045) for (x, y, _) in top]
     loft(bm, [list(reversed(bot)), list(reversed(top))])
@@ -298,39 +326,41 @@ def build_floor_and_diffuser():
 def build_front_wing():
     bm = bmesh.new()
     # Main plane runs under the nose; flaps either side of it
-    wing(bm, X(-0.88), 0.090, 0.37, -0.745, 0.745, 4, 0.10, 0.04)
-    for (a, b) in ((0.14, 0.745), (-0.745, -0.14)):
-        wing(bm, X(-0.57), 0.140, 0.19, a, b, 20, 0.10, 0.06)
+    wing(bm, X(-0.86), 0.085, 0.29, -0.745, 0.745, 3, 0.09, 0.05)
+    for (a, b) in ((0.13, 0.745), (-0.745, -0.13)):
+        wing(bm, X(-0.60), 0.140, 0.20, a, b, 22, 0.09, 0.07)
     objs = [new_object("Wing_Front", bm, M['white'])]
-    bm = bmesh.new()
+    # Endplates: a low leading edge rising to a tall back, white outside and black inside
+    bm, inner = bmesh.new(), bmesh.new()
+    prof = [(-0.88, 0.055), (-0.40, 0.055), (-0.40, 0.30), (-0.44, 0.315), (-0.83, 0.125), (-0.88, 0.105)]
     for side in (1, -1):
-        y = 0.755 * side
-        prof = [(-0.90, 0.055), (-0.30, 0.055), (-0.30, 0.31), (-0.36, 0.335), (-0.84, 0.13), (-0.90, 0.11)]
-        rings = [[(X(u), y - 0.006, z) for (u, z) in prof], [(X(u), y + 0.006, z) for (u, z) in prof]]
-        loft(bm, rings)
+        y = 0.752 * side
+        loft(bm, [[(X(u), y, z) for (u, z) in prof], [(X(u), y + 0.008 * side, z) for (u, z) in prof]])
+        loft(inner, [[(X(u), y - 0.004 * side, z) for (u, z) in prof], [(X(u), y, z) for (u, z) in prof]])
     objs.append(new_object("Wing_Front_Endplates", bm, M['livery'], smooth=False))
+    objs.append(new_object("Wing_Front_Endplates_Inner", inner, M['black'], smooth=False))
     return objs
 
 
 def build_rear_wing():
     objs = []
     bm = bmesh.new()
-    wing(bm, X(3.03), 0.815, 0.37, -0.495, 0.495, 13, 0.11, 0.05)
+    wing(bm, X(3.03), 0.755, 0.37, -0.495, 0.495, 13, 0.11, 0.05)
     objs.append(new_object("Wing_Rear_Main", bm, M['red']))
     bm = bmesh.new()
-    wing(bm, X(3.27), 0.930, 0.21, -0.495, 0.495, 32, 0.10, 0.06)
+    wing(bm, X(3.27), 0.870, 0.21, -0.495, 0.495, 32, 0.10, 0.06)
     objs.append(new_object("Wing_Rear_Flap", bm, M['livery']))
     bm = bmesh.new()
     for side in (1, -1):
         y = 0.502 * side
-        prof = [(2.92, 1.020), (3.48, 1.020), (3.48, 0.33), (3.30, 0.29), (3.02, 0.44), (2.92, 0.60)]
+        prof = [(2.92, 0.960), (3.48, 0.960), (3.48, 0.33), (3.30, 0.29), (3.02, 0.44), (2.92, 0.58)]
         rings = [[(X(u), y - 0.007, z) for (u, z) in prof], [(X(u), y + 0.007, z) for (u, z) in prof]]
         loft(bm, rings)
     objs.append(new_object("Wing_Rear_Endplates", bm, M['livery'], smooth=False))
     # Pillars from the gearbox up to the main plane
     bm = bmesh.new()
     for y in (-0.09, 0.09):
-        prof = [(3.02, 0.46), (3.22, 0.46), (3.22, 0.80), (3.10, 0.82)]
+        prof = [(3.02, 0.46), (3.22, 0.46), (3.22, 0.74), (3.10, 0.76)]
         rings = [[(X(u), y - 0.006, z) for (u, z) in prof], [(X(u), y + 0.006, z) for (u, z) in prof]]
         loft(bm, rings)
     objs.append(new_object("Wing_Rear_Pillars", bm, M['carbon'], smooth=False))
@@ -341,10 +371,10 @@ def build_mirrors_and_screen():
     bm = bmesh.new()
     glass = bmesh.new()
     for side in (1, -1):
-        cx, cy, cz = X(0.60), 0.375 * side, 0.665
-        box(bm, (cx, cy, cz), (0.05, 0.12, 0.065))
-        box(glass, (cx - 0.026, cy, cz), (0.004, 0.105, 0.05))
-        tube(bm, (cx + 0.01, 0.27 * side, 0.60), (cx, cy - 0.045 * side, cz - 0.02), 0.008)
+        cx, cy, cz = X(0.62), 0.33 * side, 0.625
+        box(bm, (cx, cy, cz), (0.05, 0.10, 0.055))
+        box(glass, (cx - 0.026, cy, cz), (0.004, 0.088, 0.042))
+        tube(bm, (cx + 0.01, 0.26 * side, 0.585), (cx, cy - 0.04 * side, cz - 0.015), 0.007)
     new_object("Body_Mirrors", bm, M['red'], smooth=False)
     new_object("Body_Mirror_Glass", glass, M['mirror'], smooth=False)
     # Small smoked windscreen following the cockpit front
@@ -364,15 +394,49 @@ def build_mirrors_and_screen():
 # ---------------------------------------------------------------- wheels and suspension
 
 def tyre_profile(R, W, rim):
-    """Closed (radius, width) outline of the tyre: rounded shoulders, a slight sidewall bulge."""
-    pts = shapes.rounded_rect(-W / 2, W / 2, rim, R, 0.07, 0.07, 0.0, 0.0, steps=8)
-    out = []
-    for (w, r) in pts:
-        if rim + 0.01 < r < R - 0.07:
-            f = (r - rim) / (R - 0.07 - rim)
-            w = math.copysign(abs(w) + 0.010 * math.sin(math.pi * f), w)
-        out.append((r, w))
-    return out
+    """Closed (radius, width) outline of a slick: flat tread, tight shoulders, and a sidewall that
+    bulges out past the tread width and tucks back in to the rim flange."""
+    sh = 0.032                       # shoulder radius
+    tw = W / 2 - 0.008               # half-width at the tread edge
+    bulge = 0.016
+    side = []                        # one sidewall, from the bead up to the shoulder (r, w)
+    n = 14
+    for i in range(n + 1):
+        f = i / n
+        r = rim + 0.004 + f * (R - sh - rim - 0.004)
+        w = tw - 0.022 * (1 - f) ** 3 + bulge * math.sin(math.pi * min(1.0, f * 1.15)) ** 1.5
+        side.append((r, w))
+    shoulder = []
+    for k in range(1, 7):
+        a = 0.5 * math.pi * k / 6
+        shoulder.append((R - sh + sh * math.sin(a), tw - sh + sh * math.cos(a) + 0.0))
+    tread = [(R, tw - sh - 0.01), (R, -(tw - sh - 0.01))]
+    right = side + shoulder                      # +w side, bead to crown
+    left = [(r, -w) for (r, w) in reversed(right)]
+    rim_in = [(rim, -(tw - 0.03)), (rim, tw - 0.03)]
+    return rim_in + right + tread + left
+
+
+def tyre_uvs(bm, c, rim, R):
+    """Polar UVs for the sidewall lettering: U runs round the tyre (read clockwise from outside on
+    both walls), V from the rim (0) to the tread (1). textures/tyre_lettering.png wraps round once."""
+    uv = bm.loops.layers.uv.new("UVMap")
+    for f in bm.faces:
+        n = f.normal if f.normal.length > 0 else Vector((0, 1, 0))
+        wall = math.copysign(1, (f.calc_center_median().y - c[1]) or 1)
+        us = []
+        for lp in f.loops:
+            p = lp.vert.co
+            a = math.atan2(p.z - c[2], p.x - c[0]) / (2 * math.pi)
+            us.append((a if wall > 0 else -a) % 1.0)
+        if max(us) - min(us) > 0.5:
+            us = [x + 1.0 if x < 0.5 else x for x in us]
+        for lp, x in zip(f.loops, us):
+            r = math.hypot(lp.vert.co.x - c[0], lp.vert.co.z - c[2])
+            v = (r - rim) / (R - rim)
+            if abs(n.y) < 0.35:          # tread and shoulders: plain rubber row at the top of the map
+                v = 0.995
+            lp[uv].uv = (x, min(0.995, max(0.0, v)))
 
 
 def build_wheel(name, c, t, side):
@@ -381,27 +445,38 @@ def build_wheel(name, c, t, side):
     bm = bmesh.new()
     prof = tyre_profile(t['R'], t['W'], t['rim'])
     # resample sidewall to closed loop ordering for lathe: profile goes inner->outer->inner
-    shapes.lathe(bm, prof, c, 'Y', 64)
+    shapes.lathe(bm, prof, c, 'Y', 96)
+    tyre_uvs(bm, c, t['rim'], t['R'])
     objs.append(new_object(f"Wheel_{name}_Tyre", bm, M['tyre']))
 
     bm = bmesh.new()
     hw = t['rim_w'] / 2
-    # Rim barrel and an outer face with six spokes, set back from the tyre wall
-    shapes.lathe(bm, [(t['rim'], -hw), (t['rim'], hw), (t['rim'] - 0.012, hw), (t['rim'] - 0.012, -hw)], c, 'Y', 48)
-    face_y = c[1] + side * (hw - 0.035)
+    rim = t['rim']
+    # Deep-dish rim: barrel, a rolled outer flange, a dish stepping in to six broad spokes and the hub
+    face = side * hw                       # outer flange plane, relative to the hub centre
+    dish = side * (hw - 0.075)             # where the spokes meet the dish
+    shapes.lathe(bm, [(rim - 0.010, -hw), (rim, -hw), (rim, hw - 0.01), (rim + 0.012, hw - 0.004),
+                      (rim + 0.012, hw), (rim - 0.004, hw), (rim - 0.010, hw - 0.02)]
+                 if side > 0 else
+                 [(rim - 0.010, hw), (rim - 0.010, -(hw - 0.02)), (rim - 0.004, -hw), (rim + 0.012, -hw),
+                  (rim + 0.012, -(hw - 0.004)), (rim, -(hw - 0.01)), (rim, hw)], c, 'Y', 64)
+    shapes.lathe(bm, [(rim - 0.010, face - side * 0.02), (rim - 0.030, dish + side * 0.004),
+                      (rim - 0.034, dish - side * 0.004), (rim - 0.014, face - side * 0.028)], c, 'Y', 64)
+    cv = Vector(c)
     for k in range(6):
-        a = 2 * math.pi * k / 6
+        a = 2 * math.pi * (k + 0.5) / 6
         d = Vector((math.cos(a), 0, math.sin(a)))
-        p0 = Vector(c) + Vector((0, face_y - c[1], 0)) + d * 0.05
-        p1 = Vector(c) + Vector((0, face_y - c[1] - side * 0.04, 0)) + d * (t['rim'] - 0.01)
-        tube(bm, p0, p1, 0.016, 8, 0.6)
-    shapes.lathe(bm, [(0.065, -0.02), (0.065, 0.02), (0.0, 0.02), (0.0, -0.02)],
-                 (c[0], face_y, c[2]), 'Y', 24)
+        rot = Matrix.Rotation(-a, 3, 'Y')
+        mid = cv + Vector((0, dish - side * 0.010, 0)) + d * ((rim - 0.03 + 0.05) / 2)
+        box(bm, mid, (rim - 0.03 - 0.05, 0.018, 0.058), rot)
+    shapes.lathe(bm, [(0.060, dish - side * 0.035), (0.060, dish + side * 0.005), (0.035, dish + side * 0.02),
+                      (0.0, dish + side * 0.02), (0.0, dish - side * 0.035)], c, 'Y', 32)
     objs.append(new_object(f"Wheel_{name}_Rim", bm, M['rim']))
+    face_y = c[1] + dish + side * 0.02
 
     bm = bmesh.new()
-    shapes.lathe(bm, [(0.028, 0.0), (0.028, 0.05), (0.0, 0.05), (0.0, 0.0)],
-                 (c[0], face_y + side * 0.0, c[2]), 'Y', 6)
+    shapes.lathe(bm, [(0.024, 0.0), (0.024, 0.032), (0.0, 0.032), (0.0, 0.0)],
+                 (c[0], face_y, c[2]), 'Y', 6)
     if side < 0:
         for v in bm.verts:
             v.co.y = face_y - (v.co.y - face_y)
@@ -425,26 +500,26 @@ def build_suspension():
         y = lambda v: v * s  # noqa: E731
         xf = XF
         # Front: wishbones to the tub, pullrod to the lower front of the tub, track rod
-        tube(bm, (xf, y(0.80), 0.425), (xf + 0.20, y(0.18), 0.40), 0.014, 8, 0.45)
-        tube(bm, (xf, y(0.80), 0.425), (xf - 0.26, y(0.19), 0.38), 0.014, 8, 0.45)
-        tube(bm, (xf, y(0.81), 0.185), (xf + 0.26, y(0.15), 0.14), 0.014, 8, 0.45)
-        tube(bm, (xf, y(0.81), 0.185), (xf - 0.30, y(0.17), 0.12), 0.014, 8, 0.45)
-        tube(bm, (xf - 0.02, y(0.77), 0.41), (xf - 0.06, y(0.19), 0.14), 0.011)
-        tube(bm, (xf - 0.09, y(0.79), 0.30), (xf - 0.08, y(0.17), 0.31), 0.009)
+        tube(bm, (xf, y(0.80), 0.425), (xf + 0.20, y(0.18), 0.40), 0.024, 10, 0.32)
+        tube(bm, (xf, y(0.80), 0.425), (xf - 0.26, y(0.19), 0.38), 0.024, 10, 0.32)
+        tube(bm, (xf, y(0.81), 0.185), (xf + 0.26, y(0.15), 0.14), 0.024, 10, 0.32)
+        tube(bm, (xf, y(0.81), 0.185), (xf - 0.30, y(0.17), 0.12), 0.024, 10, 0.32)
+        tube(bm, (xf - 0.02, y(0.77), 0.41), (xf - 0.06, y(0.19), 0.14), 0.016, 10, 0.75)
+        tube(bm, (xf - 0.09, y(0.79), 0.30), (xf - 0.08, y(0.17), 0.31), 0.012)
         # Rear: wishbones to the gearbox, pushrod up to the rocker, driveshaft
         xr = XR
-        tube(bm, (xr, y(0.66), 0.47), (xr + 0.28, y(0.14), 0.43), 0.014, 8, 0.45)
-        tube(bm, (xr, y(0.66), 0.47), (xr - 0.18, y(0.14), 0.44), 0.014, 8, 0.45)
-        tube(bm, (xr, y(0.68), 0.185), (xr + 0.36, y(0.15), 0.16), 0.014, 8, 0.45)
-        tube(bm, (xr, y(0.68), 0.185), (xr - 0.16, y(0.14), 0.16), 0.014, 8, 0.45)
-        tube(bm, (xr + 0.02, y(0.65), 0.20), (xr + 0.06, y(0.17), 0.46), 0.011)
-        tube(bm, (xr - 0.10, y(0.66), 0.31), (xr - 0.12, y(0.14), 0.32), 0.009)
+        tube(bm, (xr, y(0.66), 0.47), (xr + 0.28, y(0.14), 0.43), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.66), 0.47), (xr - 0.18, y(0.14), 0.44), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.68), 0.185), (xr + 0.36, y(0.15), 0.16), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.68), 0.185), (xr - 0.16, y(0.14), 0.16), 0.024, 10, 0.32)
+        tube(bm, (xr + 0.02, y(0.65), 0.20), (xr + 0.06, y(0.17), 0.46), 0.016, 10, 0.75)
+        tube(bm, (xr - 0.10, y(0.66), 0.31), (xr - 0.12, y(0.14), 0.32), 0.012)
     new_object("Suspension_Links", bm, M['black'])
     bm = bmesh.new()
     for s in (1, -1):
-        for (xc, yc, r) in ((XF, 0.74, 0.17), (XR, 0.62, 0.17)):
-            box(bm, (xc, yc * s, 0.30), (0.10, 0.06, 0.30))
-    new_object("Suspension_Uprights", bm, M['mag'], smooth=False)
+        for (xc, yc, zc) in ((XF, 0.80, 0.3125), (XR, 0.70, 0.33)):
+            box(bm, (xc, yc * s, zc), (0.08, 0.05, 0.24))   # tucked inside the rim barrel
+    new_object("Suspension_Uprights", bm, M['black'], smooth=False)
     bm = bmesh.new()
     for s in (1, -1):
         tube(bm, (XR, 0.66 * s, 0.33), (XR, 0.16 * s, 0.30), 0.022, 10)
@@ -528,15 +603,15 @@ def build_engine():
 def build_cooling():
     bm_ic, bm_rad = bmesh.new(), bmesh.new()
     for s in (1, -1):
-        slatted_core(bm_ic, (X(1.42), 0.45 * s, 0.30), 0.48, 0.30, 0.08, 32, s, 0.010)   # intercooler
-        slatted_core(bm_rad, (X(0.98), 0.60 * s, 0.28), 0.50, 0.32, 0.06, 18, s, 0.008)  # water radiator
+        slatted_core(bm_ic, (X(1.42), 0.42 * s, 0.30), 0.48, 0.30, 0.08, 32, s, 0.010)   # intercooler
+        slatted_core(bm_rad, (X(0.98), 0.53 * s, 0.28), 0.50, 0.32, 0.06, 18, s, 0.008)  # water radiator
     new_object("Cooling_Intercooler", bm_ic, M['alu'], smooth=False)
     new_object("Cooling_Radiator", bm_rad, M['mag'], smooth=False)
 
 
 def build_fuel_and_gearbox():
     bm = bmesh.new()
-    box(bm, (X(1.50), 0, 0.36), (0.20, 0.54, 0.50))
+    box(bm, (X(1.50), 0, 0.35), (0.20, 0.48, 0.48))
     new_object("Fuel_Cell", bm, M['bladder'])
     bm = bmesh.new()
     rings = []
@@ -592,7 +667,7 @@ def build_numbers_marker_empties():
     empty("Marker_Intercooler", (X(1.42), -0.55, 0.45))
     empty("Marker_Cockpit", (X(1.05), 0, 0.50))
     empty("Marker_Front_Suspension", (X(-0.02), -0.50, 0.33))
-    empty("Marker_Rear_Wing", (X(3.20), 0, 1.02))
+    empty("Marker_Rear_Wing", (X(3.20), 0, 0.96))
     empty("Marker_Front_Wing", (X(-0.75), 0.45, 0.14))
     empty("Marker_Fuel", (X(1.50), 0, 0.66))
     empty("Marker_Gearbox", (X(2.95), 0, 0.50))
