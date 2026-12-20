@@ -137,4 +137,4 @@ Use **Bodywork: Off** in Explore to lift the engine cover and sidepods away. Und
 
 Behind the driver's back is the fuel cell, a rubber bag that held the 150 litres allowed for a race. The six-speed gearbox sits behind the engine, under the rear wing. Switch to **Inside** to see each of these parts on its own.
 
-This model shows Senna's #12 in plain paint: the white and red-orange colours and the race number, without sponsor logos.
+This model shows Senna's #12 in plain paint: the white and red-orange colours and the race number, without sponsor logos. The tyres carry their real Goodyear Eagle sidewall lettering.
