@@ -85,7 +85,7 @@ def main():
         if o.name.startswith("Body_Cover_"):
             attach(o, cover)
     nose = empty("Hinge_Nose", (XF + 0.2, 0, 0.3))
-    for name in ("Body_Nose", "Wing_Front", "Wing_Front_Endplates"):
+    for name in ("Body_Nose", "Wing_Front", "Wing_Front_Endplates", "Wing_Front_Endplates_Inner"):
         attach(ob[name], nose)
 
     lock = math.radians(20)

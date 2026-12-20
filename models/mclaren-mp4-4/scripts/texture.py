@@ -131,13 +131,17 @@ def livery_shader(mat, numbers):
     u = g.sub(XF, x)            # rearward from the front axle
     ay = g.absf(y)
 
-    # 1. Chevron over the nose: above a line falling from the nose top to the cockpit sides
-    z_edge = g.sub(0.455, g.mul(g.add(u, 0.1), 0.05))
-    chevron = g.AND(g.gt(z, z_edge), g.between(u, -0.2, 0.745), g.lt(ay, 0.33))
+    # 1. Chevron (photos 01, 13 and the side views): red on the cockpit sides from the sidepods
+    #    forward, its lower edge rising to meet the nose top ahead of the front axle, with a white
+    #    wedge down the middle of the nose that narrows to a point at the windscreen.
+    z_lo = g.add(0.30, g.mul(g.mx(g.sub(0.45, u), 0.0), 0.40))
+    w_top = g.mx(g.mul(g.sub(0.62, u), 0.22 / 0.72), 0.0)
+    chevron = g.AND(g.gt(z, z_lo), g.between(u, -0.15, 0.92), g.lt(ay, 0.30), g.gt(ay, w_top))
 
-    # 2. Rear bodywork: behind a diagonal on the sidepods, below a line rising along the cover
-    u_diag = g.add(1.74, g.mul(g.sub(z, 0.08), 0.75))
-    z_top = g.add(0.50, g.mul(g.mx(g.sub(u, 2.05), 0.0), 0.45))
+    # 2. Rear bodywork (photo 13): behind a diagonal from the sidepod foot (1.76 m behind the front
+    #    axle) to its top (1.94 m), and below a line rising gently along the cover flank.
+    u_diag = g.add(1.74, g.mul(g.sub(z, 0.08), 0.5))
+    z_top = g.add(0.46, g.mul(g.mx(g.sub(u, 1.94), 0.0), 0.30))
     rear = g.AND(g.gt(u, u_diag), g.lt(z, z_top), g.lt(u, 2.80))
 
     # 3. Rear wing endplates are red all over
@@ -152,6 +156,12 @@ def livery_shader(mat, numbers):
     col = g.mix(red, WHITE, RED)
     col = g.mix(louvres, col, (0.02, 0.02, 0.02))
 
+    # Black skirt along the foot of the sidepods, and a fine shut line where the nose meets the tub
+    skirt = g.AND(g.lt(z, 0.095), g.gt(ay, 0.30), g.between(u, 0.70, 2.70))
+    col = g.mix(skirt, col, (0.015, 0.015, 0.015))
+    seam = g.AND(g.lt(g.absf(u), 0.0025), g.lt(ay, 0.30))
+    col = g.mix(seam, col, (0.05, 0.05, 0.05))
+
     # 5. Numbers: projected from above onto the nose, and from the side onto the endplates
     # The nose number is projected along a line tilted 30 degrees down onto the sloping nose
     a = math.radians(30)
@@ -164,7 +174,7 @@ def livery_shader(mat, numbers):
     side = g.math('SIGN', y)
     # Reads front to back on both sides
     pu = g.add(0.5, g.mul(g.mul(g.sub(u, 3.22), side), -1 / 0.34))
-    plate_vec = g.combine(g.add(0.5, g.mul(g.sub(u, 3.22), g.mul(side, 1 / 0.40))), g.add(0.5, g.mul(g.sub(z, 0.62), 1 / 0.30)))
+    plate_vec = g.combine(g.add(0.5, g.mul(g.sub(u, 3.22), g.mul(side, 1 / 0.40))), g.add(0.5, g.mul(g.sub(z, 0.60), 1 / 0.30)))
     pc, pa = g.image(numbers["plate"], plate_vec)
     plate_mask = g.AND(pa, plates, g.gt(g.absf(ny), 0.8), g.gt(g.mul(ny, side), 0.0))
     col = g.mix(plate_mask, col, pc)
