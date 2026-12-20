@@ -212,31 +212,93 @@ POD = [
 POD_IN, POD_BOT = 0.24, 0.070
 
 
-def pod_ring(u, side, count=36):
+POD_U0 = 0.88
+
+
+def pod_half(u):
+    """Half-section of a sidepod in (y, z), counter-clockwise from the inner bottom.
+
+    The outer top edge rolls over with a large radius, and the top surface sweeps up
+    in a concave curve into the side of the tub (or the engine cover further back).
+    """
     w = curve([(s[0], s[1]) for s in POD], u)
     h = curve([(s[0], s[2]) for s in POD], u)
-    r = 0.035
-    pts = shapes.rounded_rect(POD_IN, w, POD_BOT, h, 0.0, r, 0.012, 0.0, steps=4)
+    # Round the leading edge in plan and in elevation over the first 12 cm
+    t = min(1.0, max(0.0, (u - POD_U0) / 0.12))
+    ease = 1 - (1 - t) ** 2
+    w -= 0.075 * (1 - ease)
+    h -= 0.030 * (1 - ease)
+    ins = 0.285 if u < 1.40 else 0.255
+    rise = curve([(0.88, 0.075), (1.00, 0.105), (1.32, 0.105), (1.55, 0.060), (2.05, 0.030), (2.62, 0.015)], u)
+    rise *= 0.4 + 0.6 * ease
+    R = 0.095 if u < 2.2 else 0.07
+    pts = [(ins, POD_BOT), (w - 0.015, POD_BOT), (w, POD_BOT + 0.015)]
+    for k in range(7):                       # outer roll-over
+        a = math.pi * 0.5 * k / 6
+        pts.append((w - R + R * math.cos(a), h - R + R * math.sin(a)))
+    fy = ins + 0.03                          # concave fillet up into the tub side
+    fx0 = max(fy + 0.02, w - R - 0.02)
+    span = fx0 - fy
+    rf = min(span, rise * 1.4)
+    pts.append((fy + rf, h))
+    for k in range(1, 7):
+        a = math.pi * 0.5 * k / 6
+        pts.append((fy + rf - rf * math.sin(a), h + rise * (1 - math.cos(a))))
+    pts.append((ins, h + rise))
+    return pts, w, h
+
+
+def pod_ring(u, side, count=44):
+    pts, _, _ = pod_half(u)
     pts = shapes.resample(pts, count)
     ring = [(X(u), y * side, z) for (y, z) in pts]
     return ring if side > 0 else list(reversed(ring))
+
+
+def rake(x, z):
+    """The sidepod's front face leans back at the top."""
+    return x - 0.06 * (z - POD_BOT) / 0.45
 
 
 def build_sidepods():
     objs = []
     for side, tag in ((1, "Left"), (-1, "Right")):
         bm = bmesh.new()
-        us = stations(0.88, 2.62, 0.04)
-        # Raked leading edge: the inlet face leans back at the top
+        us = stations(POD_U0, 2.62, 0.03)
         rings = []
         for u in us:
+            # every ring is raked like the front face, so the rounded lip stays even
+            fade = max(0.0, 1 - (u - POD_U0) / 0.15)
             ring = pod_ring(u, side)
-            if u == us[0]:
-                ring = [(x - 0.06 * (z - POD_BOT) / 0.45, y, z) for (x, y, z) in ring]
+            ring = [(x - fade * 0.06 * (z - POD_BOT) / 0.45, y, z) for (x, y, z) in ring]
             rings.append(ring)
-        caps, _ = loft(bm, rings)
-        caps[0].material_index = 1
-        objs.append(new_object(f"Body_Cover_Sidepod_{tag}", bm, [M['livery'], M['inlet']]))
+        loft(bm, rings)
+        objs.append(new_object(f"Body_Cover_Sidepod_{tag}", bm, M['livery']))
+
+        # Radiator inlet: a dark recessed opening set into the front face, inside a white lip
+        bm = bmesh.new()
+        _, w, h = pod_half(POD_U0)
+        y0, y1, z0, z1 = 0.33, w - 0.045, POD_BOT + 0.045, h - 0.045
+        x0 = X(POD_U0) + 0.004
+        quad = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
+        # a dark opening face just proud of the white front cap, with thin vertical radiator fins
+        face = [bm.verts.new((rake(x0, z), y * side, z)) for (y, z) in quad]
+        bm.faces.new(face if side < 0 else list(reversed(face)))
+        for k in range(18):
+            yy = y0 + (y1 - y0) * (k + 0.5) / 18
+            zc = (z0 + z1) / 2
+            shapes.box(bm, (rake(x0, zc) + 0.002, yy * side, zc), (0.003, 0.003, z1 - z0 - 0.01))
+        objs.append(new_object(f"Body_Cover_Sidepod_Inlet_{tag}", bm, M['inlet'], smooth=False))
+
+        # Side outlet: a black louvred grille on the flank, behind a flat access hatch
+        bm = bmesh.new()
+        ua, ub, za, zb = 1.02, 1.24, 0.125, 0.370
+        wy = curve([(s[0], s[1]) for s in POD], (ua + ub) / 2) + 0.002
+        shapes.box(bm, (X((ua + ub) / 2), wy * side, (za + zb) / 2), (ub - ua, 0.004, zb - za))
+        for k in range(16):
+            xx = X(ua + (ub - ua) * (k + 0.5) / 16)
+            shapes.box(bm, (xx, (wy + 0.004) * side, (za + zb) / 2), (0.004, 0.006, zb - za - 0.012))
+        objs.append(new_object(f"Body_Cover_Sidepod_Grille_{tag}", bm, M['inlet'], smooth=False))
     return objs
 
 
@@ -606,7 +668,7 @@ def build_cooling():
     bm_ic, bm_rad = bmesh.new(), bmesh.new()
     for s in (1, -1):
         slatted_core(bm_ic, (X(1.42), 0.42 * s, 0.30), 0.48, 0.30, 0.08, 32, s, 0.010)   # intercooler
-        slatted_core(bm_rad, (X(0.98), 0.53 * s, 0.28), 0.50, 0.32, 0.06, 18, s, 0.008)  # water radiator
+        slatted_core(bm_rad, (X(1.17), 0.565 * s, 0.27), 0.42, 0.30, 0.06, 18, s, 0.008)  # water radiator
     new_object("Cooling_Intercooler", bm_ic, M['alu'], smooth=False)
     new_object("Cooling_Radiator", bm_rad, M['mag'], smooth=False)
 
