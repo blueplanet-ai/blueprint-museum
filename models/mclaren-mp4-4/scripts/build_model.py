@@ -215,15 +215,20 @@ POD_IN, POD_BOT = 0.24, 0.070
 POD_U0 = 0.88
 
 
+# Side outlet recess on each flank: (u from, u to, z from, z to, depth)
+GRILLE = (1.02, 1.24, 0.125, 0.370, 0.028)
+
+
 def pod_half(u):
     """Half-section of a sidepod in (y, z), counter-clockwise from the inner bottom.
 
     The outer top edge rolls over with a large radius, and the top surface sweeps up
     in a concave curve into the side of the tub (or the engine cover further back).
+    The point count never changes, so the flank recess for the outlet grille can open
+    and close between stations.
     """
     w = curve([(s[0], s[1]) for s in POD], u)
     h = curve([(s[0], s[2]) for s in POD], u)
-    # Round the leading edge in plan and in elevation over the first 12 cm
     t = min(1.0, max(0.0, (u - POD_U0) / 0.12))
     ease = 1 - (1 - t) ** 2
     w -= 0.075 * (1 - ease)
@@ -232,14 +237,16 @@ def pod_half(u):
     rise = curve([(0.88, 0.075), (1.00, 0.105), (1.32, 0.105), (1.55, 0.060), (2.05, 0.030), (2.62, 0.015)], u)
     rise *= 0.4 + 0.6 * ease
     R = 0.095 if u < 2.2 else 0.07
-    pts = [(ins, POD_BOT), (w - 0.015, POD_BOT), (w, POD_BOT + 0.015)]
+    ga, gb, za, zb, depth = GRILLE
+    d = depth if ga <= u <= gb else 0.0
+    pts = [(ins, POD_BOT), (w - 0.015, POD_BOT), (w, POD_BOT + 0.015),
+           (w, za), (w - d, za + 0.004), (w - d, zb - 0.004), (w, zb)]
     for k in range(7):                       # outer roll-over
         a = math.pi * 0.5 * k / 6
         pts.append((w - R + R * math.cos(a), h - R + R * math.sin(a)))
     fy = ins + 0.03                          # concave fillet up into the tub side
     fx0 = max(fy + 0.02, w - R - 0.02)
-    span = fx0 - fy
-    rf = min(span, rise * 1.4)
+    rf = min(fx0 - fy, rise * 1.4)
     pts.append((fy + rf, h))
     for k in range(1, 7):
         a = math.pi * 0.5 * k / 6
@@ -248,10 +255,22 @@ def pod_half(u):
     return pts, w, h
 
 
-def pod_ring(u, side, count=44):
+def densify(pts, per=(2, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 3, 4)):
+    """Split every edge of the closed outline into a fixed number of pieces."""
+    out = []
+    n = len(pts)
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        k = per[i] if i < len(per) else 1
+        for j in range(k):
+            f = j / k
+            out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+    return out
+
+
+def pod_ring(u, side):
     pts, _, _ = pod_half(u)
-    pts = shapes.resample(pts, count)
-    ring = [(X(u), y * side, z) for (y, z) in pts]
+    ring = [(X(u), y * side, z) for (y, z) in densify(pts)]
     return ring if side > 0 else list(reversed(ring))
 
 
@@ -260,45 +279,79 @@ def rake(x, z):
     return x - 0.06 * (z - POD_BOT) / 0.45
 
 
+def inlet_rect(n):
+    """The radiator opening in the front face, as n points matching the pod outline's order."""
+    _, w, h = pod_half(POD_U0)
+    y0, y1, z0, z1 = 0.345, w - 0.04, POD_BOT + 0.04, h - 0.04
+    corners = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
+    per = [n // 4] * 4
+    per[0] += n - sum(per)
+    out = []
+    for i in range(4):
+        a, b = corners[i], corners[(i + 1) % 4]
+        for j in range(per[i]):
+            f = j / per[i]
+            out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+    return out, (y0, y1, z0, z1)
+
+
 def build_sidepods():
     objs = []
+    ga, gb, za, zb, depth = GRILLE
     for side, tag in ((1, "Left"), (-1, "Right")):
         bm = bmesh.new()
         us = stations(POD_U0, 2.62, 0.03)
+        # extra stations so the flank recess opens with crisp edges
+        us = sorted(set([round(u, 4) for u in us] + [ga - 0.003, ga, gb, gb + 0.003]))
         rings = []
         for u in us:
-            # every ring is raked like the front face, so the rounded lip stays even
             fade = max(0.0, 1 - (u - POD_U0) / 0.15)
             ring = pod_ring(u, side)
             ring = [(x - fade * 0.06 * (z - POD_BOT) / 0.45, y, z) for (x, y, z) in ring]
             rings.append(ring)
-        loft(bm, rings)
-        objs.append(new_object(f"Body_Cover_Sidepod_{tag}", bm, M['livery']))
+        caps, vs = loft(bm, rings, cap_start=False)
+        # Front face: a white lip around a recessed radiator opening
+        n = len(vs[0])
+        rect, (y0, y1, z0, z1) = inlet_rect(n)
+        x0 = X(POD_U0)
+        lip = [bm.verts.new((rake(x0, z), y * side, z)) for (y, z) in rect]
+        deep = [bm.verts.new((rake(x0, z) - 0.13, y * side, z)) for (y, z) in rect]
+        if side < 0:
+            lip.reverse(); deep.reverse()
+        # line the rectangle up with the outline (start at the point nearest the outline's start)
+        p0 = vs[0][0].co
+        off = min(range(n), key=lambda i: (lip[i].co - p0).length)
+        lip = lip[off:] + lip[:off]
+        deep = deep[off:] + deep[:off]
+        dark = []
+        for j in range(n):
+            k = (j + 1) % n
+            bm.faces.new((vs[0][k], vs[0][j], lip[j], lip[k]))
+            dark.append(bm.faces.new((lip[k], lip[j], deep[j], deep[k])))
+        dark.append(bm.faces.new(deep))
+        for f in dark:
+            f.material_index = 1
+        # the recess on the flank is dark inside
+        for f in bm.faces:
+            c = f.calc_center_median()
+            uu = XF - c.x
+            if ga - 0.004 <= uu <= gb + 0.004 and za - 0.002 <= c.z <= zb + 0.002:
+                w = curve([(s[0], s[1]) for s in POD], uu)
+                if abs(c.y) < w - 0.004:
+                    f.material_index = 1
+        objs.append(new_object(f"Body_Cover_Sidepod_{tag}", bm, [M['livery'], M['inlet']]))
 
-        # Radiator inlet: a dark recessed opening set into the front face, inside a white lip
+        # Radiator fins seen deep in the opening, and louvres in the flank recess
         bm = bmesh.new()
-        _, w, h = pod_half(POD_U0)
-        y0, y1, z0, z1 = 0.33, w - 0.045, POD_BOT + 0.045, h - 0.045
-        x0 = X(POD_U0) + 0.004
-        quad = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
-        # a dark opening face just proud of the white front cap, with thin vertical radiator fins
-        face = [bm.verts.new((rake(x0, z), y * side, z)) for (y, z) in quad]
-        bm.faces.new(face if side < 0 else list(reversed(face)))
         for k in range(18):
             yy = y0 + (y1 - y0) * (k + 0.5) / 18
             zc = (z0 + z1) / 2
-            shapes.box(bm, (rake(x0, zc) + 0.002, yy * side, zc), (0.003, 0.003, z1 - z0 - 0.01))
-        objs.append(new_object(f"Body_Cover_Sidepod_Inlet_{tag}", bm, M['inlet'], smooth=False))
-
-        # Side outlet: a black louvred grille on the flank, behind a flat access hatch
-        bm = bmesh.new()
-        ua, ub, za, zb = 1.02, 1.24, 0.125, 0.370
-        wy = curve([(s[0], s[1]) for s in POD], (ua + ub) / 2) + 0.002
-        shapes.box(bm, (X((ua + ub) / 2), wy * side, (za + zb) / 2), (ub - ua, 0.004, zb - za))
+            shapes.box(bm, (rake(x0, zc) - 0.12, yy * side, zc), (0.012, 0.004, z1 - z0 - 0.01))
+        wy = curve([(s[0], s[1]) for s in POD], (ga + gb) / 2) - depth
         for k in range(16):
-            xx = X(ua + (ub - ua) * (k + 0.5) / 16)
-            shapes.box(bm, (xx, (wy + 0.004) * side, (za + zb) / 2), (0.004, 0.006, zb - za - 0.012))
-        objs.append(new_object(f"Body_Cover_Sidepod_Grille_{tag}", bm, M['inlet'], smooth=False))
+            xx = X(ga + (gb - ga) * (k + 0.5) / 16)
+            shapes.box(bm, (xx, (wy + 0.010) * side, (za + zb) / 2), (0.004, 0.020, zb - za - 0.014), Matrix.Rotation(math.radians(35 * side), 3, 'Z'))
+        objs.append(new_object(f"Body_Cover_Sidepod_Grille_{tag}", bm, M['black'], smooth=False))
     return objs
 
 
@@ -386,6 +439,15 @@ def build_floor_and_diffuser():
         loft(bm, rings)
     new_object("Body_Diffuser", bm, M['carbon'], smooth=False)
 
+    # Fences at the floor edge just ahead of the rear tyres
+    bm = bmesh.new()
+    for side in (1, -1):
+        y = 0.655 * side
+        prof = [(2.36, 0.068), (2.80, 0.068), (2.80, 0.235), (2.62, 0.20)]
+        rings = [[(X(u), y - 0.004, z) for (u, z) in prof], [(X(u), y + 0.004, z) for (u, z) in prof]]
+        loft(bm, rings)
+    new_object("Body_Floor_Fences", bm, M['carbon'], smooth=False)
+
 
 def build_front_wing():
     bm = bmesh.new()
@@ -421,12 +483,11 @@ def build_rear_wing():
         rings = [[(X(u), y - 0.007, z) for (u, z) in prof], [(X(u), y + 0.007, z) for (u, z) in prof]]
         loft(bm, rings)
     objs.append(new_object("Wing_Rear_Endplates", bm, M['livery'], smooth=False))
-    # Pillars from the gearbox up to the main plane
+    # One central support plate from the gearbox up to the main plane
     bm = bmesh.new()
-    for y in (-0.09, 0.09):
-        prof = [(3.02, 0.46), (3.22, 0.46), (3.22, 0.74), (3.10, 0.76)]
-        rings = [[(X(u), y - 0.006, z) for (u, z) in prof], [(X(u), y + 0.006, z) for (u, z) in prof]]
-        loft(bm, rings)
+    prof = [(3.00, 0.44), (3.30, 0.30), (3.36, 0.30), (3.36, 0.52), (3.24, 0.77), (3.06, 0.77), (3.00, 0.60)]
+    rings = [[(X(u), -0.006, z) for (u, z) in prof], [(X(u), 0.006, z) for (u, z) in prof]]
+    loft(bm, rings)
     objs.append(new_object("Wing_Rear_Pillars", bm, M['carbon'], smooth=False))
     return objs
 
@@ -683,9 +744,21 @@ def build_fuel_and_gearbox():
         rings.append([(X(u), -hw, z0), (X(u), hw, z0), (X(u), hw, z1), (X(u), -hw, z1)])
     loft(bm, rings)
     box(bm, (X(2.40), 0, 0.30), (0.12, 0.40, 0.18))    # oil tank / bellhousing
+    for u in (2.70, 2.82, 2.94, 3.06):                  # cast ribs on the casing
+        hw = curve([(2.60, 0.15), (3.00, 0.13), (3.24, 0.11)], u) + 0.008
+        box(bm, (X(u), 0, 0.33), (0.012, 2 * hw, 0.20))
+    box(bm, (X(3.30), 0, 0.27), (0.10, 0.16, 0.06))     # rear jacking point
     new_object("Gearbox_Casing", bm, M['mag'], smooth=False)
+    # round rain light on the back of the wing support
     bm = bmesh.new()
-    box(bm, (X(3.27), 0, 0.40), (0.04, 0.07, 0.05))
+    seg = 20
+    ring_f = [bm.verts.new((X(3.375), 0.045 * math.cos(2 * math.pi * i / seg), 0.43 + 0.045 * math.sin(2 * math.pi * i / seg))) for i in range(seg)]
+    ring_b = [bm.verts.new((X(3.345), 0.045 * math.cos(2 * math.pi * i / seg), 0.43 + 0.045 * math.sin(2 * math.pi * i / seg))) for i in range(seg)]
+    for i in range(seg):
+        j = (i + 1) % seg
+        bm.faces.new((ring_b[i], ring_b[j], ring_f[j], ring_f[i]))
+    bm.faces.new(ring_f)
+    bm.faces.new(list(reversed(ring_b)))
     new_object("Gearbox_Rain_Light", bm, M['light'], smooth=False)
 
 
