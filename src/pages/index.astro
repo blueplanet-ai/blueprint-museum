@@ -8,6 +8,9 @@ import { getModels, assetUrl, pageUrl, base } from '../lib/models';
 const models = await getModels();
 const featured = models.find(m => m.data.status === 'published' && m.data.hero);
 const used = new Set(models.map(m => m.data.category));
+// Exhibits people can open (and any being built) come first; the planned ones fold away below.
+const current = models.filter(m => m.data.status !== 'planned');
+const planned = models.filter(m => m.data.status === 'planned');
 const filters = Object.entries(categories).filter(([key]) => used.has(key));
 ---
 <Base header="overlay">
@@ -39,8 +42,16 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
       </div>
     </div>
     <div class="grid" id="cards">
-      {models.map(m => <ModelCard model={m} />)}
+      {current.map(m => <ModelCard model={m} />)}
     </div>
+    {planned.length > 0 && (
+      <details class="planned" id="planned">
+        <summary class="chip">Planned exhibits (<span data-planned-count>{planned.length}</span>)</summary>
+        <div class="grid">
+          {planned.map(m => <ModelCard model={m} />)}
+        </div>
+      </details>
+    )}
   </section>
 
   <section class="wrap section">
@@ -51,12 +62,20 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
 
 <script>
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-  const cards = [...document.querySelectorAll<HTMLElement>('#cards [data-category]')];
+  const cards = [...document.querySelectorAll<HTMLElement>('#cards [data-category], #planned [data-category]')];
+  const planned = document.querySelector<HTMLDetailsElement>('#planned');
+  const plannedCount = document.querySelector<HTMLElement>('[data-planned-count]');
   for (const b of buttons) {
     b.addEventListener('click', () => {
       const f = b.dataset.filter;
       buttons.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       cards.forEach(c => { c.hidden = f !== 'all' && c.dataset.category !== f; });
+      if (!planned || !plannedCount) return;
+      const shown = cards.filter(c => !c.hidden);
+      const coming = shown.filter(c => planned.contains(c)).length;
+      plannedCount.textContent = String(coming);
+      planned.hidden = coming === 0;
+      if (coming === shown.length) planned.open = true; // nothing to visit yet in this category, so show what is coming
     });
   }
 </script>
@@ -70,6 +89,21 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
   .copy { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 64px; }
   .hero h1 { font-size: clamp(40px, 6vw, 68px); max-width: 680px; margin: 14px 0; line-height: 1.02; }
   .hero p { font-size: 18px; color: #d6d2c8; max-width: 520px; margin: 0 0 26px; }
+  /* Phones: the picture on top and the words below it, clear of the menu and easy to read. */
+  @media (max-width: 700px) {
+    .hero { height: auto; min-height: 0; }
+    .hero img { position: static; height: min(58vw, 46vh); min-height: 230px; margin-top: 104px; object-position: 82% 50%; }
+    .shade { display: none; }
+    .copy { height: auto; padding-top: 22px; padding-bottom: 8px; text-shadow: none; }
+    .hero h1 { margin: 10px 0 12px; }
+    .hero p { font-size: 17px; margin-bottom: 20px; }
+  }
+  .planned { margin-top: 28px; }
+  .planned summary { display: inline-block; list-style: none; }
+  .planned summary::-webkit-details-marker { display: none; }
+  .planned summary::after { content: ' +'; }
+  .planned[open] summary::after { content: ' −'; }
+  .planned .grid { margin-top: 24px; }
   .actions { display: flex; gap: 14px; flex-wrap: wrap; }
   .section { padding-top: 64px; }
   .head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-bottom: 28px; }

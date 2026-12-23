@@ -161,6 +161,10 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
         }
       });
     },
+    /** X-ray shows the bridge alone, on the dark: glass is hard to see against the water. */
+    setGlass(on: boolean) {
+      water.visible = !on;
+    },
     /** X-ray parts are see-through, so they shouldn't throw shadows. */
     setShadows(on: boolean) {
       if (on === shadowsOn) return;

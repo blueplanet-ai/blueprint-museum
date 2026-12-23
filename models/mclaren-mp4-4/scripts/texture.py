@@ -4,7 +4,7 @@ Paint the clean MP4/4 livery and bake it into one texture (textures/livery.jpg).
     python -c "exec(open('scripts/texture.py').read())"     (after build_model.py)
 
 The livery is drawn by a shader in world coordinates, so it lines up across the separate body
-pieces: white body, the red-orange chevron over the nose, red rear sidepods and tail,
+pieces: white body, the red-orange band around the windscreen, bare carbon below it, red rear sidepods and tail,
 red rear-wing endplates, and the #12 on the nose and endplates. No sponsor logos.
 Cycles then bakes it to an atlas, and the body material uses that image (glTF can't carry shaders).
 """
@@ -131,12 +131,20 @@ def livery_shader(mat, numbers):
     u = g.sub(XF, x)            # rearward from the front axle
     ay = g.absf(y)
 
-    # 1. Chevron (photos 01, 13 and the side views): red on the cockpit sides from the sidepods
-    #    forward, its lower edge rising to meet the nose top ahead of the front axle, with a white
-    #    wedge down the middle of the nose that narrows to a point at the windscreen.
-    z_lo = g.add(0.30, g.mul(g.mx(g.sub(0.45, u), 0.0), 0.40))
-    w_top = g.mx(g.mul(g.sub(0.62, u), 0.22 / 0.72), 0.0)
-    chevron = g.AND(g.gt(z, z_lo), g.between(u, -0.15, 0.92), g.lt(ay, 0.30), g.gt(ay, w_top))
+    # 1. Red band around the windscreen (photos 01, 08, 13, 22 and 31). The white nose ends in a
+    #    rounded point just ahead of the glass. The back edge slants from the mirror's foot, which
+    #    stands on white, forward and down to the lower edge.
+    LOWER = 0.39
+    ahead = g.mx(g.sub(0.15, u), 0.0)
+    w_top = g.mul(g.math('POWER', ahead, 0.7), 0.62)
+    back = g.sub(0.70, g.mul(g.mx(g.sub(0.55, z), 0.0), 0.90))
+    tub = g.AND(g.gt(u, 0.001), g.lt(ay, 0.32))
+    chevron = g.AND(tub, g.gt(z, LOWER), g.lt(u, back), g.gt(ay, w_top))
+    # Below the painted cockpit sides the tub is bare dark carbon, from the front wheels back into the inlets
+    bare = g.AND(tub, g.lt(z, LOWER))
+    # The dash cowl under the windscreen is black
+    cowl = g.AND(g.between(u, 0.215, 0.672), g.gt(z, 0.42),
+                 g.lt(ay, g.mul(g.math('POWER', g.mx(g.sub(u, 0.200), 0.0), 0.42), 0.268)))
 
     # 2. Rear bodywork (photos 13, 14 and 18): behind a diagonal up the sidepod flank, from 1.73 m
     #    behind the front axle at the foot to 1.97 m at the top edge. Over the top the edge runs back
@@ -151,6 +159,8 @@ def livery_shader(mat, numbers):
     red = g.mx(g.mx(chevron, rear), plates)
 
     col = g.mix(red, WHITE, RED)
+    col = g.mix(bare, col, linear("272523"))
+    col = g.mix(cowl, col, linear("1b1b1c"))
 
     # 4. Shut lines: the access panel ahead of each side outlet, and where the nose meets the tub
     inside = g.AND(g.between(u, 0.948, 1.136), g.between(z, 0.112, 0.418))
@@ -212,7 +222,7 @@ def main():
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 4
+    scene.cycles.samples = 16  # smooths the edges between the colours
     scene.render.bake.margin = 8
     bpy.ops.object.bake(type='EMIT')
     path = os.path.join(TEX_DIR, "livery.jpg")

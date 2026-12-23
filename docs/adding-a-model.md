@@ -37,7 +37,11 @@ The viewer finds objects by the start of their names, so name objects by part:
 | `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below. Add any Timeline ground (a pad, a lakebed) to the same list | `Env_Marin_Headlands_North` |
 | `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
 
-In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field. A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
+In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field, or give `marker` a point `[x, y, z]` in the viewer's axes (Y up: Blender's x, z, -y).
+
+Clicking a hotspot frames its object from wherever the visitor is looking, which can put the camera behind something else. When it does, give the hotspot a `view` (camera `position` and `target`, in the same axes). `moves` sets moving parts while the hotspot is selected, such as `{ Bodywork: "Off" }` for an engine under a cover, and puts them back afterwards. Parts take a `view` too, and `glass` lists the prefixes in a part that X-ray shows as glass, for a shell with something inside it. Click every hotspot and part from the starting view, and again with each moving part moved, before publishing.
+
+A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
 
 ## Moving parts
 

@@ -14,7 +14,7 @@ Visibility comes from timeline.json, which the web page reads too; everything el
     361 1990  STS-31: payload bay doors open and the robot arm unberths
     451 1990  the arm lifts the Hubble Space Telescope out and lets it go
     541 2011  the orbiter docks with the space station (STS-133)
-    631 2011  doors close, reentry glide, touchdown and the drag chute
+    631 2011  reentry glide, touchdown and the drag chute
 """
 
 import json
@@ -150,7 +150,8 @@ def ground_pose(cx, cz, pitch_deg):
 
 
 LANDED_X = MAIN_CONTACT.x
-LANDING = [(0, (-125.0, 32.0, 4.0)), (39, (-62.0, 12.0, 0.0)), (63, (-25.0, 2.0, -6.0)),
+LANDING = [(0, (-74.0, 17.0, 4.0)),  # in view of the web page's camera from the first frame
+            (39, (-62.0, 12.0, 0.0)), (63, (-25.0, 2.0, -6.0)),
            (73, (-14.0, 0.0, -7.0)), (81, (-8.5, 0.0, -2.0)), (85, (-6.4, 0.0, S.LANDED_PITCH_DEG)),
            (89, (LANDED_X, 0.0, S.LANDED_PITCH_DEG))]
 
@@ -198,9 +199,9 @@ def root_matrix(f):
         if q0.dot(q1) < 0:
             q1.negate()
         return Matrix.Translation(loc0.lerp(loc1, t2)) @ q0.slerp(q1, t2).to_matrix().to_4x4()
-    if f <= 648:
+    if f <= 630:
         return ORBIT.copy()
-    return landing_pose(min((f - 649) * 89 / 66, 89))  # the last landing is quicker: wheels stop by 715
+    return landing_pose(min((f - 631) * 89 / 84, 89))  # wheels stop by 715
 
 
 def tank_matrix(f):
@@ -337,7 +338,7 @@ def main():
     # Payload bay doors open in orbit and close before reentry.
     for name, sign in (("Doors_Port", -1), ("Doors_Starboard", 1)):
         d = OBJ[name]
-        for frame, angle in ((1, 0), (368, 0), (396, 175.5), (631, 175.5), (646, 0)):
+        for frame, angle in ((1, 0), (368, 0), (396, 175.5), (630, 175.5), (631, 0)):  # shut in the cut to the landing
             key_euler(d, frame, (sign * angle, 0, 0))
 
     # Robot arm: unberth (1983), lift Hubble out (1990), stow again (1998).

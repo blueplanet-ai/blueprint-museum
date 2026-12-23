@@ -151,16 +151,16 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             </div>
           )}
         </aside>
-      </div>
-      {d.timeline && (
-        <div class="timeline-bar" data-panel="timeline" hidden>
-          <div class="milestones" data-milestones></div>
-          <div class="tl-controls">
-            <button class="btn btn-primary small" data-autoplay aria-pressed="false">Play all phases</button>
-            <button class="chip" data-labels-toggle aria-pressed="true">Labels</button>
+        {d.timeline && (
+          <div class="timeline-bar" data-panel="timeline" hidden>
+            <div class="milestones" data-milestones></div>
+            <div class="tl-controls">
+              <button class="btn btn-primary small" data-autoplay aria-pressed="false">Play all phases</button>
+              <button class="chip" data-labels-toggle aria-pressed="true">Labels</button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   )}
 
@@ -234,18 +234,16 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .title-row h1 { font-size: clamp(36px, 5vw, 52px); margin-top: 8px; }
   .modes { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
   .modes button { background: transparent; color: #d6d2c8; border: 0; border-radius: 999px; padding: 10px 18px; font: 500 14px var(--sans); cursor: pointer; }
-  .modes button[aria-selected="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+  .modes button[aria-selected="true"] { background: var(--accent-fill); color: #fff; font-weight: 600; }
 
   .shell { display: flex; flex-wrap: wrap; gap: 20px; }
-  .shell:fullscreen { background: var(--bg); padding: 16px; }
-  .shell:fullscreen .stage { height: auto; flex-basis: 70%; }
   .stage { flex: 999 1 620px; min-width: 0; position: relative; height: clamp(380px, 62vh, 640px); border-radius: 18px; overflow: hidden; background: #0f1118; border: 1px solid var(--line); }
   .stage :global(canvas.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55); }
   .status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(13,15,20,.88); border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 18px; font-size: 14px; max-width: min(420px, calc(100% - 32px)); text-align: center; }
   .status[hidden] { display: none; }
   .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .labels :global(.marker) { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; background: var(--accent); color: #fff; font: 600 13px var(--sans); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .labels :global(.marker) { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; background: var(--accent-fill); color: #fff; font: 600 13px var(--sans); cursor: pointer; pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
   .labels.markers-off :global(.marker:not(.selected)) { display: none !important; }
   .nav-rail button[hidden] { display: none; }
   .labels :global(.tag), .labels :global(.callout) { position: absolute; left: 0; top: 0; translate: -50% calc(-100% - 10px); white-space: nowrap; background: rgba(13,15,20,.9); border: 1px solid var(--accent); color: #fff; font: 600 12px var(--sans); padding: 5px 9px; border-radius: 7px; }
@@ -270,7 +268,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .list button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: flex-start; background: transparent; border: 1px solid #2e313a; color: #d6d2c8; border-radius: 10px; padding: 11px 13px; font: 15px/1.4 var(--sans); cursor: pointer; }
   .list button:hover { border-color: #55596a; color: #fff; }
   .list button[aria-pressed="true"] { background: rgba(232,96,60,.16); border-color: var(--accent); color: #fff; }
-  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
   .parts button { flex-direction: column; gap: 2px; }
   .parts button span { display: none; font-size: 13px; color: #f0c8b4; }
   .parts button[aria-pressed="true"] span { display: block; }
@@ -286,7 +284,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .moving { margin-bottom: 22px; }
   .moving-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
   .moving-row > span { flex: 1; font-size: 14px; }
-  .moving-row .seg { flex: 0 0 186px; margin-bottom: 0; }
+  .moving-row .seg { flex: 0 0 min(186px, 60%); margin-bottom: 0; }
   .moving-row .seg button { padding: 7px 4px; font-size: 13px; }
   .closeup { position: absolute; left: 12px; top: 12px; width: min(260px, 46%); margin: 0; border-radius: 12px; overflow: hidden; background: rgba(13,15,20,.88); border: 1px solid var(--line-2); }
   .closeup[hidden] { display: none; }
@@ -322,7 +320,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .fig-seg { margin-bottom: 8px; }
   .fig-seg[hidden] { display: none; }
   .fig-seg button { padding: 7px; font-size: 13px; }
-  .timeline-bar { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .timeline-bar { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .timeline-bar[hidden] { display: none; }
   .milestones { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
   .milestones :global(.milestone) { text-align: left; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--line-2); color: #f5f3ee; border-radius: 10px; padding: 9px 11px; cursor: pointer; font-family: var(--sans); }
@@ -334,10 +332,45 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
 
   .block { padding-top: 56px; }
   .block h2 { font-size: 30px; margin-bottom: 18px; }
-  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0; }
-  .specs div { background: var(--surface-2); padding: 16px 20px; }
+  .specs { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0; }
+  .specs div { flex: 1 1 200px; background: var(--surface-2); padding: 16px 20px; }
   .specs dt { font-size: 13px; color: var(--faint); }
   .specs dd { margin: 4px 0 0; font-size: 22px; color: #fff; }
+
+  /* Full screen: the model fills the screen, with the panel beside it and the timeline below. */
+  .shell:fullscreen, .shell:global(.filled) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 330px; gap: 14px; background: var(--bg); padding: 16px; width: 100%; height: 100%; }
+  .shell:global(.filled) { position: fixed; inset: 0; z-index: 50; height: 100dvh; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  :global(html.viewer-filled), :global(html.viewer-filled body) { overflow: hidden; }
+  .shell:fullscreen .stage, .shell:global(.filled) .stage { grid-area: 1 / 1; height: auto; min-height: 0; position: relative; top: 0; }
+  .shell:fullscreen .panel, .shell:global(.filled) .panel { grid-area: 1 / 2; max-height: none; min-height: 0; overflow-y: auto; }
+  .shell:fullscreen .timeline-bar, .shell:global(.filled) .timeline-bar { grid-area: 2 / 1 / 3 / -1; }
+
+  /* Narrow screens: the panel is below the model, so the model stays in view while the list scrolls,
+     and the view buttons move into one row along its bottom edge. */
+  @media (max-width: 760px) {
+    .shell { gap: 12px; }
+    .stage { flex: 1 1 100%; position: sticky; top: 8px; z-index: 4; height: clamp(300px, 52svh, 460px); box-shadow: 0 0 0 9px var(--bg); }
+    .panel { order: 3; flex: 1 1 100%; max-height: none; overflow: visible; }
+    .timeline-bar { order: 2; }
+    .milestones { display: flex; overflow-x: auto; padding-bottom: 6px; }
+    .milestones :global(.milestone) { flex: 0 0 116px; }
+    .nav-rail { top: auto; bottom: 10px; left: 10px; right: 10px; flex-direction: row; justify-content: center; gap: 5px; padding: 5px; width: fit-content; max-width: calc(100% - 20px); margin: 0 auto; }
+    .nav-rail button { flex: 0 1 auto; width: 42px; min-width: 30px; height: 42px; }
+    .nav-rail .sep { display: none; }
+    .nav-rail button::after { display: none; }
+    .stage-tools { top: 10px; right: 10px; }
+    .hint { top: 12px; bottom: auto; left: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(13,15,20,.6); text-shadow: none; }
+    .closeup { width: 38%; top: 34px; }
+    .shell:fullscreen, .shell:global(.filled) { grid-template: minmax(0, 1fr) auto minmax(0, 34%) / minmax(0, 1fr); }
+    .shell:fullscreen .panel, .shell:global(.filled) .panel { grid-area: 3 / 1; overflow-y: auto; }
+  }
+  /* A phone on its side: short, so keep the buttons compact. */
+  @media (max-height: 480px) and (min-width: 761px) {
+    .stage { height: 86svh; min-height: 280px; }
+    .nav-rail { top: 60px; gap: 3px; padding: 4px; }
+    .nav-rail button { width: 34px; height: 30px; }
+    .nav-rail .sep { display: none; }
+  }
   .story-row { display: flex; flex-wrap: wrap; gap: 48px; }
   .story { flex: 3 1 520px; min-width: 0; font-size: 17px; line-height: 1.75; color: #d6d2c8; }
   .story :global(h2) { margin: 0 0 14px; }

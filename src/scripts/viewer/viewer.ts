@@ -28,10 +28,11 @@ export interface ViewerConfig {
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
   moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
-  parts: { name: string; note?: string; match: string[]; closeup?: Closeup }[];
-  // marker: an optional point (an empty in Blender) to pin the numbered marker on, instead of
+  parts: { name: string; note?: string; match: string[]; glass: string[]; view?: View; closeup?: Closeup }[];
+  // marker: an optional point (an empty in Blender, or coordinates) to pin the numbered marker on, instead of
   // the center of the object's bounding box
-  hotspots: { label: string; text: string; object: string; marker?: string }[];
+  // view: the camera for this point; moves: moving parts to set while it is selected
+  hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string> }[];
 }
 type Mode = 'explore' | 'inside' | 'timeline';
 
@@ -42,10 +43,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const startsWithAny = (name: string, prefixes: string[]) => prefixes.some(p => name.startsWith(p));
 
-function ghostMaterial() {
+function ghostMaterial(tint = '#9ec5ff') {
   // Fresnel "glass": faces seen edge-on glow, faces seen head-on almost vanish.
   return new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color('#9ec5ff') }, opacity: { value: 0.35 } },
+    uniforms: { color: { value: new THREE.Color(tint) }, opacity: { value: 0.35 } },
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       varying vec3 vView;
@@ -105,6 +106,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     fitScene?: (box: THREE.Box3) => void;
     setShadows?: (on: boolean) => void;
     setGround?: (show: boolean) => void;
+    setGlass?: (on: boolean) => void; // X-ray on or off
     backdrops: Backdrop[];
     backdrop: Backdrop;
     setBackdrop: (name: Backdrop) => void;
@@ -152,7 +154,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
 
   const timeline: Timeline | null = config.timeline
-    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(v, instant) })
+    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant) })
     : null;
 
   const moving = createMovingParts({ root, gltf, parts: config.moving });
@@ -195,14 +197,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
 
   // Starting view: the configured one, or the whole model.
   const visibleModel = () => meshes.filter(m => m.visible && !startsWithAny(nameOf.get(m)!, config.insideHide));
+  /** A saved view. On narrow (portrait) screens, step back so what it shows still fits. */
+  const fitted = (view: View): View => {
+    const t = new THREE.Vector3(...view.target);
+    const p = new THREE.Vector3(...view.position);
+    const k = camera.aspect < 1.2 ? Math.min(2.2, 1.2 / camera.aspect) : 1;
+    return { position: t.clone().lerp(p, k).toArray() as Vec3, target: view.target };
+  };
   const homeView = (): View => {
-    if (config.view) {
-      // On narrow (portrait) screens, step back so the whole model still fits.
-      const t = new THREE.Vector3(...config.view.target);
-      const p = new THREE.Vector3(...config.view.position);
-      const k = camera.aspect < 1.2 ? Math.min(2.2, 1.2 / camera.aspect) : 1;
-      return { position: t.clone().lerp(p, k).toArray() as Vec3, target: config.view.target };
-    }
+    if (config.view) return fitted(config.view);
     const b = boxOf(visibleModel());
     const c = b.getCenter(new THREE.Vector3());
     const r = b.getBoundingSphere(new THREE.Sphere()).radius;
@@ -292,7 +295,17 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       hotspotNote.querySelector('h3')!.textContent = config.hotspots[i].label;
       hotspotNote.querySelector('p')!.textContent = config.hotspots[i].text;
     }
-    if (obj) frame(boxOf([obj]), 1.8);
+    const { view, moves } = config.hotspots[i];
+    moving.lend(moves);
+    if (view) moveCamera(fitted(view));
+    else if (obj) frame(boxOf([obj]), 1.8);
+  }
+  function clearHotspot() {
+    selectedHotspot = -1;
+    applyMarkers();
+    hotspotButtons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+    if (hotspotNote) hotspotNote.hidden = true;
+    moving.giveBack();
   }
   hotspotButtons.forEach((b, i) => b.addEventListener('click', () => selectHotspot(i)));
 
@@ -309,15 +322,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       el.textContent = String(i + 1);
       el.setAttribute('aria-label', h.label);
       el.addEventListener('click', () => selectHotspot(i));
-      const pin = h.marker ? gltf.scene.getObjectByName(h.marker) : undefined;
+      const pin = typeof h.marker === 'string' ? gltf.scene.getObjectByName(h.marker) : undefined;
       if (pin) pin.updateWorldMatrix(true, false);
-      if (!pin) return [{ el, at: () => boxOf([obj]).getCenter(new THREE.Vector3()) }];
+      const point = Array.isArray(h.marker) ? toVector(h.marker) : pin?.getWorldPosition(new THREE.Vector3());
+      if (!point) return [{ el, at: () => boxOf([obj]).getCenter(new THREE.Vector3()) }];
       // A pinned marker sits on the part's surface, so it can hide while the model is in front of
       // it. (A box center can sit inside a neighbouring part, so those markers always show.)
-      const center = pin.getWorldPosition(new THREE.Vector3());
       const own = new Set<THREE.Object3D>();
       obj.traverse(o => own.add(o));
-      return [{ el, at: () => center, own }];
+      return [{ el, at: () => point, own }];
     }));
     applyMarkers();
   }
@@ -326,6 +339,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   // Two styles: X-ray turns everything but the chosen part to glass; Section cuts the whole model
   // across its length and paints the cut faces, like an engineering cross-section drawing.
   const ghost = ghostMaterial();
+  const partGlass = ghostMaterial('#ff9a6b'); // the chosen part's own shell, when it hides what is inside
   const cutPlane = new THREE.Plane();
   const capMaterial = new THREE.MeshBasicMaterial({
     color: CUT_FACE, side: THREE.BackSide, clippingPlanes: [cutPlane],
@@ -419,8 +433,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     const section = style === 'section';
     meshes.forEach((m, i) => {
       const inPart = partOf.get(m) === part;
-      m.material = section ? variant(m, inPart, true) : inPart ? variant(m, true, false) : ghost;
-      m.renderOrder = inPart ? 0 : 1;
+      const glass = inPart && startsWithAny(nameOf.get(m)!, config.parts[part].glass);
+      m.material = section ? variant(m, inPart, true) : glass ? partGlass : inPart ? variant(m, true, false) : ghost;
+      m.renderOrder = inPart && !glass ? 0 : 1;
       caps[i].visible = section;
     });
     ghost.uniforms.opacity.value = Number(opacityInput?.value ?? 35) / 100;
@@ -434,8 +449,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     applyInside();
     closeup.show(config.parts[i].closeup);
     const objs = meshes.filter(m => partOf.get(m) === i && m.visible);
-    if (fly && style === 'xray' && objs.length) frame(boxOf(objs), 1.2);
     const p = config.parts[i];
+    if (fly && style === 'xray' && p.view) moveCamera(fitted(p.view));
+    else if (fly && style === 'xray' && objs.length) frame(boxOf(objs), 1.2);
     const el = document.createElement('div');
     el.className = 'tag';
     el.textContent = p.name;
@@ -446,6 +462,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
   function setStyle(next: typeof style) {
     style = next;
+    // Glass glows against the light, so X-ray plays in the dark studio.
+    env.setBackdrop(next === 'xray' ? 'studio' : backdrop);
+    env.setGlass?.(next === 'xray');
     selectPart(part, false);
     if (next === 'section') {
       applyCut();
@@ -476,11 +495,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"][data-mode]')];
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
-    if (mode === 'timeline' && next !== 'timeline') {
-      timeline?.stop();
-      if (config.environment === 'studio') env.setBackdrop(backdrop);
-    }
+    if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
     if (mode === 'inside' && next !== 'inside') leaveInside();
+    if (mode === 'explore' && next !== 'explore') clearHotspot();
+    env.setBackdrop(backdrop); // the timeline and X-ray may have changed it
+    env.setGlass?.(false);
     mode = next;
     env.setShadows?.(next !== 'inside');
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
@@ -498,7 +517,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
   tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode as Mode)));
 
-  $('[data-reset]')?.addEventListener('click', () => moveCamera(homeView()));
+  function goHome() {
+    if (mode === 'explore') clearHotspot();
+    moveCamera(homeView());
+  }
+  $('[data-reset]')?.addEventListener('click', goHome);
 
   // Ground button: moving the ground to another layer hides it (and its shadow) from the camera
   // without touching its visibility, which the timeline and the modes manage.
@@ -529,25 +552,48 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const saved = savedBackdrop();
   setBackdrop(saved && env.backdrops.includes(saved) ? saved : env.backdrop, false);
   backdropButtons.forEach(b => b.addEventListener('click', () => setBackdrop(b.dataset.backdrop as Backdrop)));
-  $('[data-fullscreen]')?.addEventListener('click', () => {
+  // Full screen. Where the browser has none for a page's own elements (iPhone), the viewer
+  // covers the page instead.
+  const shell = $('[data-viewer-shell]');
+  const fullscreenButton = $('[data-fullscreen]');
+  const isFull = () => document.fullscreenElement === shell || shell.classList.contains('filled');
+  const showFull = () => {
+    const label = isFull() ? 'Exit full screen' : 'Full screen';
+    fullscreenButton?.setAttribute('aria-label', label);
+    fullscreenButton?.setAttribute('title', label);
+  };
+  function setFilled(on: boolean) {
+    shell.classList.toggle('filled', on);
+    document.documentElement.classList.toggle('viewer-filled', on);
+    showFull();
+  }
+  fullscreenButton?.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else root.querySelector<HTMLElement>('[data-viewer-shell]')?.requestFullscreen?.();
+    else if (shell.classList.contains('filled')) setFilled(false);
+    else if (document.fullscreenEnabled && shell.requestFullscreen) shell.requestFullscreen().catch(() => setFilled(true));
+    else setFilled(true);
   });
+  document.addEventListener('fullscreenchange', showFull);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('filled')) setFilled(false); });
 
   // --- On-screen and keyboard navigation (for a mouse without a wheel or touchpad gestures) ---
   const hint = $('[data-hint]');
+  const touch = matchMedia('(hover: none) and (pointer: coarse)');
   const modeButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-nav-mode]')];
   function setNavMode(next: 'rotate' | 'pan') {
     const pan = next === 'pan';
     controls.mouseButtons.LEFT = pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
     controls.mouseButtons.RIGHT = pan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
     controls.touches.ONE = pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+    controls.touches.TWO = pan ? THREE.TOUCH.DOLLY_ROTATE : THREE.TOUCH.DOLLY_PAN;
     modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.navMode === next)));
-    if (hint) hint.textContent = pan
-      ? 'Drag to slide · Scroll or pinch to zoom · Right-drag to turn'
+    if (hint) hint.textContent = touch.matches
+      ? pan ? 'Drag to slide · Pinch to zoom' : 'Drag to turn · Pinch to zoom'
+      : pan ? 'Drag to slide · Scroll or pinch to zoom · Right-drag to turn'
       : 'Drag to turn · Scroll or pinch to zoom · Right-drag to pan';
   }
   modeButtons.forEach(b => b.addEventListener('click', () => setNavMode(b.dataset.navMode as 'rotate' | 'pan')));
+  setNavMode('rotate');
 
   const offset = new THREE.Vector3();
   /** Move the camera toward (factor < 1) or away from (factor > 1) what it looks at. */
@@ -613,7 +659,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     else if (e.key === '-' || e.key === '_') zoomBy(1 / 0.9);
     else if (e.key === 'r' || e.key === 'R') setNavMode('rotate');
     else if (e.key === 'p' || e.key === 'P') setNavMode('pan');
-    else if (e.key === 'h' || e.key === 'H') moveCamera(homeView());
+    else if (e.key === 'h' || e.key === 'H') goHome();
     else if ((e.key === 'g' || e.key === 'G') && groundParts.length) setGround(!groundShown);
     else if ((e.key === 'l' || e.key === 'L') && markersButton && mode === 'explore') setMarkers(!markersShown);
     else return;

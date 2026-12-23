@@ -49,6 +49,8 @@ parts:
   - name: Crew cabin
     note: A pressurized module with two decks. Pilots flew from the flight deck, and the crew ate, slept and worked on the middeck below.
     match: [Cabin_, Window_]
+    glass: [Cabin_Pressure_Shell]
+    view: { position: [22, 9.5, 8.5], target: [12.4, 5.3, 0] }
   - name: Payload bay and doors
     note: A 60 ft long cargo hold. The doors opened in orbit, and radiators on their inner faces got rid of heat.
     match: [PayloadBay_, Doors_]
@@ -81,6 +83,7 @@ hotspots:
   - label: Main engines
     object: SSME_1_Center
     marker: Marker_Main_Engines
+    view: { position: [-33, 10, 11], target: [-14.5, 6.6, 0] }
     text: Each main engine made about 394,000 lb of thrust at sea level. The engines were inspected and reused after each flight.
   - label: OMS pod
     object: OMS_Pod_Right
@@ -89,6 +92,7 @@ hotspots:
   - label: Wing leading edge
     object: Wing_Right
     marker: Marker_Wing_Leading_Edge
+    view: { position: [7, 8.5, 19], target: [-3.5, 3.4, 7.6] }
     text: The wing edges reached nearly 3,000 °F during reentry and were protected by gray reinforced carbon-carbon panels.
   - label: Nose thrusters
     object: RCS_Forward
@@ -101,6 +105,7 @@ hotspots:
   - label: Body flap
     object: BodyFlap
     marker: Marker_Body_Flap
+    view: { position: [-27, 2.2, 9.5], target: [-14.8, 3.9, 0.6] }
     text: The flap under the engines trimmed the nose angle during reentry and shielded the engines from heat.
 facts:
   - The orbiter landed with no engine power. Every landing was a glide, on a descent about seven times steeper than an airliner's.

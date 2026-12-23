@@ -55,12 +55,17 @@ export async function createTimeline(o: {
   const lastFrame = phases.at(-1)!.end;
 
   const mixer = new THREE.AnimationMixer(gltf.scene);
-  for (const clip of gltf.animations) {
+  const actions = gltf.animations.map(clip => {
     const action = mixer.clipAction(clip);
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
-    action.play();
-  }
+    return action.play();
+  });
+  /**
+   * Take the model back from the moving parts, which move the same objects with their own mixers.
+   * A mixer skips values it thinks are already set, so without this an opened door stays open.
+   */
+  const takeOver = () => actions.forEach(a => a.stop().play());
   const visibility = (data.visibility as [string, number, number | null][])
     .map(([name, show, hide]) => ({
       object: gltf.scene.getObjectByName(name),
@@ -174,10 +179,14 @@ export async function createTimeline(o: {
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
-    showFinished: () => showFrame(lastFrame),
+    showFinished() {
+      takeOver();
+      showFrame(lastFrame);
+    },
     start(labelSetter: (labels: Label[]) => void) {
       setLabels = labelSetter;
       running = true;
+      takeOver();
       setPhase(current);
     },
     stop() {

@@ -40,6 +40,7 @@ A 1:10 scale (`1 BU = 10 m`, Z-up) Blender replica of the Golden Gate Bridge set
 | [`golden_gate_bridge.blend`](./golden_gate_bridge.blend) | The model, materials, lights, and animation |
 | [`timeline.json`](./timeline.json) | Phases, pacing, visibility schedule, camera moves, and the web page's text. Read by both Blender and the web page |
 | [`scripts/upgrade_realism.py`](./scripts/upgrade_realism.py) | Paints the textures, unwraps the UVs, sets up the painted-steel, concrete and asphalt materials, carves and bakes the terrain, and adds the render-only haze. Already applied to the `.blend`; it does nothing if run again |
+| [`scripts/fix_road.py`](./scripts/fix_road.py) | Keeps the hills below the road and the truss beams under the deck. Already applied to the `.blend`; it does nothing if run again |
 | [`textures/`](./textures/) | Tileable paint, concrete and asphalt textures (colour, roughness, normal) and the baked terrain, all made by `upgrade_realism.py` |
 | [`scripts/setup_animation.py`](./scripts/setup_animation.py) | Rebuilds the animation in the `.blend` from `timeline.json`. Safe to rerun |
 | [`scripts/render.py`](./scripts/render.py) | Renders one still per phase, or the full video |
