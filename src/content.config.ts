@@ -52,10 +52,12 @@ const models = defineCollection({
             frames: z.array(z.number()).min(2), // one Blender frame per state
             rest: z.number().int().optional(), // the state the finished model shows (default the first)
             objects: z.array(z.string()), // object-name prefixes
+            loop: z.boolean().optional(), // keeps repeating frames[0] to frames[1] in the second state (rolling wheels)
             reveal: z.boolean().optional(), // hidden in Explore, shown away from rest (e.g. a Prop_ chute)
             needs: z.string().optional(), // name of a part that must move out of rest first
           })
-          .refine(m => m.states.length === m.frames.length, { message: 'moving: one frame per state' }),
+          .refine(m => m.states.length === m.frames.length, { message: 'moving: one frame per state' })
+          .refine(m => !m.loop || (m.frames.length === 2 && m.frames[1] > m.frames[0] && !m.rest), { message: 'moving: a loop has two states, the still one first' }),
       )
       .default([]),
     specs: z.array(z.object({ label: z.string(), value: z.string() })).default([]),

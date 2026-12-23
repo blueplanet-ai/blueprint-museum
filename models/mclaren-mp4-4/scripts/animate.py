@@ -2,7 +2,7 @@
 Moving parts for the Explore buttons, keyed on hinge empties (frames at 30 fps):
 
     Steering        Left / Center / Right      frames 100 / 110 / 120   (front wheels and steering wheel)
-    Wheels          Parked / Rolled            frames 130 / 160         (one full turn)
+    Wheels          Stopped / Rolling          frames 130 to 160        (one full turn forward, repeated)
     Bodywork        On / Off                   frames 200 / 230         (engine cover, sidepods, roll hoop lift off)
     Nose            On / Off                   frames 240 / 265         (nose cone and front wing slide forward)
 
@@ -71,7 +71,8 @@ def main():
         spin = empty(f"Hinge_Spin_{corner}", (xc, yc, r), parent)
         for part in ("Tyre", "Rim", "Nut"):
             attach(ob[f"Wheel_{corner}_{part}"], spin)
-        attach(ob[f"Brake_{corner}"], parent or spin)
+        if parent:                                 # calipers steer with the front wheels but never spin
+            attach(ob[f"Brake_{corner}"], parent)
 
     # Steering wheel turns about its column
     col = Vector((XF - 0.73, 0, 0.535))
@@ -99,7 +100,7 @@ def main():
     for corner in ("Front_Left", "Front_Right", "Rear_Left", "Rear_Right"):
         h = ob[f"Hinge_Spin_{corner}"]
         key(h, 130, rot=(0, 0, 0))
-        key(h, 160, rot=(0, -2 * math.pi, 0))
+        key(h, 160, rot=(0, 2 * math.pi, 0))         # the top of the wheel moves towards the nose
     base = cover.location.copy()
     key(cover, 200, loc=base)
     key(cover, 230, loc=base + Vector((-0.25, 0, 0.85)))
