@@ -42,19 +42,22 @@ TARGETS = {
     "Tail_Rudder_Left": 512, "Tail_Rudder_Right": 512, "Tail_Fin": 2048,
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 1024,
     "RCS_Aft_Left": 512, "RCS_Aft_Right": 512, "RCS_Forward": 512,
-    "Gear_Door_Main_Left": 256, "Gear_Door_Main_Right": 256,
-    "Gear_Door_Nose_Left": 128, "Gear_Door_Nose_Right": 128,
+    # not the gear doors: the scan sees them edge-on, open, so they keep the tiles from texture.py
     # parts texture.py leaves plain: they get a UV map and a skin here
     "SSME_1_Center": 1024, "SSME_2_Left": 1024, "SSME_3_Right": 1024,
     "OMS_Engine_Left": 512, "OMS_Engine_Right": 512,
 }
 PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback color where the scan can't reach
-# NASA insignia ("meatball") on the scan, as spheres (center, radius) in this model's coordinates.
-# The site shows no NASA insignia, so their colored pixels are painted over from the blanket
-# around them. The flag, "United States" and "Discovery" stay.
-PAINT_OUT = [((-8.37, 5.65, 4.06), 1.2),    # port wing, upper surface
-             ((-8.80, 2.70, 5.40), 0.48),   # aft fuselage, port side
-             ((-8.87, -2.72, 5.44), 0.48)]  # aft fuselage, starboard side
+# NASA insignia ("meatball") on the scan: center of the disc, its radius, and how far the red
+# swoosh reaches, in this model's coordinates. The site shows no NASA insignia, so they are painted
+# over from the blanket around them. The flag, "United States" and "Discovery" stay.
+PAINT_OUT = [((-8.37, 5.65, 4.06), 1.10, 1.50),    # port wing, upper surface
+             ((-7.54, 4.33, 4.15), 0.18, 0.30),    # the end of its red stroke
+             ((-8.75, 2.70, 5.41), 0.37, 0.52),    # aft fuselage, port side
+             ((-8.84, -2.72, 5.40), 0.38, 0.52)]   # aft fuselage, starboard side
+# The scan is ragged along the wing roots, where its photos could not see into the corner. This box
+# (x, |y| and z ranges) on the mid fuselage gets the plain blanket colour found just above it.
+WING_ROOT = ((-5.6, -1.5), (2.45, 2.8), (3.9, 4.50))
 LOOK_STRAIGHT_DOWN = {"Wing_Left", "Wing_Right", "BodyFlap", "Wing_Left_Elevon_Inboard",
                       "Wing_Left_Elevon_Outboard", "Wing_Right_Elevon_Inboard", "Wing_Right_Elevon_Outboard"}  # flat parts: bake along the vertical
 EXTRUSION = 0.30   # rays start this far outside our surface...
@@ -131,6 +134,19 @@ def import_scan():
     return scan
 
 
+def doubled(a):
+    """Twice the size, blended smoothly between pixels (plain repeats leave visible blocks)."""
+    import numpy as np
+    for axis in (0, 1):
+        before = np.concatenate([a.take([0], axis), a.take(range(a.shape[axis] - 1), axis)], axis)
+        after = np.concatenate([a.take(range(1, a.shape[axis]), axis), a.take([-1], axis)], axis)
+        pair = np.stack([0.75 * a + 0.25 * before, 0.75 * a + 0.25 * after], axis + 1)
+        shape = list(a.shape)
+        shape[axis] *= 2
+        a = pair.reshape(shape).astype(np.float32)
+    return a
+
+
 def inpaint(px, known):
     """Fill the pixels that aren't known from the ones around them (pull-push: average known
     pixels into ever coarser levels, then fill each gap from the finest level that covers it)."""
@@ -145,7 +161,7 @@ def inpaint(px, known):
         levels.append((v, w))
     fill = levels[-1][0] / np.maximum(levels[-1][1], 1e-6)[..., None]
     for v, w in reversed(levels[:-1]):
-        fill = fill.repeat(2, 0).repeat(2, 1)
+        fill = doubled(fill)
         own = v / np.maximum(w, 1e-6)[..., None]
         fill = np.where((w > 0)[..., None], own, fill)
     return np.where(known[..., None], px, fill)
@@ -163,14 +179,14 @@ def insignia(obj, P, c):
     position on obj)."""
     import numpy as np
     mask = np.zeros(c.shape[:2], bool)
-    spots = [(p, r) for p, r in PAINT_OUT if (np.linalg.norm(P - np.array(p), axis=-1) < r).any()]
+    spots = [(p, r, reach) for p, r, reach in PAINT_OUT if (np.linalg.norm(P - np.array(p), axis=-1) < r).any()]
     if not spots:
         return mask
     srgb = np.clip(c[..., :3], 0, 1) ** (1 / 2.2)
-    r, g, b = srgb[..., 0], srgb[..., 1], srgb[..., 2]
-    colored = ((b > 0.3) & (b > r + 0.12) & (b > g + 0.06)) | ((r > 0.4) & (r > g + 0.2) & (r > b + 0.15))
-    for p, rad in spots:
-        mask |= colored & (np.linalg.norm(P - np.array(p), axis=-1) < rad)
+    tinted = srgb.max(-1) - srgb.min(-1) > 0.085  # the blankets are nearly grey
+    for p, rad, reach in spots:
+        d = np.linalg.norm(P - np.array(p), axis=-1)
+        mask |= (d < rad) | (tinted & (d < reach))
     for _ in range(4):  # take in the soft edges too
         grown = mask.copy()
         for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -218,8 +234,8 @@ def straight_down_cage(obj):
 def resized(a, size):
     """Scale a square pixel array to size x size (sizes are powers of two)."""
     n = a.shape[0]
-    if n < size:
-        return a.repeat(size // n, 0).repeat(size // n, 1)
+    while a.shape[0] < size:
+        a = doubled(a)
     if n > size:
         k = n // size
         return a.reshape(size, k, size, k, -1).mean((1, 3))
@@ -282,10 +298,22 @@ def bake_part(obj, scan, size):
     # A ray that went through a gap in the scan lands on its inside: the surface it finds faces
     # away from ours. Those pixels are filled in from the photo around them.
     inside = hit & (n[..., 2] < 0.62)
-    good = hit & ~inside & ~logo
-    c, n = inpaint(c, good), inpaint(n, good)
+    # The insignia are only paint, so the relief under them stays.
+    good = hit & ~inside
+    c, n = inpaint(c, good & ~logo), inpaint(n, good)
+    grain = doubled(doubled(np.random.default_rng(1).normal(0, 1, (size // 4, size // 4, 1)).astype(np.float32)))
+    if logo.any():  # a little of the blanket's own mottling, so the patch doesn't look blank
+        c[logo, :3] *= 1 + 0.012 * grain[logo]
     # where there is no scan nearby at all, keep the procedural texture
     c[~hit], n[~hit] = pc[~hit], pn[~hit]
+    if obj.name == "Fuselage_Mid":
+        within = lambda v, r: (v > r[0]) & (v < r[1])
+        xs, ys, zs = WING_ROOT
+        for y in (1, -1):
+            side = within(P[..., 0], xs) & within(y * P[..., 1], ys)
+            root, above = side & within(P[..., 2], zs), side & within(P[..., 2], (zs[1], zs[1] + 0.12))
+            c[root], n[root] = np.median(c[above], axis=0), np.median(n[above], axis=0)
+            c[root, :3] *= 1.05 + 0.02 * grain[root]  # the photo gets lighter and mottled higher up
     color.pixels.foreach_set(c.ravel())
     relief.pixels.foreach_set(n.ravel())
     for kind, img in (("color", color), ("normal", relief)):

@@ -11,7 +11,7 @@ import { site } from '../site.config';
       <h2>How the models are made</h2>
       <p>Each model is built to scale in Blender, with its parts named so the site can find them: the main cables of a bridge, the engines of a rocket. A script exports it to glTF, the site compresses it, and the exhibit page loads it into an interactive Three.js viewer.</p>
       <h2>Using the models</h2>
-      <p>Everything in the project, including the Blender files, is shared under the MIT license unless an exhibit says otherwise. The <a href={site.github}>source files are on GitHub</a>.</p>
+      <p>The models (including the Blender files), renders and text are shared under <a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="license">CC BY-NC 4.0</a>: use and adapt them for anything non-commercial, and give credit. The code is under the <a href={`${site.github}/blob/main/LICENSE`}>MIT license</a>. Historical photos are in the public domain and credited where they appear. The <a href={site.github}>source files are on GitHub</a>.</p>
       <p>Real-world landmarks and machines are modeled for education. Names and designs of products belong to their owners, and this site is not affiliated with them.</p>
     </div>
   </section>
@@ -22,4 +22,5 @@ import { site } from '../site.config';
   .prose { font-size: 18px; line-height: 1.7; color: #d6d2c8; }
   .prose h2 { font-size: 28px; margin: 40px 0 12px; }
   .prose p { margin: 0 0 16px; }
+  .prose a { text-decoration: underline; text-underline-offset: 3px; }
 </style>

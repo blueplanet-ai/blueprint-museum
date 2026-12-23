@@ -13,6 +13,7 @@ material with those two images, which the glTF export carries to the web page.
 
 import math
 import os
+import sys
 
 import bpy
 
@@ -31,8 +32,8 @@ TARGETS = {
     "Tail_Rudder_Left": 512, "Tail_Rudder_Right": 512, "Tail_Fin": 1024,
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 512,
     "RCS_Aft_Left": 256, "RCS_Aft_Right": 256, "RCS_Forward": 256,
-    "Gear_Door_Main_Left": 256, "Gear_Door_Main_Right": 256,
-    "Gear_Door_Nose_Left": 128, "Gear_Door_Nose_Right": 128,
+    "Gear_Door_Main_Left": 1024, "Gear_Door_Main_Right": 1024,
+    "Gear_Door_Nose_Left": 512, "Gear_Door_Nose_Right": 512,
 }
 
 # Surface types: base color (sRGB 0-255), tile size (m), groove width (m), groove color,
@@ -40,6 +41,8 @@ TARGETS = {
 SURFACES = {
     "Tile_White": dict(color=(222, 220, 211), size=0.2, width=0.0025, groove=(178, 175, 166), vary=0.04, wear=0.16),
     "Tile_Black": dict(color=(17, 17, 19), size=0.152, width=0.0025, groove=(52, 52, 54), vary=0.4, wear=0.3),
+    # The gear doors keep this texture (the scan sees them edge-on), so it matches the scan's belly around them
+    "Tile_Belly": dict(color=(84, 86, 93), size=0.152, width=0.0025, groove=(58, 59, 64), vary=0.22, wear=0.2),
     "RCC_Gray": dict(color=(82, 82, 84), size=0.9, width=0.008, groove=(50, 50, 52), vary=0.08, wear=0.25),
 }
 
@@ -206,7 +209,7 @@ def surface_nodes(mat, spec):
     N.link(shade_rgb.outputs[0], tinted.inputs[7])
     col = tinted.outputs[2]
     # weathering: black tiles fade to a warm grey, white blankets pick up a grey-tan film
-    worn = lin((62, 60, 56)) if spec is SURFACES["Tile_Black"] else lin((176, 170, 156))
+    worn = lin((62, 60, 56)) if spec is SURFACES["Tile_Black"] else lin((116, 114, 112)) if spec is SURFACES["Tile_Belly"] else lin((176, 170, 156))
     col = N.mix(N.math('MULTIPLY', wear, spec["wear"]), col, worn)
     if spec is SURFACES["Tile_White"]:
         # Black tiles over the elevon cove: a 0.4 m band along the wing's upper surface, just
@@ -253,6 +256,10 @@ def smart_uv(obj):
 
 def bake(obj, size):
     """Bake obj's color and relief into two images; return them."""
+    for kind in ("color", "normal"):  # replace the last bake, so the names never gain a .001
+        old = bpy.data.images.get(f"{obj.name}_{kind}")
+        if old:
+            bpy.data.images.remove(old)
     color = bpy.data.images.new(f"{obj.name}_color", size, size)
     relief = bpy.data.images.new(f"{obj.name}_normal", size // 2, size // 2)
     relief.colorspace_settings.name = 'Non-Color'
@@ -359,11 +366,22 @@ def main():
     scene.cycles.device = 'CPU'
     scene.cycles.samples = 4
     scene.render.bake.margin = 8
+    parts = (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or list(TARGETS)
     for name, spec in SURFACES.items():
-        surface_nodes(bpy.data.materials[name], spec)
+        mat = bpy.data.materials.get(name)
+        if name == "Tile_Belly" and mat is None:
+            mat = bpy.data.materials.new(name)
+            mat.use_nodes = True
+        if mat:
+            surface_nodes(mat, spec)
+    for name in parts:
+        if name.startswith("Gear_Door"):
+            for slot in bpy.data.objects[name].material_slots:
+                slot.material = bpy.data.materials["Tile_Belly"]
 
     os.makedirs(TEX_DIR, exist_ok=True)
-    for name, size in TARGETS.items():
+    for name in parts:
+        size = TARGETS[name]
         obj = bpy.data.objects.get(name)
         if obj is None:
             print("missing", name)
@@ -379,7 +397,8 @@ def main():
             slot.material = mat
         print("baked", name, flush=True)
 
-    runway_texture()
+    if len(parts) == len(TARGETS):
+        runway_texture()
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     print("Saved", BLEND)
 

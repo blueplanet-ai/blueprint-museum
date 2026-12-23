@@ -41,12 +41,16 @@ parts:
   - name: Engine
     note: What this part does, in one sentence.
     match: [System_Engine_]
+    # view: { position: [8, 4, 10], target: [2, 1, 0] } # X-ray camera; default: frame the whole part
+    # glass: [System_Engine_Case] # shown as glass, so what is inside can be seen
 
 # Numbered points of interest in Explore mode, each tied to one Blender object.
 hotspots:
   - label: Engine
     object: System_Engine_Main
     text: One or two sentences about this feature.
+    # view: { position: [8, 4, 10], target: [2, 1, 0] } # when the default camera ends up behind something
+    # moves: { Cover: "Off" } # moving parts to set while this point is selected
 
 facts:
   - A short, surprising fact.

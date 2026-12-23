@@ -68,6 +68,8 @@ const models = defineCollection({
           name: z.string(),
           note: z.string().optional(),
           match: z.array(z.string()), // object-name prefixes that make up this part
+          glass: z.array(z.string()).default([]), // of those, the ones shown as glass in X-ray, to see what they enclose
+          view: view.optional(), // X-ray camera; default: frame the whole part
           // Optional inset close-up drawn in code, e.g. the cut end of a cable.
           closeup: z
             .object({
@@ -81,11 +83,27 @@ const models = defineCollection({
       )
       .default([]),
     hotspots: z
-      .array(z.object({ label: z.string(), text: z.string(), object: z.string(), marker: z.string().optional() }))
+      .array(
+        z.object({
+          label: z.string(),
+          text: z.string(),
+          object: z.string(),
+          marker: z.union([z.string(), vec3]).optional(), // where to pin the number: an empty in Blender, or a point in viewer space
+          view: view.optional(), // camera for this point; default: frame the object from the current direction
+          moves: z.record(z.string(), z.string()).optional(), // moving parts to set while it is selected, e.g. { Bodywork: "Off" }
+        }),
+      )
       .default([]),
     sources: z.array(z.object({ title: z.string(), url: z.string().url() })).default([]),
     downloads: z.boolean().default(true),
-  }),
+  })
+    .superRefine((d, ctx) => {
+      for (const h of d.hotspots) for (const [name, state] of Object.entries(h.moves ?? {})) {
+        if (!d.moving.find(m => m.name === name)?.states.includes(state)) {
+          ctx.addIssue({ code: 'custom', message: `hotspot "${h.label}": no moving part "${name}" with a state "${state}"` });
+        }
+      }
+    }),
 });
 
 export const collections = { models };

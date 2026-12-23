@@ -10,6 +10,7 @@
   --faint: #a29d92;
   --accent: #e8603c;
   --accent-soft: #f0a37a;
+  --accent-fill: #c2452a; /* behind white text: the brighter accent is too light to read on */
   --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --max: 1280px;
@@ -26,8 +27,8 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-stro
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
 .kicker { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-soft); }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font: 600 15px var(--sans); border: 1px solid transparent; cursor: pointer; }
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover { background: #d4512f; color: #fff; }
+.btn-primary { background: var(--accent-fill); color: #fff; }
+.btn-primary:hover { background: #a93a22; color: #fff; }
 .btn-ghost { border-color: rgba(255,255,255,0.35); color: #fff; background: transparent; }
 .btn-ghost:hover { border-color: #fff; color: #fff; }
 .chip { font: 500 14px var(--sans); color: var(--muted); background: transparent; border: 1px solid var(--line-2); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
@@ -47,6 +48,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-stro
 .site-header.bordered { border-bottom: 1px solid var(--line); }
 .site-footer { border-top: 1px solid var(--line); margin-top: 80px; }
 .site-footer .wrap { padding-top: 32px; padding-bottom: 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-size: 14px; color: var(--faint); }
+.site-footer a { text-decoration: underline; text-underline-offset: 3px; }
 .site-footer .license { flex-basis: 100%; margin: 0; font-size: 13px; }
 .site-footer .license a { white-space: nowrap; }
 

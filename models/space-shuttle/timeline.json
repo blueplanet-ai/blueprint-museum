@@ -367,16 +367,8 @@
       "image": "renders/phase7_space_station.jpg",
       "caption": "Render: Discovery docked to the space station.",
       "view": {
-        "position": [
-          72,
-          174,
-          64
-        ],
-        "target": [
-          16,
-          170,
-          0
-        ]
+        "position": [128, 192, 88],
+        "target": [18, 178, 0]
       },
       "callouts": [
         {
@@ -530,7 +522,7 @@
     [
       "Prop_Earth",
       361,
-      649
+      631
     ],
     [
       "Prop_Hubble_Stowed",
@@ -559,12 +551,12 @@
     ],
     [
       "Env_Runway",
-      649,
+      631,
       null
     ],
     [
       "Env_Runway_Markings",
-      649,
+      631,
       null
     ],
     [

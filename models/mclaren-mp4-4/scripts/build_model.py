@@ -108,10 +108,12 @@ def make_materials():
     M['mag'] = mat("Magnesium_Grey", srgb('#6f7378'), 0.55, metal=0.6)
     M['crackle'] = mat("Engine_Black_Crackle", srgb('#202122'), 0.7)
     M['disc'] = mat("Carbon_Brake", srgb('#2e2d2c'), 0.7)
-    M['glass'] = mat("Windscreen_Smoked", srgb('#2a2e33'), 0.05, alpha=0.45)
+    M['glass'] = mat("Windscreen_Smoked", srgb('#0d0f12'), 0.05, alpha=0.74)
     M['mirror'] = mat("Mirror_Glass", srgb('#d8dde2'), 0.02, metal=1.0)
     M['bladder'] = mat("Fuel_Cell_Rubber", srgb('#2b2a28'), 0.8)
     M['suede'] = mat("Suede_Black", srgb('#141414'), 0.95)
+    M['seat'] = mat("Seat_Fabric", srgb('#5a5b5f'), 0.9)
+    M['strap'] = mat("Harness_Webbing", srgb('#8b8d90'), 0.85)
     M['light'] = mat("Rain_Light", srgb('#c0201a'), 0.2)
     M['core'] = mat("Radiator_Core", srgb('#2c2d2f'), 0.5, metal=0.5)
     M['bronze'] = mat("Driveshaft_Bronze", srgb('#8a6a48'), 0.35, metal=0.9)
@@ -151,6 +153,13 @@ def tub_ring(u, count=48):
     return superellipse(X(u), hw, zb, zt, tub_shoulder(u), 6.0, count)
 
 
+OPENING = (0.665, 1.34)   # the cockpit opening: from the dash, under the back of the windscreen, to the seat back
+
+
+def opening_hw(u):
+    return 0.185 + 0.050 * math.sin(math.pi / 2 * min(1.0, max(0.0, (u - OPENING[0]) / 0.18)))
+
+
 def tub_top(u, y):
     """Height of the tub's upper surface at half-width y."""
     hw, zb, zt = (curve([(s[0], s[i]) for s in TUB], u) for i in (1, 2, 3))
@@ -183,11 +192,10 @@ def build_tub():
     tub = new_object("Body_Monocoque", bm, M['livery'])
     cutter_bm = bmesh.new()
     rings = []
-    for u in stations(0.70, 1.34, 0.04):
-        # Opening: rounded at the front, square to the seat back
-        f = min(1, (u - 0.70) / 0.16)
-        hw = 0.235 * math.sqrt(max(0.05, f))
-        rings.append([(X(u), -hw, 0.30), (X(u), hw, 0.30), (X(u), hw, 1.2), (X(u), -hw, 1.2)])
+    for u in stations(OPENING[0], OPENING[1], 0.04):
+        # The opening goes down to just above the tub's floor, so the whole cockpit is hollow
+        hw = opening_hw(u)
+        rings.append([(X(u), -hw, 0.094), (X(u), hw, 0.094), (X(u), hw, 1.2), (X(u), -hw, 1.2)])
     loft(cutter_bm, rings)
     cutter = new_object("Cutter_Cockpit", cutter_bm, smooth=False)
     mod = tub.modifiers.new("cockpit", 'BOOLEAN')
@@ -201,12 +209,16 @@ def build_tub():
     # Cockpit interior liner (dark), so the opening doesn't show white inside
     bm = bmesh.new()
     rings = []
-    for u in stations(0.70, 1.34, 0.04):
-        f = min(1, (u - 0.70) / 0.16)
-        hw = 0.228 * math.sqrt(max(0.05, f))
+    for u in stations(OPENING[0] + 0.004, OPENING[1] - 0.004, 0.04):
+        hw = opening_hw(u) - 0.006
         top = tub_top(u, hw) - 0.006
         rings.append([(X(u), -hw, top), (X(u), -hw, 0.10), (X(u), hw, 0.10), (X(u), hw, top)])
     loft(bm, rings, closed=False)
+    for ring in (rings[0], rings[-1]):                # the bulkheads at each end
+        (x, hw, top) = ring[3]
+        ys = [hw * (-1 + k / 8) for k in range(17)]
+        u = XF - x
+        bm.faces.new([bm.verts.new(p) for p in [(x, y, tub_top(u, abs(y)) - 0.006) for y in ys] + [(x, hw, 0.10), (x, -hw, 0.10)]])
     new_object("Cockpit_Liner", bm, M['black'], smooth=False)
     return nose, tub
 
@@ -630,20 +642,68 @@ def build_mirrors_and_screen():
     new_object("Body_Mirror_Glass", glass, M['mirror'], smooth=False)
     ob = new_object("Body_Mirror_Stalks", stalk, M['black'])
     ob.data.set_sharp_from_angle(angle=math.radians(45))
-    # Small smoked windscreen following the cockpit front
+    build_windscreen()
+
+
+# Windscreen: half-width of its foot along the car, and the height of its crown (photos 01, 08, 22 and 31)
+SCREEN_FOOT = [(0.195, 0.000), (0.202, 0.030), (0.215, 0.050), (0.240, 0.073), (0.280, 0.097), (0.320, 0.114), (0.400, 0.138),
+               (0.480, 0.158), (0.560, 0.174), (0.660, 0.194)]
+SCREEN_CROWN = [(0.195, 0.527), (0.240, 0.545), (0.320, 0.574), (0.400, 0.602), (0.480, 0.627), (0.540, 0.647), (0.575, 0.664), (0.600, 0.688)]
+SCREEN_BAND = 0.032       # width of the black band that holds it down
+
+
+def build_windscreen():
+    """A dark smoked bubble from a point far up the nose, widening to the dash and ending in a tall
+    hoop ahead of the steering wheel. A black band with rivets holds its foot to the tub."""
+    rows, cols = 26, 28
     bm = bmesh.new()
     rings = []
-    for k, (u, z) in enumerate(((0.60, 0.618), (0.665, 0.70), (0.70, 0.725))):
-        hw = 0.17 - 0.02 * k
+    for k in range(rows + 1):
+        s = (k / rows) ** 1.3
+        u0 = 0.1955 + (0.600 - 0.1955) * s
         ring = []
-        for i in range(13):
-            t = -1 + 2 * i / 12
-            uu = u - 0.03 * (1 - t * t)
-            base = tub_top(uu, abs(hw * t)) - 0.006         # the lower edge follows the tub
-            ring.append((X(uu), hw * t, base if k == 0 else z - 0.025 * t * t))
+        for i in range(cols + 1):
+            t = -math.cos(math.pi * i / cols)
+            u = u0 + 0.060 * s ** 3 * t ** 4                 # the back edge sweeps rearward at the sides
+            foot_u = u0 + 0.060 * s ** 3
+            hw = curve(SCREEN_FOOT, foot_u)
+            y = hw * t
+            foot = tub_top(foot_u, hw) - 0.002
+            arch = max(0.0, 1 - abs(t) ** 2.2) ** 0.5
+            z = foot + (curve(SCREEN_CROWN, u0) - foot) * arch
+            ring.append((X(u), y, max(z, tub_top(u, abs(y)) + (0.002 if abs(t) < 0.999 else -0.002))))
         rings.append(ring)
     loft(bm, rings, closed=False)
     new_object("Body_Windscreen", bm, M['glass'])
+
+    # Band: a strip lying on the tub, outside and just inside the foot, with a rivet every 4 cm
+    foot = [(curve([(p[0], p[1]) for p in SCREEN_FOOT], u), u) for u in
+            [0.1955 + (0.655 - 0.1955) * (k / 60) ** 1.8 for k in range(61)]]
+    line = [Vector((u, -y)) for (y, u) in reversed(foot)] + [Vector((u, y)) for (y, u) in foot[1:]]
+    bm = bmesh.new()
+    rings, rivets, run = [], [], 0.0
+    for i, p in enumerate(line):
+        d = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)]).normalized()
+        out = Vector((-d.y, d.x))
+        if out.x * (p.x - 0.60) + out.y * p.y < 0:
+            out = -out
+        ring = []
+        for (k, lift) in ((-0.55, -0.004), (-0.55, 0.004), (0.45, 0.003), (0.45, -0.004)):
+            q = p + out * (SCREEN_BAND * k)
+            ring.append((X(q.x), q.y, tub_top(q.x, abs(q.y)) + lift))
+        rings.append(ring)
+        if i:
+            run += (p - line[i - 1]).length
+        if run >= 0.042 * (len(rivets) + 0.5):
+            q = p + out * (SCREEN_BAND * 0.10)
+            rivets.append((X(q.x), q.y, tub_top(q.x, abs(q.y)) + 0.0030))
+    loft(bm, rings)
+    ob = new_object("Body_Windscreen_Band", bm, M['black'])
+    ob.data.set_sharp_from_angle(angle=math.radians(40))
+    bm = bmesh.new()
+    for c in rivets:
+        shapes.lathe(bm, [(0.0036, 0.0), (0.0030, 0.0012), (0.0016, 0.0020), (0.0, 0.0022), (0.0, 0.0)], c, 'Z', 10)
+    new_object("Body_Windscreen_Rivets", bm, M['nut'])
 
 
 # ---------------------------------------------------------------- wheels and suspension
@@ -965,12 +1025,33 @@ def build_fuel_and_gearbox():
 
 def build_cockpit():
     bm = bmesh.new()
-    # Reclined seat: a shallow tray from the seat base up the back to the fuel cell
+    # Reclined seat: a shell from under the thighs, low along the floor and up the back to the
+    # fuel cell, with raised sides that hold the driver
+    LINE = [(0.86, 0.150), (0.95, 0.128), (1.05, 0.118), (1.14, 0.130), (1.21, 0.180), (1.265, 0.265), (1.300, 0.360), (1.318, 0.450)]
+    SIDE = [(0.86, 0.035), (1.05, 0.085), (1.21, 0.080), (1.318, 0.035)]
     rings = []
-    for (u, z) in ((0.95, 0.11), (1.15, 0.12), (1.27, 0.22), (1.33, 0.47)):
-        rings.append([(X(u), -0.21, z + 0.08), (X(u), -0.17, z), (X(u), 0.17, z), (X(u), 0.21, z + 0.08)])
+    for u in stations(0.86, 1.318, 0.02):
+        z, up = curve(LINE, u), curve(SIDE, u)
+        rings.append([(X(u - up * 0.35 * abs(t) ** 6), 0.195 * t, z + up * abs(t) ** 4) for t in [-1 + k / 10 for k in range(21)]])
     loft(bm, rings, closed=False)
-    new_object("Cockpit_Seat", bm, M['black'], smooth=False)
+    new_object("Cockpit_Seat", bm, M['seat'])
+    # Harness: two shoulder straps down the back, two lap straps, meeting at a round buckle
+    bm = bmesh.new()
+    def strap(points, w):
+        rows = []
+        for i, p in enumerate(points):
+            d = (Vector(points[min(i + 1, len(points) - 1)]) - Vector(points[max(i - 1, 0)])).normalized()
+            flat = d.cross(Vector((0.55, 0, 0.83))).normalized() * w / 2
+            rows.append([tuple(Vector(p) - flat), tuple(Vector(p) + flat)])
+        loft(bm, rows, closed=False)
+    for side in (1, -1):
+        strap([(X(u), side * y, curve(LINE, u) + 0.012) for (u, y) in
+               ((1.316, 0.085), (1.300, 0.082), (1.270, 0.075), (1.225, 0.062), (1.170, 0.040), (1.115, 0.018))], 0.045)
+        strap([(X(u), side * y, z) for (u, y, z) in ((1.19, 0.185, 0.245), (1.15, 0.130, 0.165), (1.115, 0.030, 0.133))], 0.040)
+    new_object("Cockpit_Harness", bm, M['strap'], smooth=False)
+    bm = bmesh.new()
+    shapes.lathe(bm, [(0.030, 0.0), (0.030, 0.012), (0.026, 0.016), (0.0, 0.016), (0.0, 0.0)], (X(1.110), 0, 0.131), 'Z', 24)
+    new_object("Cockpit_Harness_Buckle", bm, M['nut'])
     # Steering wheel: rim, column, dash panel
     bm = bmesh.new()
     c = Vector((X(0.73), 0, 0.535))
@@ -982,6 +1063,15 @@ def build_cockpit():
         ring.append(c + tilt @ Vector((0, R * math.cos(a), R * math.sin(a) * 0.82)))
     for i in range(n):
         tube(bm, ring[i], ring[(i + 1) % n], r, 8)
+    # Three flat spokes: one to each side and one down (photo 23)
+    ahead = tilt @ Vector((1, 0, 0))
+    for a, w in ((8, 0.034), (172, 0.034), (270, 0.030)):
+        a = math.radians(a)
+        d = tilt @ Vector((0, math.cos(a), math.sin(a) * 0.82))
+        across = d.normalized().cross(ahead).normalized() * w / 2
+        thick = ahead * 0.003
+        loft(bm, [[tuple(c + d * r + across * k * f + thick * t) for (k, t) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                  for (r, f) in ((0.0, 1.5), (0.045, 1.25), (0.132, 0.8))])
     new_object("Cockpit_Steering_Wheel", bm, M['suede'])
     bm = bmesh.new()
     tube(bm, c, (X(0.40), 0, 0.42), 0.015)

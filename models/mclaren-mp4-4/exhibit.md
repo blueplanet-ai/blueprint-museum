@@ -5,7 +5,7 @@ status: published
 year: "1988"
 sortYear: 1988
 place: Woking, England
-summary: Lift the bodywork off the car that won 15 of 16 Grands Prix in 1988, and find the tiny Honda turbo V6, its intercoolers and the driver lying almost flat.
+summary: Lift the bodywork off the car that won 15 of 16 Grands Prix in 1988, and find the tiny Honda turbo V6, its intercoolers and the seat that laid the driver almost flat.
 card: card.jpg
 hero: hero.jpg
 model: model.glb
@@ -70,30 +70,41 @@ hotspots:
   - label: Honda turbo V6
     object: Engine_Covers_Plenum
     marker: Marker_Engine
-    text: Only 1.5 litres, smaller than many family cars, but it made about 650 horsepower. Take the bodywork off to see it.
+    view: { position: [0.35, 0.78, -1.5], target: [-0.5, 0.3, 0] }
+    moves: { Bodywork: "Off" }
+    text: Only 1.5 litres, smaller than many family cars, but it made about 650 horsepower. The bodywork lifts off here to show it.
   - label: Turbocharger
     object: Turbo_Housings
     marker: Marker_Turbo
+    view: { position: [-0.1, 0.75, 1.25], target: [-0.3, 0.22, 0.3] }
+    moves: { Bodywork: "Off" }
     text: Exhaust gas spun a turbine that drove a compressor on the same shaft, pushing extra air into the engine.
   - label: Intercooler
     object: Cooling_Intercooler
     marker: Marker_Intercooler
+    view: { position: [0.75, 0.95, 1.55], target: [-0.05, 0.27, 0.4] }
+    moves: { Bodywork: "Off" }
     text: Squeezing air heats it up. The intercoolers in the sidepods cooled it again so the engine could burn more of it.
   - label: Reclined seat
     object: Cockpit_Seat
     marker: Marker_Cockpit
+    view: { position: [0.2, 1.95, -0.5], target: [0.36, 0.25, 0] }
     text: The driver lay almost flat, with his feet behind the front axle. That let the whole car sit very low.
   - label: Fuel cell
     object: Fuel_Cell
     marker: Marker_Fuel
+    view: { position: [0.5, 0.82, -1.15], target: [-0.12, 0.33, 0] }
+    moves: { Bodywork: "Off" }
     text: 150 litres for the whole race. Drivers watched a fuel gauge and sometimes eased off to reach the finish.
   - label: Front suspension
     object: Suspension_Links
     marker: Marker_Front_Suspension
+    view: { position: [2.2, 1.15, 0.95], target: [1.42, 0.3, 0.42] }
     text: Pullrods run from the wheels to springs inside the nose, out of the airflow.
   - label: Front wing
     object: Wing_Front
     marker: Marker_Front_Wing
+    view: { position: [3.5, 1.0, -1.6], target: [1.95, 0.15, 0] }
     text: A wide main plane with a flap on each side. The team changed its angle to balance the car.
   - label: Rear wing
     object: Wing_Rear_Main
@@ -102,6 +113,8 @@ hotspots:
   - label: Gearbox
     object: Gearbox_Casing
     marker: Marker_Gearbox
+    view: { position: [-0.6, 0.85, -1.2], target: [-1.25, 0.28, 0] }
+    moves: { Bodywork: "Off" }
     text: Six speeds, changed by hand with a lever in the cockpit.
 facts:
   - McLaren won 15 of the 16 Grands Prix in 1988. The only one it lost was at Monza, where Senna collided with a backmarker two laps from the end.

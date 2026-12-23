@@ -34,6 +34,7 @@ parts:
   - name: Main cables
     note: Two cables, each 36⅜ in thick and made of 27,572 wires, carry the deck's weight to the towers and anchorages.
     match: [Cable_Main, Cable_Bands]
+    view: { position: [-30, 27, 27], target: [-55, 17, 0] }
     closeup:
       kind: strands
       strands: 61
@@ -42,33 +43,42 @@ parts:
   - name: Towers
     note: Two 746 ft steel towers, built from riveted cells and stepping in at each tier.
     match: [Tower_]
+    view: { position: [-38, 22, 30], target: [-64, 11.5, 0] }
   - name: Suspender ropes
     note: Vertical ropes hang from the main cables and hold up the deck.
     match: [Suspenders_]
+    view: { position: [4, 14, 17], target: [-14, 9.5, 0] }
   - name: Deck and stiffening truss
     note: The steel truss under the roadway stiffens the deck against wind and traffic.
     match: [Deck_]
+    view: { position: [10, 10.5, 12], target: [-4, 6.4, 0] }
   - name: Anchorages and pylons
     note: Massive concrete blocks at each end hold the cable ends to the ground.
     match: [Anchorage_, Pylon_]
+    view: { position: [-84, 14, 22], target: [-101, 4, 0] }
   - name: Piers and fender
     note: The south tower stands on a pier built in open water inside a concrete fender.
     match: [Pier_]
+    view: { position: [-50, 8, 14], target: [-64, 0.6, 0] }
   - name: Approaches
     note: The Fort Point arch and approach viaducts carry the road to land at each end.
     match: [Approach_]
+    view: { position: [-104, 9, 27], target: [-122, 3.5, 0] }
 hotspots:
   - label: South tower
     object: Tower_South_05_Tier4_Crown
     text: The towers rise 746 ft above the water. Workers rode creeper cranes up the tower as each tier was added.
   - label: Main cables
     object: Cable_Main_West
+    marker: [-59.5, 21.1, -1.62]
+    view: { position: [-49, 25, -10], target: [-61.5, 21, -1] }
     text: Each main cable holds 27,572 wires. Laid end to end, the wire in both cables would run 80,000 miles.
   - label: South pier and fender
     object: Pier_South_Elliptical_Fender
     text: The south pier was built in the open ocean, 1,100 ft from shore, inside a concrete fender that held back the tides.
   - label: Fort Point arch
     object: Approach_South_FortPoint_Arch
+    view: { position: [-101, 6.5, 24], target: [-119, 3.2, 0] }
     text: Rather than demolish Civil War-era Fort Point, engineers carried the road over it on a steel arch.
 facts:
   - The wire in the two main cables would circle the Earth more than three times.

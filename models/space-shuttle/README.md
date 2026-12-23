@@ -23,6 +23,7 @@ The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D s
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
 | [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |
 | [`scripts/scan_bake.py`](./scripts/scan_bake.py) | Bakes the Smithsonian scan's photo surface onto the parts, over the procedural textures, and paints out the NASA insignia |
+| [`scripts/scenery.py`](./scripts/scenery.py) | Builds the Timeline's launch smoke, space station and Earth |
 | [`scripts/render.py`](./scripts/render.py) | Renders the phase stills, card and hero image with Cycles |
 | [`scripts/export_web.py`](./scripts/export_web.py) | Exports the model and its motion to `web/model.glb` |
 | [`photos/`](./photos/) | NASA photos for each phase, with [credits](./photos/CREDITS.md) |
@@ -39,11 +40,12 @@ blender -b --python-exit-code 1 -P scripts/build_model.py
 blender -b --python-exit-code 1 -P scripts/animate.py
 blender -b --python-exit-code 1 -P scripts/texture.py           # about 3 minutes on 4 CPU cores
 blender -b --python-exit-code 1 -P scripts/scan_bake.py         # needs scan/discovery_scan.glb, see below
+blender -b --python-exit-code 1 -P scripts/scenery.py
 blender -b --python-exit-code 1 -P scripts/render.py            # add -- --scale 50 --samples 16 for a quick look
 blender -b --python-exit-code 1 -P scripts/export_web.py
 ```
 
-`scan_bake.py` needs the scan, which is too large to keep in the repository: download the glTF binary (`.glb`) from the Sketchfab page above and save it as `scan/discovery_scan.glb`.
+`scan_bake.py` needs the scan, which is too large to keep in the repository: download the glTF binary (`.glb`) from the Sketchfab page above and save it as `scan/discovery_scan.glb`. To redo only some parts, name them after `--`, for example `scripts/scan_bake.py -- Wing_Left`; `texture.py` takes part names the same way.
 
 ## Interactive web exhibit
 

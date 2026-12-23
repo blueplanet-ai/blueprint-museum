@@ -38,7 +38,7 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     const shown: THREE.Object3D[] = [];
     if (part.reveal) gltf.scene.traverse(n => { if (startsWithAny(n.name, part.objects)) shown.push(n); });
     const rest = part.rest ?? 0;
-    return { ...part, rest, mixer, shown, state: rest, frame: part.frames[rest], pace: 0, buttons: [] as HTMLButtonElement[] };
+    return { ...part, rest, mixer, action, shown, state: rest, frame: part.frames[rest], pace: 0, buttons: [] as HTMLButtonElement[] };
   });
   type Part = (typeof parts)[number];
   const byName = new Map(parts.map(p => [p.name, p]));
@@ -49,6 +49,13 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     p.mixer.setTime(p.frame / FPS);
     const out = p.frame !== p.frames[p.rest];
     for (const n of p.shown) n.visible = out;
+  }
+
+  // States a point of interest has changed for the visitor, and what to put back afterwards.
+  const borrowed = new Map<Part, number>();
+  function giveBack() {
+    for (const [p, state] of borrowed) set(p, state);
+    borrowed.clear();
   }
 
   function set(p: Part, state: number) {
@@ -64,13 +71,36 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     const p = parts[i];
     if (!p) return;
     p.buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
-    p.buttons.forEach((b, j) => b.addEventListener('click', () => set(p, j)));
+    p.buttons.forEach((b, j) => b.addEventListener('click', () => { borrowed.delete(p); set(p, j); }));
   });
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
     /** Put every part in its chosen state at once (after the timeline has moved things). */
-    applyAll() { for (const p of parts) { if (!p.loop) p.frame = target(p); apply(p); } },
+    applyAll() {
+      for (const p of parts) {
+        // The timeline moves the same objects with its own mixer. A mixer skips values it thinks
+        // are already set, so start afresh or the parts would stay where the timeline left them.
+        p.action.stop().play();
+        if (!p.loop) p.frame = target(p);
+        apply(p);
+      }
+    },
+    /**
+     * Put parts in the states a point of interest needs, e.g. { Bodywork: 'Off' }, and put back
+     * any that an earlier point changed. A part the visitor then moves themselves is left alone.
+     */
+    lend(states: Record<string, string> = {}) {
+      for (const [p, state] of borrowed) if (!(p.name in states)) { set(p, state); borrowed.delete(p); }
+      for (const [name, label] of Object.entries(states)) {
+        const p = byName.get(name);
+        const state = p?.states.indexOf(label) ?? -1;
+        if (!p || state < 0 || p.state === state) continue;
+        if (!borrowed.has(p)) borrowed.set(p, p.state);
+        set(p, state);
+      }
+    },
+    giveBack,
     /** Advance any part that is still moving. */
     tick(dt: number) {
       let any = false;
