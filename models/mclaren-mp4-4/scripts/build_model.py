@@ -138,18 +138,23 @@ TUB = [
 NOSE_SPLIT = 0.0   # the nose cone bolts to the front bulkhead here
 
 
+def tub_shoulder(u):
+    """How square the upper corners are: a flat-topped nose with crisp shoulders, sides that slope in
+    beside the windscreen where the mirrors stand (photos 01 and 08), and a squarer tub behind."""
+    return curve([(-0.82, 3.4), (-0.60, 3.4), (0.00, 4.0), (0.22, 2.1), (0.50, 1.75), (0.70, 1.70), (0.95, 4.6), (1.42, 4.6)], u)
+
+
 def tub_ring(u, count=48):
     hw = curve([(s[0], s[1]) for s in TUB], u)
     zb = curve([(s[0], s[2]) for s in TUB], u)
     zt = curve([(s[0], s[3]) for s in TUB], u)
-    n_top = 3.4 + 1.2 * min(1, max(0, (u + 0.6) / 1.2))   # flat-topped nose with crisp shoulders, squarer tub
-    return superellipse(X(u), hw, zb, zt, n_top, 6.0, count)
+    return superellipse(X(u), hw, zb, zt, tub_shoulder(u), 6.0, count)
 
 
 def tub_top(u, y):
     """Height of the tub's upper surface at half-width y."""
     hw, zb, zt = (curve([(s[0], s[i]) for s in TUB], u) for i in (1, 2, 3))
-    n = 3.4 + 1.2 * min(1, max(0, (u + 0.6) / 1.2))
+    n = tub_shoulder(u)
     return (zb + zt) / 2 + (zt - zb) / 2 * max(0.0, 1 - (y / hw) ** n) ** (1 / n)
 
 
@@ -574,16 +579,57 @@ def build_rear_wing():
     return objs
 
 
+def tub_side(u, z):
+    """Half-width of the tub at height z."""
+    hw, zb, zt = (curve([(s[0], s[i]) for s in TUB], u) for i in (1, 2, 3))
+    ys = [k * hw / 400 for k in range(401)]
+    return max([y for y in ys if tub_top(u, y) >= z], default=0.0)
+
+
 def build_mirrors_and_screen():
-    bm = bmesh.new()
-    glass = bmesh.new()
+    """Small rounded mirrors on black swan-neck stalks. Position and size come from photos 01 and 13:
+    centre 26 cm out and 57 cm up, 7.6 cm wide and 5 cm tall, rounded in front and flat behind."""
+    shell, glass, stalk = bmesh.new(), bmesh.new(), bmesh.new()
+    cu, cy, cz = 0.700, 0.262, 0.571                      # middle of the flat back face
+    w, h = 0.038, 0.025
+    # (distance ahead of the back face, width, bottom and top as fractions of the half size)
+    SEC = [(0.000, 1.00, -1.00, 1.00), (0.012, 1.00, -1.00, 1.00), (0.024, 0.985, -0.99, 0.95), (0.036, 0.95, -0.96, 0.82),
+           (0.046, 0.89, -0.90, 0.65), (0.054, 0.80, -0.80, 0.45), (0.060, 0.66, -0.66, 0.22), (0.064, 0.44, -0.48, 0.00),
+           (0.0655, 0.20, -0.32, -0.14)]
     for side in (1, -1):
-        cx, cy, cz = X(0.62), 0.33 * side, 0.625
-        box(bm, (cx, cy, cz), (0.05, 0.10, 0.055))
-        box(glass, (cx - 0.026, cy, cz), (0.004, 0.088, 0.042))
-        tube(bm, (cx + 0.01, 0.26 * side, 0.585), (cx, cy - 0.04 * side, cz - 0.015), 0.007)
-    new_object("Body_Mirrors", bm, M['red'], smooth=False)
+        turn = Matrix.Translation((X(cu), cy * side, cz)) @ Matrix.Rotation(math.radians(7 * side), 4, 'Z')
+        def ring(d, fw, lo, hi):
+            pts = shapes.superellipse(d, w * fw, h * lo, h * hi, 4.5, 4.5, 40)
+            return [tuple(turn @ Vector((x, y, z))) for (x, y, z) in pts]
+        rim = 0.94
+        inner = [(0.006, rim - 0.01, -rim + 0.02, rim - 0.02), (0.0, rim, -rim + 0.01, rim - 0.01)]
+        loft(shell, [ring(*r) for r in inner + SEC])
+        loft(glass, [ring(d, rim - 0.012, -rim + 0.022, rim - 0.022) for d in (0.0035, 0.0062)])
+        # screw in the inner end
+        p = turn @ Vector((0.018, 0, 0))
+        shapes.lathe(stalk, [(0.0035, 0.0), (0.0035, -0.0012 * side), (0.0, -0.0012 * side), (0.0, 0.0)],
+                     (p.x, p.y - w * side, p.z), 'Y', 10)
+        # Stalk: straight down from the housing, then a bend in to a small round foot on the tub side
+        fu, fz = 0.690, 0.487
+        fy = tub_side(fu, fz)
+        path = [(0.676, cy, cz - h + 0.003), (0.676, cy, 0.536), (0.678, cy - 0.001, 0.522), (0.681, cy - 0.005, 0.510),
+                (0.685, cy - 0.013, 0.499), (0.688, (cy + fy) / 2 - 0.004, 0.491), (fu, fy - 0.004, fz)]
+        pts = [Vector((X(u), y * side, z)) for (u, y, z) in path]
+        rings = []
+        for i, c in enumerate(pts):
+            t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+            e1 = t.cross(Vector((1, 0, 0))).normalized()
+            e2 = t.cross(e1)
+            rings.append([tuple(c + 0.0042 * (math.cos(a) * e1 + math.sin(a) * e2)) for a in [2 * math.pi * k / 12 for k in range(12)]])
+        loft(stalk, rings)
+        for (r, y0, y1) in ((0.011, -0.006, 0.0025), (0.0075, 0.0, 0.006)):
+            shapes.lathe(stalk, [(r, y0 * side), (r, y1 * side), (0.0, y1 * side), (0.0, y0 * side)], (X(fu), fy * side, fz), 'Y', 18)
+        shapes.lathe(stalk, [(0.007, -0.002), (0.007, 0.004), (0.0, 0.004), (0.0, -0.002)], (X(0.676), cy * side, cz - h - 0.001), 'Z', 14)
+    ob = new_object("Body_Mirrors", shell, M['red'])
+    ob.data.set_sharp_from_angle(angle=math.radians(45))
     new_object("Body_Mirror_Glass", glass, M['mirror'], smooth=False)
+    ob = new_object("Body_Mirror_Stalks", stalk, M['black'])
+    ob.data.set_sharp_from_angle(angle=math.radians(45))
     # Small smoked windscreen following the cockpit front
     bm = bmesh.new()
     rings = []
@@ -592,7 +638,9 @@ def build_mirrors_and_screen():
         ring = []
         for i in range(13):
             t = -1 + 2 * i / 12
-            ring.append((X(u) + 0.03 * (1 - t * t), hw * t, z - 0.025 * t * t))
+            uu = u - 0.03 * (1 - t * t)
+            base = tub_top(uu, abs(hw * t)) - 0.006         # the lower edge follows the tub
+            ring.append((X(uu), hw * t, base if k == 0 else z - 0.025 * t * t))
         rings.append(ring)
     loft(bm, rings, closed=False)
     new_object("Body_Windscreen", bm, M['glass'])
@@ -937,7 +985,11 @@ def build_cockpit():
     new_object("Cockpit_Steering_Wheel", bm, M['suede'])
     bm = bmesh.new()
     tube(bm, c, (X(0.40), 0, 0.42), 0.015)
-    box(bm, (X(0.66), 0, 0.55), (0.03, 0.40, 0.12), Matrix.Rotation(math.radians(-25), 3, 'Y'))
+    # Dash panel, leaning forward, its upper edge just under the skin of the tub
+    ys = [0.19 * (-1 + k / 8) for k in range(17)]
+    panel = [(y, min(0.606, tub_top(0.645, abs(y)) - 0.018)) for y in ys] + [(0.19, 0.47), (-0.19, 0.47)]
+    lean = lambda z: 0.675 - 0.25 * (z - 0.47)
+    loft(bm, [[(X(lean(z) - t), y, z) for (y, z) in panel] for t in (0.0, 0.025)])
     tube(bm, (X(1.00), 0.19, 0.30), (X(0.95), 0.20, 0.47), 0.008)       # gear lever, right side
     new_object("Cockpit_Dash", bm, M['black'], smooth=False)
 
