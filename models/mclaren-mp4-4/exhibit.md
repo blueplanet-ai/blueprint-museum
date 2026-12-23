@@ -19,7 +19,7 @@ hide: []
 insideHide: []
 moving:
   - { name: Steering, states: [Left, Center, Right], rest: 1, objects: [Hinge_Steer_], frames: [100, 110, 120] }
-  - { name: Wheels, states: [Parked, Rolled], objects: [Hinge_Spin_], frames: [130, 160] }
+  - { name: Wheels, states: [Stopped, Rolling], objects: [Hinge_Spin_], frames: [130, 160], loop: true }
   - { name: Bodywork, states: [On, Off], objects: [Hinge_Cover], frames: [200, 230] }
   - { name: Nose, states: [On, Off], objects: [Hinge_Nose], frames: [240, 265] }
 section:

@@ -13,11 +13,13 @@ export interface MovingPart {
   rest?: number; // index of the state the finished model shows (default 0)
   objects: string[]; // object-name prefixes this part moves
   reveal?: boolean; // the objects are hidden in Explore and show only away from rest (a drag chute)
+  loop?: boolean; // the second state repeats the animation until the first is chosen (rolling wheels)
   needs?: string; // another part that must be out of its rest state first (the arm needs the doors open)
 }
 
 const FPS = 30;
 const SPEED = 0.5; // half speed, like the timeline, so the motion is easy to follow
+const RAMP = 0.8; // seconds for a looping part to reach full speed, or to coast to a stop
 
 export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: MovingPart[] }) {
   const { gltf } = o;
@@ -36,13 +38,13 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     const shown: THREE.Object3D[] = [];
     if (part.reveal) gltf.scene.traverse(n => { if (startsWithAny(n.name, part.objects)) shown.push(n); });
     const rest = part.rest ?? 0;
-    return { ...part, rest, mixer, shown, state: rest, frame: part.frames[rest], buttons: [] as HTMLButtonElement[] };
+    return { ...part, rest, mixer, shown, state: rest, frame: part.frames[rest], pace: 0, buttons: [] as HTMLButtonElement[] };
   });
   type Part = (typeof parts)[number];
   const byName = new Map(parts.map(p => [p.name, p]));
 
   const target = (p: Part) => p.frames[p.state];
-  const settled = (p: Part) => p.frame === target(p);
+  const settled = (p: Part) => (p.loop ? p.state === p.rest && p.pace === 0 : p.frame === target(p));
   function apply(p: Part) {
     p.mixer.setTime(p.frame / FPS);
     const out = p.frame !== p.frames[p.rest];
@@ -68,7 +70,7 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
     /** Put every part in its chosen state at once (after the timeline has moved things). */
-    applyAll() { for (const p of parts) { p.frame = target(p); apply(p); } },
+    applyAll() { for (const p of parts) { if (!p.loop) p.frame = target(p); apply(p); } },
     /** Advance any part that is still moving. */
     tick(dt: number) {
       let any = false;
@@ -79,6 +81,16 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
         // and the needed part goes back only once the parts that need it are home.
         if (need && p.state !== p.rest && !settled(need)) continue;
         if (p.state === p.rest && parts.some(q => q.needs === p.name && !settled(q))) continue;
+        if (p.loop) {
+          // Always forward: speed up while running, coast to a stop wherever the part is.
+          const change = dt / RAMP;
+          p.pace = p.state === p.rest ? Math.max(0, p.pace - change) : Math.min(1, p.pace + change);
+          const [from, to] = p.frames;
+          p.frame = from + ((p.frame - from + dt * FPS * p.pace) % (to - from));
+          apply(p);
+          any = true;
+          continue;
+        }
         const step = reduced.matches ? Infinity : dt * FPS * SPEED;
         const to = target(p);
         p.frame = Math.abs(to - p.frame) <= step ? to : p.frame + Math.sign(to - p.frame) * step;

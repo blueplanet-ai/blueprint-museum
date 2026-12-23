@@ -41,7 +41,7 @@ In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]
 
 ## Moving parts
 
-Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute).
+Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute). `loop` is for wheels and rotors: the second state repeats the animation between the two frames until the visitor picks the first, and the part then coasts to a stop. Key exactly one full turn, at an even speed.
 
 Motions that the timeline shouldn't show go after its last frame. The shuttle keys them from frame 730 to 750 in `animate.py`, on hinge empties that `build_model.py` puts on each hinge line:
 
