@@ -4,8 +4,8 @@ Paint the clean MP4/4 livery and bake it into one texture (textures/livery.jpg).
     python -c "exec(open('scripts/texture.py').read())"     (after build_model.py)
 
 The livery is drawn by a shader in world coordinates, so it lines up across the separate body
-pieces: white body, the red-orange chevron over the nose, red rear sidepods and lower engine cover,
-red rear-wing endplates, black louvres, and the #12 on the nose and endplates. No sponsor logos.
+pieces: white body, the red-orange chevron over the nose, red rear sidepods and tail,
+red rear-wing endplates, and the #12 on the nose and endplates. No sponsor logos.
 Cycles then bakes it to an atlas, and the body material uses that image (glTF can't carry shaders).
 """
 
@@ -138,27 +138,25 @@ def livery_shader(mat, numbers):
     w_top = g.mx(g.mul(g.sub(0.62, u), 0.22 / 0.72), 0.0)
     chevron = g.AND(g.gt(z, z_lo), g.between(u, -0.15, 0.92), g.lt(ay, 0.30), g.gt(ay, w_top))
 
-    # 2. Rear bodywork (photo 13): behind a diagonal from the sidepod foot (1.76 m behind the front
-    #    axle) to its top (1.94 m), and below a line rising gently along the cover flank.
-    u_diag = g.add(1.74, g.mul(g.sub(z, 0.08), 0.5))
-    z_top = g.add(0.46, g.mul(g.mx(g.sub(u, 1.94), 0.0), 0.30))
-    rear = g.AND(g.gt(u, u_diag), g.lt(z, z_top), g.lt(u, 2.80))
+    # 2. Rear bodywork (photos 13, 14 and 18): behind a diagonal up the sidepod flank, from 1.73 m
+    #    behind the front axle at the foot to 1.97 m at the top edge. Over the top the edge runs back
+    #    towards the centreline, and further back again as it climbs the engine cover.
+    flank = g.mul(g.sub(g.mn(z, 0.46), 0.09), 0.65)
+    inward = g.mul(g.mx(g.sub(0.66, ay), 0.0), 0.55)
+    climb = g.mul(g.mx(g.sub(z, 0.50), 0.0), 0.90)
+    rear = g.AND(g.gt(u, g.add(g.add(1.73, flank), g.add(inward, climb))), g.lt(u, 3.05), g.lt(ay, 0.75))
 
-    # 3. Rear wing endplates are red all over
-    plates = g.AND(g.gt(u, 2.88), g.gt(ay, 0.48), g.gt(z, 0.35))
+    # 3. Rear wing endplates are red all over (their inner faces are a separate black part)
+    plates = g.AND(g.gt(u, 2.88), g.gt(ay, 0.48))
     red = g.mx(g.mx(chevron, rear), plates)
 
-    # 4. Louvres: dark slots on the flanks of the cover behind the roll hoop
-    slots = g.lt(g.frac(g.mul(u, 1 / 0.034)), 0.55)
-    louvre_zone = g.AND(g.between(u, 1.48, 1.90), g.between(ay, 0.07, 0.27), g.gt(nz, 0.3), g.gt(z, 0.64))
-    louvres = g.mul(slots, louvre_zone)
-
     col = g.mix(red, WHITE, RED)
-    col = g.mix(louvres, col, (0.02, 0.02, 0.02))
 
-    # Black skirt along the foot of the sidepods, and a fine shut line where the nose meets the tub
-    skirt = g.AND(g.lt(z, 0.095), g.gt(ay, 0.30), g.between(u, 0.70, 2.70))
-    col = g.mix(skirt, col, (0.015, 0.015, 0.015))
+    # 4. Shut lines: the access panel ahead of each side outlet, and where the nose meets the tub
+    inside = g.AND(g.between(u, 0.948, 1.136), g.between(z, 0.112, 0.418))
+    outside = g.AND(g.between(u, 0.951, 1.133), g.between(z, 0.115, 0.415))
+    panel = g.AND(g.sub(inside, outside), g.gt(ay, 0.60), g.gt(g.absf(ny), 0.6))
+    col = g.mix(panel, col, (0.10, 0.10, 0.10))
     seam = g.AND(g.lt(g.absf(u), 0.0025), g.lt(ay, 0.30))
     col = g.mix(seam, col, (0.05, 0.05, 0.05))
 
@@ -172,13 +170,11 @@ def livery_shader(mat, numbers):
     nose_mask = g.AND(na, g.gt(nz, 0.2), g.lt(ay, 0.2), g.between(u, -0.75, -0.1))
     col = g.mix(nose_mask, col, nc)
     side = g.math('SIGN', y)
-    # Reads front to back on both sides
-    pu = g.add(0.5, g.mul(g.mul(g.sub(u, 3.22), side), -1 / 0.34))
-    plate_vec = g.combine(g.add(0.5, g.mul(g.sub(u, 3.22), g.mul(side, 1 / 0.40))), g.add(0.5, g.mul(g.sub(z, 0.60), 1 / 0.30)))
+    # Reads front to back on both sides; high on the plate and towards its back edge (photo 18)
+    plate_vec = g.combine(g.add(0.5, g.mul(g.sub(u, 3.27), g.mul(side, 1 / 0.36))), g.add(0.5, g.mul(g.sub(z, 0.70), 1 / 0.27)))
     pc, pa = g.image(numbers["plate"], plate_vec)
     plate_mask = g.AND(pa, plates, g.gt(g.absf(ny), 0.8), g.gt(g.mul(ny, side), 0.0))
     col = g.mix(plate_mask, col, pc)
-    del pu
 
     em = tree.nodes.new("ShaderNodeEmission")
     g.l.new(col, em.inputs["Color"])

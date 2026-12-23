@@ -29,7 +29,9 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
       return startsWithAny(node, part.objects);
     });
     const mixer = new THREE.AnimationMixer(gltf.scene);
-    const action = mixer.clipAction(new THREE.AnimationClip(part.name, -1, tracks));
+    const clip = new THREE.AnimationClip(part.name, -1, tracks);
+    clip.duration += 1; // a clip repeats once it reaches its end, so a state on the very last frame would jump back to the start
+    const action = mixer.clipAction(clip);
     action.play();
     const shown: THREE.Object3D[] = [];
     if (part.reveal) gltf.scene.traverse(n => { if (startsWithAny(n.name, part.objects)) shown.push(n); });
