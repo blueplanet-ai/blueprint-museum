@@ -113,6 +113,8 @@ def make_materials():
     M['bladder'] = mat("Fuel_Cell_Rubber", srgb('#2b2a28'), 0.8)
     M['suede'] = mat("Suede_Black", srgb('#141414'), 0.95)
     M['light'] = mat("Rain_Light", srgb('#c0201a'), 0.2)
+    M['core'] = mat("Radiator_Core", srgb('#2c2d2f'), 0.5, metal=0.5)
+    M['bronze'] = mat("Driveshaft_Bronze", srgb('#8a6a48'), 0.35, metal=0.9)
     M['inlet'] = mat("Inlet_Dark", srgb('#0c0c0c'), 0.9)
 
 
@@ -142,6 +144,13 @@ def tub_ring(u, count=48):
     zt = curve([(s[0], s[3]) for s in TUB], u)
     n_top = 3.4 + 1.2 * min(1, max(0, (u + 0.6) / 1.2))   # flat-topped nose with crisp shoulders, squarer tub
     return superellipse(X(u), hw, zb, zt, n_top, 6.0, count)
+
+
+def tub_top(u, y):
+    """Height of the tub's upper surface at half-width y."""
+    hw, zb, zt = (curve([(s[0], s[i]) for s in TUB], u) for i in (1, 2, 3))
+    n = 3.4 + 1.2 * min(1, max(0, (u + 0.6) / 1.2))
+    return (zb + zt) / 2 + (zt - zb) / 2 * max(0.0, 1 - (y / hw) ** n) ** (1 / n)
 
 
 def stations(u0, u1, step):
@@ -190,262 +199,317 @@ def build_tub():
     for u in stations(0.70, 1.34, 0.04):
         f = min(1, (u - 0.70) / 0.16)
         hw = 0.228 * math.sqrt(max(0.05, f))
-        top = curve([(s[0], s[3]) for s in TUB], u) - 0.005
+        top = tub_top(u, hw) - 0.006
         rings.append([(X(u), -hw, top), (X(u), -hw, 0.10), (X(u), hw, 0.10), (X(u), hw, top)])
     loft(bm, rings, closed=False)
     new_object("Cockpit_Liner", bm, M['black'], smooth=False)
     return nose, tub
 
 
-# Sidepods: (u, outer half-width, top z)
+# Bodywork: one shell from the sidepod inlets to the end of the tail. Only the left half is
+# described; it is mirrored, so both sides always match.
+#
+# Stations (u, w, h, R): half-width, height of the flat pod top, radius of the outer top edge.
 POD = [
-    (0.88, 0.650, 0.430),
-    (1.00, 0.690, 0.450),
-    (1.40, 0.700, 0.452),
-    (1.90, 0.690, 0.448),
-    (2.10, 0.675, 0.440),
-    (2.20, 0.630, 0.436),
-    (2.30, 0.535, 0.430),
-    (2.40, 0.440, 0.420),
-    (2.62, 0.320, 0.400),
+    (0.88, 0.622, 0.434, 0.050),
+    (0.92, 0.652, 0.440, 0.048),
+    (1.00, 0.682, 0.454, 0.044),
+    (1.10, 0.695, 0.460, 0.040),
+    (1.40, 0.698, 0.460, 0.040),
+    (1.80, 0.698, 0.450, 0.040),
+    (2.08, 0.695, 0.444, 0.040),
+    (2.14, 0.672, 0.442, 0.040),
+    (2.20, 0.616, 0.440, 0.040),
+    (2.40, 0.415, 0.435, 0.036),
+    (2.50, 0.336, 0.434, 0.032),
+    (2.60, 0.296, 0.433, 0.030),
+    (2.75, 0.281, 0.433, 0.030),
+    (3.00, 0.279, 0.432, 0.030),
 ]
-POD_IN, POD_BOT = 0.24, 0.070
-
-
-POD_U0 = 0.88
-
-
-# Side outlet recess on each flank: (u from, u to, z from, z to, depth)
-GRILLE = (1.02, 1.24, 0.125, 0.370, 0.028)
-
-
-def pod_half(u):
-    """Half-section of a sidepod in (y, z), counter-clockwise from the inner bottom.
-
-    The outer top edge rolls over with a large radius, and the top surface sweeps up
-    in a concave curve into the side of the tub (or the engine cover further back).
-    The point count never changes, so the flank recess for the outlet grille can open
-    and close between stations.
-    """
-    w = curve([(s[0], s[1]) for s in POD], u)
-    h = curve([(s[0], s[2]) for s in POD], u)
-    t = min(1.0, max(0.0, (u - POD_U0) / 0.12))
-    ease = 1 - (1 - t) ** 2
-    w -= 0.075 * (1 - ease)
-    h -= 0.030 * (1 - ease)
-    ins = 0.285 if u < 1.40 else 0.255
-    rise = curve([(0.88, 0.075), (1.00, 0.105), (1.32, 0.105), (1.55, 0.060), (2.05, 0.030), (2.62, 0.015)], u)
-    rise *= 0.4 + 0.6 * ease
-    R = 0.095 if u < 2.2 else 0.07
-    ga, gb, za, zb, depth = GRILLE
-    d = depth if ga <= u <= gb else 0.0
-    pts = [(ins, POD_BOT), (w - 0.015, POD_BOT), (w, POD_BOT + 0.015),
-           (w, za), (w - d, za + 0.004), (w - d, zb - 0.004), (w, zb)]
-    for k in range(7):                       # outer roll-over
-        a = math.pi * 0.5 * k / 6
-        pts.append((w - R + R * math.cos(a), h - R + R * math.sin(a)))
-    fy = ins + 0.03                          # concave fillet up into the tub side
-    fx0 = max(fy + 0.02, w - R - 0.02)
-    rf = min(fx0 - fy, rise * 1.4)
-    pts.append((fy + rf, h))
-    for k in range(1, 7):
-        a = math.pi * 0.5 * k / 6
-        pts.append((fy + rf - rf * math.sin(a), h + rise * (1 - math.cos(a))))
-    pts.append((ins, h + rise))
-    return pts, w, h
-
-
-def densify(pts, per=(2, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 3, 4)):
-    """Split every edge of the closed outline into a fixed number of pieces."""
-    out = []
-    n = len(pts)
-    for i in range(n):
-        a, b = pts[i], pts[(i + 1) % n]
-        k = per[i] if i < len(per) else 1
-        for j in range(k):
-            f = j / k
-            out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
-    return out
-
-
-def pod_ring(u, side):
-    pts, _, _ = pod_half(u)
-    ring = [(X(u), y * side, z) for (y, z) in densify(pts)]
-    return ring if side > 0 else list(reversed(ring))
-
-
-def rake(x, z):
-    """The sidepod's front face leans back at the top."""
-    return x - 0.06 * (z - POD_BOT) / 0.45
-
-
-def inlet_rect(n):
-    """The radiator opening in the front face, as n points matching the pod outline's order."""
-    _, w, h = pod_half(POD_U0)
-    y0, y1, z0, z1 = 0.345, w - 0.04, POD_BOT + 0.04, h - 0.04
-    corners = [(y0, z0), (y1, z0), (y1, z1), (y0, z1)]
-    per = [n // 4] * 4
-    per[0] += n - sum(per)
-    out = []
-    for i in range(4):
-        a, b = corners[i], corners[(i + 1) % 4]
-        for j in range(per[i]):
-            f = j / per[i]
-            out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
-    return out, (y0, y1, z0, z1)
-
-
-def build_sidepods():
-    objs = []
-    ga, gb, za, zb, depth = GRILLE
-    for side, tag in ((1, "Left"), (-1, "Right")):
-        bm = bmesh.new()
-        us = stations(POD_U0, 2.62, 0.03)
-        # extra stations so the flank recess opens with crisp edges
-        us = sorted(set([round(u, 4) for u in us] + [ga - 0.003, ga, gb, gb + 0.003]))
-        rings = []
-        for u in us:
-            fade = max(0.0, 1 - (u - POD_U0) / 0.15)
-            ring = pod_ring(u, side)
-            ring = [(x - fade * 0.06 * (z - POD_BOT) / 0.45, y, z) for (x, y, z) in ring]
-            rings.append(ring)
-        caps, vs = loft(bm, rings, cap_start=False)
-        # Front face: a white lip around a recessed radiator opening
-        n = len(vs[0])
-        rect, (y0, y1, z0, z1) = inlet_rect(n)
-        x0 = X(POD_U0)
-        lip = [bm.verts.new((rake(x0, z), y * side, z)) for (y, z) in rect]
-        deep = [bm.verts.new((rake(x0, z) - 0.13, y * side, z)) for (y, z) in rect]
-        if side < 0:
-            lip.reverse(); deep.reverse()
-        # line the rectangle up with the outline (start at the point nearest the outline's start)
-        p0 = vs[0][0].co
-        off = min(range(n), key=lambda i: (lip[i].co - p0).length)
-        lip = lip[off:] + lip[:off]
-        deep = deep[off:] + deep[:off]
-        dark = []
-        for j in range(n):
-            k = (j + 1) % n
-            bm.faces.new((vs[0][k], vs[0][j], lip[j], lip[k]))
-            dark.append(bm.faces.new((lip[k], lip[j], deep[j], deep[k])))
-        dark.append(bm.faces.new(deep))
-        for f in dark:
-            f.material_index = 1
-        # the recess on the flank is dark inside
-        for f in bm.faces:
-            c = f.calc_center_median()
-            uu = XF - c.x
-            if ga - 0.004 <= uu <= gb + 0.004 and za - 0.002 <= c.z <= zb + 0.002:
-                w = curve([(s[0], s[1]) for s in POD], uu)
-                if abs(c.y) < w - 0.004:
-                    f.material_index = 1
-        objs.append(new_object(f"Body_Cover_Sidepod_{tag}", bm, [M['livery'], M['inlet']]))
-
-        # Radiator fins seen deep in the opening, and louvres in the flank recess
-        bm = bmesh.new()
-        for k in range(18):
-            yy = y0 + (y1 - y0) * (k + 0.5) / 18
-            zc = (z0 + z1) / 2
-            shapes.box(bm, (rake(x0, zc) - 0.12, yy * side, zc), (0.012, 0.004, z1 - z0 - 0.01))
-        wy = curve([(s[0], s[1]) for s in POD], (ga + gb) / 2) - depth
-        for k in range(16):
-            xx = X(ga + (gb - ga) * (k + 0.5) / 16)
-            shapes.box(bm, (xx, (wy + 0.010) * side, (za + zb) / 2), (0.004, 0.020, zb - za - 0.014), Matrix.Rotation(math.radians(35 * side), 3, 'Z'))
-        objs.append(new_object(f"Body_Cover_Sidepod_Grille_{tag}", bm, M['black'], smooth=False))
-    return objs
-
-
-# Engine cover: (u, top z, half-width at z = 0.45)
+# Height the pod top sweeps up to where it meets the tub, ahead of the engine cover
+POD_RISE = [(0.88, 0.075), (1.00, 0.105), (1.32, 0.105), (1.34, 0.100)]
+# Engine cover sections: height at each y in COVER_Y. A narrow spine that falls in a hollow curve
+# to the pod tops, then a flat tail deck with a raised centre over the oil cooler.
+COVER_Y = (0.0, 0.06, 0.09, 0.12, 0.15, 0.21, 0.285)
 COVER = [
-    (1.34, 0.590, 0.235),
-    (1.41, 0.705, 0.255),
-    (1.49, 0.770, 0.270),
-    (1.66, 0.770, 0.275),
-    (1.93, 0.705, 0.265),
-    (2.23, 0.640, 0.240),
-    (2.42, 0.600, 0.205),
-    (2.56, 0.545, 0.170),
-    (2.66, 0.490, 0.140),
+    (1.34, (0.588, 0.588, 0.588, 0.587, 0.585, 0.578, 0.557)),
+    (1.40, (0.622, 0.620, 0.612, 0.602, 0.592, 0.568, 0.525)),
+    (1.48, (0.738, 0.732, 0.705, 0.655, 0.605, 0.545, 0.485)),
+    (1.60, (0.735, 0.728, 0.708, 0.652, 0.575, 0.522, 0.468)),
+    (1.80, (0.724, 0.714, 0.688, 0.620, 0.570, 0.518, 0.458)),
+    (2.00, (0.703, 0.690, 0.658, 0.600, 0.568, 0.513, 0.450)),
+    (2.20, (0.670, 0.655, 0.624, 0.593, 0.568, 0.507, 0.443)),
+    (2.40, (0.620, 0.611, 0.599, 0.582, 0.562, 0.497, 0.437)),
+    (2.60, (0.560, 0.551, 0.542, 0.528, 0.507, 0.446, 0.434)),
+    (2.80, (0.492, 0.484, 0.472, 0.456, 0.442, 0.434, 0.433)),
+    (3.00, (0.462, 0.461, 0.459, 0.452, 0.438, 0.433, 0.432)),
 ]
+U_POD, U_COVER, U_TAIL = 0.88, 1.34, 3.00
+Y_IN = 0.28                                       # the pods start here, just inside the tub side
+SKIRT_TOP = 0.090
+# Side outlet: (front edge, end of the visible radiator, end of the ramp, foot, depth)
+SCOOP = (1.14, 1.31, 1.72, 0.125, 0.100)
+# Nine louvres on each flank of the cover: first edge, pitch, width, and the y range they span
+LOUVRES = (1.565, 0.074, 0.048, 0.094, 0.195)
+RING_Y = (0, 0.018, 0.034, 0.054, 0.062, 0.070, 0.078, 0.086, 0.094, 0.102, 0.111, 0.121, 0.133, 0.146,
+          0.161, 0.178, 0.195, 0.215, 0.236, 0.258, 0.28)
+N_TOP, N_ARC, N_FLANK = 12, 6, 12
 
 
-def cover_ring(u, count=56):
-    """Engine cover section: a narrow flat top with steep flanks dropping to the sidepods."""
-    top = curve([(s[0], s[1]) for s in COVER], u)
-    bw = curve([(s[0], s[2]) for s in COVER], u)
-    tw = min(0.16, bw * 0.62)
-    z0 = 0.20
-    zf = min(0.50, top - 0.12)
-    half = [(0.0, top), (tw * 0.55, top - 0.005), (tw, top - 0.03), (bw, zf), (bw, z0), (0.0, z0)]
-    pts = half + [(-y, z) for (y, z) in reversed(half[1:-1])]
-    # Chaikin smoothing rounds the corners without moving the outline much
-    for _ in range(3):
-        sm = []
-        for i in range(len(pts)):
-            a, b = pts[i], pts[(i + 1) % len(pts)]
-            sm += [(0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]), (0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1])]
-        pts = sm
-    pts = shapes.resample(pts, count)
-    return [(X(u), y, z) for (y, z) in pts]
+def pod_dims(u):
+    return tuple(curve([(s[0], s[i]) for s in POD], u) for i in (1, 2, 3))
 
 
-def build_engine_cover():
+def scoop_depth(u):
+    """How far the flank is set in: deep behind the front edge, then a ramp back out to flush."""
+    a, b, c, _, deep = SCOOP
+    if u < a or u >= c:
+        return 0.0
+    if u <= b:
+        return 0.025 + (deep - 0.025) * (u - a) / (b - a)
+    return deep * (1 - (u - b) / (c - b)) ** 1.6
+
+
+def top_z(u, y):
+    """Height of the upper surface at (u, y)."""
+    w, h, _ = pod_dims(u)
+    if u < U_COVER - 1e-6:
+        rise = curve(POD_RISE, u)
+        knots = [(Y_IN, h + rise), (0.305, h + 0.60 * rise), (0.335, h + 0.24 * rise), (0.375, h + 0.05 * rise),
+                 (0.42, h), (0.80, h)]
+    else:
+        row = [curve([(s[0], s[1][i]) for s in COVER], u) for i in range(len(COVER_Y))]
+        knots = list(zip(COVER_Y, row))
+        edge = row[-1] - h
+        knots += [(0.32, h + 0.40 * edge), (0.37, h + 0.06 * edge), (0.42, h), (0.80, h)]
+    return curve(knots, y)
+
+
+def diffuser_z(u):
+    """Upper surface of the diffuser: kicks up early, then flattens."""
+    return curve([(2.55, 0.062), (2.62, 0.082), (2.70, 0.120), (2.80, 0.152), (2.90, 0.174), (3.00, 0.190),
+                  (3.10, 0.210), (3.22, 0.240)], u)
+
+
+def body_foot(u):
+    return SKIRT_TOP if u < 2.55 else max(SKIRT_TOP, diffuser_z(u) + 0.004)
+
+
+def body_ring(u):
+    """Left half of the section as (y, z), from the centreline out over the top and down the flank.
+    Returns (points, number that belong to the engine cover)."""
+    w, h, R = pod_dims(u)
+    inner = min(Y_IN, 0.80 * (w - R))
+    pts = [(y / Y_IN * inner, top_z(u, y / Y_IN * inner)) for y in RING_Y]
+    for k in range(1, N_TOP + 1):
+        y = inner + (w - R - inner) * k / N_TOP
+        pts.append((y, top_z(u, y)))
+    h = pts[-1][1]
+    for k in range(1, N_ARC + 1):
+        a = 0.5 * math.pi * (1 - k / N_ARC)
+        pts.append((w - R + R * math.cos(a), h - R + R * math.sin(a)))
+    foot = body_foot(u)
+    d = scoop_depth(u)
+    zt, zb = h - R - 0.004, max(SCOOP[3], foot + 0.02)
+    pts.append((w, zt))
+    for k in range(N_FLANK + 1):
+        pts.append((w - d, zt - 0.002 + (zb + 0.002 - zt + 0.002) * k / N_FLANK))
+    pts += [(w, zb), (w, foot)]
+    return pts
+
+
+J_COVER = len(RING_Y) - 1                          # last ring index that belongs to the cover
+J_SCOOP = len(RING_Y) + N_TOP + N_ARC + 1          # first ring index on the scoop floor
+
+
+def recess(bm, faces, depth, material):
+    """Sink a patch of faces straight in, leaving walls round its edge."""
+    n = Vector()
+    for f in faces:
+        n += f.normal
+    n.normalize()
+    out = bmesh.ops.extrude_face_region(bm, geom=faces)
+    new = [g for g in out["geom"] if isinstance(g, bmesh.types.BMFace)]
+    bmesh.ops.translate(bm, verts=[g for g in out["geom"] if isinstance(g, bmesh.types.BMVert)], vec=-n * depth)
+    if faces[0].is_valid:
+        bmesh.ops.delete(bm, geom=[f for f in faces if f.is_valid], context='FACES_ONLY')
+    for f in new:
+        f.material_index = material
+        for e in f.edges:
+            for g in e.link_faces:
+                if g not in new and abs(g.normal.dot(n)) < 0.7 and g.calc_area() < 0.01:
+                    g.material_index = material
+
+
+def build_body_shell():
+    a, b, c, _, _ = SCOOP
+    u0, pitch, width, ya, yb = LOUVRES
+    keep = [a - 0.0015, a, b, c, U_COVER, 1.425, 1.468]
+    for k in range(9):
+        keep += [u0 + pitch * k, u0 + pitch * k + width]
+    us = sorted(keep + [u for u in stations(U_POD, U_TAIL, 0.02) if min(abs(u - k) for k in keep) > 0.008])
     bm = bmesh.new()
-    rings = [cover_ring(u) for u in stations(1.34, 2.66, 0.03)]
-    loft(bm, rings)
-    return new_object("Body_Cover_Engine", bm, M['livery'])
+    grid = []
+    for u in us:
+        ring = body_ring(u)
+        first = 0 if u >= U_COVER - 1e-6 else J_COVER
+        grid.append([bm.verts.new((X(u), y, z)) if j >= first else None for j, (y, z) in enumerate(ring)])
+    faces = {}
+    for i in range(len(us) - 1):
+        for j in range(len(grid[0]) - 1):
+            q = (grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j])
+            if None in q:
+                continue
+            um = (us[i] + us[i + 1]) / 2
+            if a < um < b and J_SCOOP <= j < J_SCOOP + N_FLANK:
+                continue                           # open: the radiator shows through here
+            faces[i, j] = bm.faces.new(q)
+    # Turn the inner edge of the pod top down to the tub, so there is no gap along the cockpit side
+    lip = [(i, bm.verts.new((X(u), Y_IN - 0.006, min(tub_top(u, Y_IN), top_z(u, Y_IN)) - 0.015)))
+           for i, u in enumerate(us) if u <= U_COVER + 1e-6]
+    for (i, v), (k, w) in zip(lip[:-1], lip[1:]):
+        faces[i, 'lip'] = bm.faces.new((v, grid[i][J_COVER], grid[k][J_COVER], w))
+    bm.normal_update()
+    if faces[len(us) - 2, 0].normal.z < 0:
+        bmesh.ops.reverse_faces(bm, faces=list(faces.values()))
+        bm.normal_update()
+
+    # Louvres, and the two slots in the front of the roll-hoop fairing
+    cuts = []
+    ring_y = list(RING_Y)
+    j0, j1 = ring_y.index(ya), ring_y.index(yb)
+    for k in range(9):
+        lo, hi = u0 + pitch * k, u0 + pitch * k + width
+        cuts.append([faces[i, j] for i in range(len(us) - 1) if lo < (us[i] + us[i + 1]) / 2 < hi for j in range(j0, j1)])
+    cuts.append([faces[i, 2] for i in range(len(us) - 1) if 1.425 < (us[i] + us[i + 1]) / 2 < 1.468])
+    for patch in cuts:
+        recess(bm, patch, 0.028, 1)
+
+    # Front inlet: a thin rolled lip, then a dark duct back to the slanted radiator
+    front = [v for v in grid[0] if v is not None]
+    w, h, _ = pod_dims(U_POD)
+    y0, y1, z0, z1 = Y_IN, w - 0.024, SKIRT_TOP + 0.004, h - 0.026
+    foot = [bm.verts.new((X(U_POD), w + (Y_IN - w) * k / 6, SKIRT_TOP)) for k in range(1, 7)]
+    front += foot
+    def inset(v, f, x, slant=False):
+        y = min(max(v.co.y, y0), y1)
+        z = min(max(v.co.z, z0), z1)
+        if v in foot:
+            z = z0
+        y, z = v.co.y + (y - v.co.y) * f, v.co.z + (z - v.co.z) * f
+        return bm.verts.new((X(radiator_u(y) + 0.012) if slant else x, y, z))
+    rows = [front]
+    rows.append([inset(v, 0.35, X(U_POD) + 0.007) for v in front])
+    rows.append([inset(v, 0.80, X(U_POD) + 0.006) for v in front])
+    rows.append([inset(v, 1.0, X(U_POD) - 0.004) for v in front])
+    rows.append([inset(v, 1.0, 0, True) for v in front])
+    for r, (p, q) in enumerate(zip(rows[:-1], rows[1:])):
+        for j in range(len(front) - 1):
+            f = bm.faces.new((p[j], p[j + 1], q[j + 1], q[j]))
+            floor = p[j] in foot or p[j + 1] in foot or front[j] in foot or front[j + 1] in foot
+            f.material_index = 1 if r == 3 or floor else 0
+    f = bm.faces.new(rows[-1])
+    f.material_index = 1
+
+    # Close the front of the cover down to the tub, and give the open tail a black inside
+    i = us.index(U_COVER)
+    low = [bm.verts.new((X(U_COVER), v.co.y, 0.42)) for v in grid[i][:J_COVER + 1]]
+    for j in range(J_COVER):
+        bm.faces.new((grid[i][j], grid[i][j + 1], low[j + 1], low[j]))
+    lining = []
+    for i in [i for i, u in enumerate(us) if u >= 2.56]:
+        ring = [(v.co.y, v.co.z) for v in grid[i]]
+        inside = []
+        for j, (y, z) in enumerate(ring):
+            p, q = ring[max(j - 1, 0)], ring[min(j + 1, len(ring) - 1)]
+            ty, tz = (q[0] - p[0], q[1] - p[1]) if j else (1.0, 0.0)
+            n = math.hypot(ty, tz) or 1
+            inside.append(bm.verts.new((grid[i][j].co.x, max(0.0, y + 0.006 * tz / n), z - 0.006 * ty / n)))
+        lining.append(inside)
+    for p, q in zip(lining[:-1], lining[1:]):
+        for j in range(len(p) - 1):
+            bm.faces.new((p[j], p[j + 1], q[j + 1], q[j])).material_index = 1
+    for j in range(len(lining[-1]) - 1):
+        bm.faces.new((grid[-1][j], grid[-1][j + 1], lining[-1][j + 1], lining[-1][j]))
+
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0003)
+    bmesh.ops.mirror(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), axis='Y', merge_dist=0.0003,
+                     matrix=Matrix.Identity(4))
+    shell = new_object("Body_Cover_Shell", bm, [M['livery'], M['inlet']])
+    shell.data.set_sharp_from_angle(angle=math.radians(38))
+    build_cover_fasteners()
+    return shell
+
+
+def build_cover_fasteners():
+    """The screws of the access panel ahead of each side outlet, and along the skirt."""
+    bm = bmesh.new()
+    for side in (1, -1):
+        for (u, z) in ((0.972, 0.395), (1.122, 0.395), (0.972, 0.135), (0.955, 0.070), (1.45, 0.070), (1.95, 0.070)):
+            w = pod_dims(u)[0] + 0.0005
+            shapes.lathe(bm, [(0.0055, -0.002), (0.0055, 0.0012), (0.0, 0.0012), (0.0, -0.002)], (X(u), w * side, z), 'Y', 10)
+    return new_object("Body_Cover_Fasteners", bm, M['nut'], smooth=False)
 
 
 def build_roll_hoop():
-    """The inverted-U roll hoop with its hole, standing on the cover behind the driver's head."""
+    """The roll hoop behind the driver's head: a tall arch, upright in front and raked at the back."""
+    path = [(0.066, 0.712), (0.064, 0.745), (0.060, 0.800), (0.054, 0.845)]
+    path += [(0.054 * math.cos(a), 0.848 + 0.043 * math.sin(a)) for a in [math.pi * k / 14 for k in range(1, 14)]]
+    path += [(-y, z) for (y, z) in ((0.054, 0.845), (0.060, 0.800), (0.064, 0.745), (0.066, 0.712))]
     bm = bmesh.new()
-    outer = []
-    inner = []
-    n = 16
-    for i in range(n + 1):
-        a = math.pi * i / n
-        outer.append((0.068 * math.cos(a), 0.835 + 0.067 * math.sin(a)))
-        inner.append((0.036 * math.cos(a), 0.835 + 0.036 * math.sin(a)))
-    outer = [(0.068, 0.74)] + outer + [(-0.068, 0.74)]
-    inner = [(0.036, 0.79)] + inner + [(-0.036, 0.79)]
-    prof = outer + list(reversed(inner))   # closed band, U-shaped
-    # Thickness along X, leaning back slightly
     rings = []
-    for (u, lean) in ((1.45, 0.0), (1.53, 0.02)):
-        rings.append([(X(u) - lean * (z - 0.74) / 0.16, y, z) for (y, z) in prof])
+    for i, (y, z) in enumerate(path):
+        p, q = path[max(i - 1, 0)], path[min(i + 1, len(path) - 1)]
+        ty, tz = q[0] - p[0], q[1] - p[1]
+        n = math.hypot(ty, tz)
+        ny, nz = tz / n, -ty / n                   # across the band, in the plane of the arch
+        uf, ur = 1.480 + 0.10 * (z - 0.70), 1.650 - 0.58 * (z - 0.70)
+        t, c = 0.011, 0.006
+        rings.append([(X(uu), y + ny * k, z + nz * k) for (uu, k) in
+                      ((uf, -t + c), (uf, t - c), (uf + c, t), (ur - c, t), (ur, t - c), (ur, -t + c), (ur - c, -t), (uf + c, -t))])
     loft(bm, rings)
-    return new_object("Body_Cover_Roll_Hoop", bm, M['livery'])
+    hoop = new_object("Body_Cover_Roll_Hoop", bm, M['livery'])
+    hoop.data.set_sharp_from_angle(angle=math.radians(50))
+    return hoop
 
 
 def build_floor_and_diffuser():
+    # Flat floor: a thin plate, with a deep black skirt standing flush under the sidepods
     bm = bmesh.new()
-    outline = [(0.05, 0.19), (0.86, 0.22), (0.88, 0.650), (1.40, 0.700), (2.10, 0.690), (2.52, 0.690), (2.58, 0.45), (2.62, 0.43)]
-    top = [(X(u), w, 0.068) for (u, w) in outline] + [(X(u), -w, 0.068) for (u, w) in reversed(outline)]
+    pods = [(u, pod_dims(u)[0]) for u in stations(U_POD, 2.08, 0.04)]
+    outline = [(0.05, 0.19), (0.86, 0.22)] + pods + [(2.30, 0.690), (2.52, 0.690), (2.56, 0.545), (2.60, 0.545)]
+    top = [(X(u), w - 0.008, 0.062) for (u, w) in outline] + [(X(u), 0.008 - w, 0.062) for (u, w) in reversed(outline)]
     bot = [(x, y, 0.045) for (x, y, _) in top]
     loft(bm, [list(reversed(bot)), list(reversed(top))])
+    for side in (1, -1):
+        edge = [(U_POD, 0.29), (U_POD, 0.45)] + [(u, pod_dims(u)[0]) for u in stations(U_POD, 2.54, 0.02)]
+        rows = []
+        for (dz, inn) in ((0.045, 0.0), (SKIRT_TOP, 0.0), (SKIRT_TOP, 0.012), (0.050, 0.012)):
+            rows.append([(X(u + (inn if k < 2 else 0)), (w - (inn if k >= 2 else 0)) * side, dz) for k, (u, w) in enumerate(edge)])
+        rings = [[r[k] for r in rows] for k in range(len(edge))]
+        loft(bm, rings)
     new_object("Body_Floor", bm, M['carbon'], smooth=False)
 
-    # Diffuser: a ramp from the floor up to the gearbox, with fences and strakes
+    # Diffuser: kicks up behind the floor and flattens out, with a lower channel under the gearbox
     bm = bmesh.new()
-    u0, u1, hw = 2.62, 3.28, 0.45
-    for (ua, ub, za, zb) in ((u0, u1, 0.045, 0.27),):
-        v = [bm.verts.new(p) for p in ((X(ua), -hw, za), (X(ua), hw, za), (X(ub), hw, zb), (X(ub), -hw, zb),
-                                         (X(ua), -hw, za + 0.02), (X(ua), hw, za + 0.02), (X(ub), hw, zb + 0.02), (X(ub), -hw, zb + 0.02))]
-        for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
-            bm.faces.new([v[i] for i in f])
-    for y in (-0.45, -0.22, 0.0, 0.22, 0.45):
-        prof = [(X(u0), 0.065), (X(u1), 0.27), (X(u1), 0.20), (X(u0 + 0.25), 0.11)]
-        rings = [[(x, y - 0.005, z) for (x, z) in prof], [(x, y + 0.005, z) for (x, z) in prof]]
-        loft(bm, rings)
+    hw, ch = 0.540, 0.085
+    us = stations(2.55, 3.22, 0.03)
+    low = lambda u: curve([(2.55, 0.050), (2.70, 0.056), (2.80, 0.090), (2.90, 0.122), (3.00, 0.146), (3.22, 0.168)], u)
+    section = lambda u, t: ([(-hw, diffuser_z(u) + t), (-ch - 0.004, diffuser_z(u) + t), (-ch, low(u) + t),
+                             (ch, low(u) + t), (ch + 0.004, diffuser_z(u) + t), (hw, diffuser_z(u) + t)])
+    loft(bm, [[(X(u), y, z) for (y, z) in section(u, -0.010) + list(reversed(section(u, -0.001)))] for u in us])
     new_object("Body_Diffuser", bm, M['carbon'], smooth=False)
-
-    # Fences at the floor edge just ahead of the rear tyres
+    # Tall side fences reaching almost to the ground, and a lower strake each side of the channel
     bm = bmesh.new()
     for side in (1, -1):
-        y = 0.655 * side
-        prof = [(2.36, 0.068), (2.80, 0.068), (2.80, 0.235), (2.62, 0.20)]
-        rings = [[(X(u), y - 0.004, z) for (u, z) in prof], [(X(u), y + 0.004, z) for (u, z) in prof]]
-        loft(bm, rings)
+        for (y, zf, ue) in ((0.542, 0.085, 3.25), (0.325, 0.110, 3.12)):
+            foot = [(2.62, 0.050), (ue - 0.02, zf), (ue, zf + 0.02), (ue, diffuser_z(min(ue, 3.22)) - 0.05)]
+            head = [(u, diffuser_z(u) + (0.006 if y > 0.5 else -0.008)) for u in reversed(stations(2.62, ue - 0.05, 0.06))]
+            prof = foot + head
+            loft(bm, [[(X(u), (y - 0.003) * side, z) for (u, z) in prof], [(X(u), (y + 0.003) * side, z) for (u, z) in prof]])
+        # small fence at the floor edge just ahead of the rear tyre
+        prof = [(2.22, 0.062), (2.52, 0.062), (2.52, 0.175), (2.44, 0.150)]
+        loft(bm, [[(X(u), 0.651 * side, z) for (u, z) in prof], [(X(u), 0.657 * side, z) for (u, z) in prof]])
     new_object("Body_Floor_Fences", bm, M['carbon'], smooth=False)
 
 
@@ -469,26 +533,44 @@ def build_front_wing():
 
 
 def build_rear_wing():
+    """Three elements between tall endplates, on twin plates standing on the gearbox."""
     objs = []
     bm = bmesh.new()
-    wing(bm, X(3.03), 0.755, 0.37, -0.495, 0.495, 13, 0.11, 0.05)
+    wing(bm, X(2.99), 0.775, 0.345, -0.492, 0.492, 8, 0.12, 0.05)
     objs.append(new_object("Wing_Rear_Main", bm, M['red']))
     bm = bmesh.new()
-    wing(bm, X(3.27), 0.870, 0.21, -0.495, 0.495, 32, 0.10, 0.06)
-    objs.append(new_object("Wing_Rear_Flap", bm, M['livery']))
-    bm = bmesh.new()
+    wing(bm, X(3.300), 0.836, 0.095, -0.492, 0.492, 27, 0.10, 0.05)      # narrow slat
+    wing(bm, X(3.362), 0.878, 0.120, -0.492, 0.492, 42, 0.09, 0.05)      # top flap
+    for y in (-0.004,):                                                    # link holding the slat and flap together
+        box(bm, (X(3.345), y, 0.868), (0.05, 0.008, 0.05), Matrix.Rotation(math.radians(35), 3, 'Y'))
+    objs.append(new_object("Wing_Rear_Flap", bm, M['white']))
+
+    # Endplates: rounded top front corner, a foot that rises to the back, and a tongue bolted to the
+    # diffuser. Red outside, black inside.
+    r = 0.045
+    prof = [(2.93 + r - r * math.cos(a), 0.96 - r + r * math.sin(a)) for a in [0.5 * math.pi * k / 6 for k in range(7)]]
+    prof += [(3.455, 0.960), (3.455, 0.425), (3.265, 0.388), (3.235, 0.360), (3.214, 0.245), (3.205, 0.236), (3.180, 0.236),
+             (3.171, 0.245), (3.150, 0.352), (3.120, 0.388), (2.975, 0.470), (2.93, 0.520)]
+    outer, inner = bmesh.new(), bmesh.new()
+    bolts = bmesh.new()
     for side in (1, -1):
-        y = 0.502 * side
-        prof = [(2.92, 0.960), (3.48, 0.960), (3.48, 0.33), (3.30, 0.29), (3.02, 0.44), (2.92, 0.58)]
-        rings = [[(X(u), y - 0.007, z) for (u, z) in prof], [(X(u), y + 0.007, z) for (u, z) in prof]]
-        loft(bm, rings)
-    objs.append(new_object("Wing_Rear_Endplates", bm, M['livery'], smooth=False))
-    # One central support plate from the gearbox up to the main plane
+        y = 0.498
+        loft(outer, [[(X(u), (y + k) * side, z) for (u, z) in prof] for k in (0.0052, 0.006)])
+        loft(inner, [[(X(u), (y - k) * side, z) for (u, z) in prof] for k in (0.004, -0.0050)])
+        for (u, z) in ((3.10, 0.80), (3.22, 0.815), (3.335, 0.862), (3.385, 0.900), (3.41, 0.935), (3.193, 0.262), (3.193, 0.285)):
+            shapes.lathe(bolts, [(0.005, 0.0), (0.005, 0.0015), (0.0, 0.0015), (0.0, 0.0)] if side > 0 else
+                         [(0.005, 0.0), (0.005, -0.0015), (0.0, -0.0015), (0.0, 0.0)], (X(u), 0.504 * side, z), 'Y', 8)
+    objs.append(new_object("Wing_Rear_Endplates", outer, M['livery'], smooth=False))
+    objs.append(new_object("Wing_Rear_Endplates_Inner", inner, M['black'], smooth=False))
+    objs.append(new_object("Wing_Rear_Bolts", bolts, M['black'], smooth=False))
+
     bm = bmesh.new()
-    prof = [(3.00, 0.44), (3.30, 0.30), (3.36, 0.30), (3.36, 0.52), (3.24, 0.77), (3.06, 0.77), (3.00, 0.60)]
-    rings = [[(X(u), -0.006, z) for (u, z) in prof], [(X(u), 0.006, z) for (u, z) in prof]]
-    loft(bm, rings)
-    objs.append(new_object("Wing_Rear_Pillars", bm, M['carbon'], smooth=False))
+    prof = [(3.055, 0.370), (3.300, 0.370), (3.285, 0.560), (3.255, 0.800), (3.075, 0.785), (3.055, 0.600)]
+    for side in (1, -1):
+        loft(bm, [[(X(u), (0.031 + k) * side, z) for (u, z) in prof] for k in (0.0, 0.007)])
+        flange = [(3.300, 0.370), (3.285, 0.560), (3.255, 0.795), (3.249, 0.795), (3.279, 0.560), (3.294, 0.370)]
+        loft(bm, [[(X(u), (0.031 + k) * side, z) for (u, z) in flange] for k in (-0.012, 0.0)])
+    objs.append(new_object("Wing_Rear_Pillars", bm, M['black'], smooth=False))
     return objs
 
 
@@ -633,12 +715,12 @@ def build_suspension():
         tube(bm, (xf - 0.09, y(0.79), 0.30), (xf - 0.08, y(0.17), 0.31), 0.012)
         # Rear: wishbones to the gearbox, pushrod up to the rocker, driveshaft
         xr = XR
-        tube(bm, (xr, y(0.66), 0.47), (xr + 0.28, y(0.14), 0.43), 0.024, 10, 0.32)
-        tube(bm, (xr, y(0.66), 0.47), (xr - 0.18, y(0.14), 0.44), 0.024, 10, 0.32)
-        tube(bm, (xr, y(0.68), 0.185), (xr + 0.36, y(0.15), 0.16), 0.024, 10, 0.32)
-        tube(bm, (xr, y(0.68), 0.185), (xr - 0.16, y(0.14), 0.16), 0.024, 10, 0.32)
-        tube(bm, (xr + 0.02, y(0.65), 0.20), (xr + 0.06, y(0.17), 0.46), 0.016, 10, 0.75)
-        tube(bm, (xr - 0.10, y(0.66), 0.31), (xr - 0.12, y(0.14), 0.32), 0.012)
+        tube(bm, (xr, y(0.66), 0.45), (xr + 0.28, y(0.14), 0.37), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.66), 0.45), (xr - 0.10, y(0.12), 0.37), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.68), 0.185), (xr + 0.36, y(0.15), 0.185), 0.024, 10, 0.32)
+        tube(bm, (xr, y(0.68), 0.185), (xr - 0.12, y(0.10), 0.225), 0.024, 10, 0.32)
+        tube(bm, (xr + 0.02, y(0.65), 0.20), (xr + 0.06, y(0.17), 0.385), 0.016, 10, 0.75)
+        tube(bm, (xr - 0.10, y(0.66), 0.31), (xr - 0.12, y(0.10), 0.31), 0.012)
     new_object("Suspension_Links", bm, M['black'])
     bm = bmesh.new()
     for s in (1, -1):
@@ -648,7 +730,7 @@ def build_suspension():
     bm = bmesh.new()
     for s in (1, -1):
         tube(bm, (XR, 0.66 * s, 0.33), (XR, 0.16 * s, 0.30), 0.022, 10)
-    new_object("Suspension_Driveshafts", bm, M['black'])
+    new_object("Suspension_Driveshafts", bm, M['bronze'])
 
 
 # ---------------------------------------------------------------- power unit and inside
@@ -708,6 +790,7 @@ def build_engine():
     # Turbochargers sit low beside the front of the engine, outboard of the exhausts
     bm = bmesh.new()
     steel = bmesh.new()
+    soot = bmesh.new()
     for s in (1, -1):
         tc = Vector((X(1.78), 0.31 * s, 0.17))
         shapes.lathe(bm, [(0.085, -0.04), (0.085, 0.04), (0.028, 0.04), (0.028, -0.04)], tuple(tc), 'X', 28)   # compressor
@@ -718,55 +801,125 @@ def build_engine():
             mid = Vector((xk, 0.25 * s, 0.24))
             tube(steel, (xk, 0.19 * s, 0.30), mid, 0.021)
             tube(steel, mid, tc + Vector((-0.07, -0.02 * s, 0.03)), 0.021)
-        tube(steel, tc + Vector((-0.12, 0, 0)), (X(2.80), 0.19 * s, 0.27), 0.034)          # tailpipe
-        tube(steel, tc + Vector((0.05, 0.04 * s, 0.05)), (X(1.50), 0.40 * s, 0.30), 0.034)  # to the intercooler
-        tube(steel, (X(1.45), 0.36 * s, 0.42), (xe0 - 0.05, 0.05 * s, 0.53), 0.034)          # intercooler to plenum
+        bend = Vector((X(2.45), 0.215 * s, 0.255))                                          # tailpipe, open at the end
+        end = Vector((X(2.93), 0.195 * s, 0.290))
+        tube(steel, tc + Vector((-0.12, 0, 0)), bend, 0.034, 16)
+        tube(steel, bend, end, 0.034, 16)
+        tube(soot, end - (end - bend).normalized() * 0.01, end + (end - bend).normalized() * 0.001, 0.030, 16)
+        tube(steel, tc + Vector((0.05, 0.04 * s, 0.05)), (X(1.60), 0.40 * s, 0.27), 0.034)  # to the intercooler
+        tube(steel, (X(1.52), 0.34 * s, 0.375), (xe0 - 0.05, 0.05 * s, 0.53), 0.034)          # intercooler to plenum
     new_object("Turbo_Housings", bm, M['alu'])
     new_object("Turbo_Pipes", steel, M['steel'])
+    new_object("Turbo_Pipe_Ends", soot, M['inlet'])
+
+
+def radiator_u(y):
+    """The water radiator stands at a slant: its outer end is just inside the inlet, its inner end further back."""
+    return 0.935 + (0.60 - y) * 1.05
+
+
+def ribbed_panel(bm, p, q, z0, z1, thick, side, pitch=0.0085, proud=0.004):
+    """An upright heat-exchanger face from p to q (u, y) with fine horizontal ribs. Seen from
+    the ribbed side, p is on the right for the left half of the car."""
+    a, b = Vector((X(p[0]), p[1], 0)), Vector((X(q[0]), q[1], 0))
+    n = (b - a).cross(Vector((0, 0, 1))).normalized()
+    def slab(k0, k1, za, zb):
+        ring = lambda z: [tuple(Vector((v.x, v.y * side, z))) for v in (a + n * k0, b + n * k0, b + n * k1, a + n * k1)]
+        loft(bm, [ring(za), ring(zb)])
+    slab(0.0, -thick, z0, z1)
+    for k in range(int((z1 - z0) / pitch)):
+        z = z0 + (k + 0.5) * pitch
+        slab(0.0, proud, z - 0.0018, z + 0.0018)
 
 
 def build_cooling():
-    bm_ic, bm_rad = bmesh.new(), bmesh.new()
+    bm_ic, bm_rad, bm_side = bmesh.new(), bmesh.new(), bmesh.new()
+    a, b, _, foot, deep = SCOOP
     for s in (1, -1):
-        slatted_core(bm_ic, (X(1.42), 0.42 * s, 0.30), 0.48, 0.30, 0.08, 32, s, 0.010)   # intercooler
-        slatted_core(bm_rad, (X(1.17), 0.565 * s, 0.27), 0.42, 0.30, 0.06, 18, s, 0.008)  # water radiator
+        slatted_core(bm_ic, (X(1.50), 0.42 * s, 0.265), 0.36, 0.24, 0.08, 32, s, 0.010)   # intercooler
+        # water radiator across the inlet, and the ribbed outlet face behind the side opening
+        ribbed_panel(bm_rad, (radiator_u(0.335), 0.335), (radiator_u(0.590), 0.590), 0.120, 0.400, 0.045, s)
+        w = pod_dims(a)[0]
+        ribbed_panel(bm_side, (a - 0.004, w - 0.030), (b + 0.006, w - deep - 0.006), foot - 0.006, 0.420, 0.030, s)
     new_object("Cooling_Intercooler", bm_ic, M['alu'], smooth=False)
-    new_object("Cooling_Radiator", bm_rad, M['mag'], smooth=False)
+    new_object("Cooling_Radiator", bm_rad, M['core'], smooth=False)
+    new_object("Cooling_Radiator_Outlet", bm_side, M['core'], smooth=False)
 
 
 def build_fuel_and_gearbox():
     bm = bmesh.new()
-    box(bm, (X(1.50), 0, 0.35), (0.20, 0.48, 0.48))
-    new_object("Fuel_Cell", bm, M['bladder'])
+    loft(bm, [[(X(1.44 + 0.16 * sx), y, z) for (sx, y) in ((0, -hw), (0, hw), (1, hw), (1, -hw))]
+              for (hw, z) in ((0.24, 0.11), (0.24, 0.40), (0.15, 0.53))])
+    new_object("Fuel_Cell", bm, M['bladder'], smooth=False)
+
+    # Cast magnesium casing: rounded sections tapering to the back, flanges, ribs, bosses and bolts
     bm = bmesh.new()
-    rings = []
-    for (u, hw, z0, z1) in ((2.22, 0.16, 0.10, 0.40), (2.60, 0.15, 0.13, 0.44), (3.00, 0.13, 0.20, 0.46), (3.24, 0.11, 0.24, 0.46)):
-        rings.append([(X(u), -hw, z0), (X(u), hw, z0), (X(u), hw, z1), (X(u), -hw, z1)])
-    loft(bm, rings)
-    box(bm, (X(2.40), 0, 0.30), (0.12, 0.40, 0.18))    # oil tank / bellhousing
-    for u in (2.70, 2.82, 2.94, 3.06):                  # cast ribs on the casing
-        hw = curve([(2.60, 0.15), (3.00, 0.13), (3.24, 0.11)], u) + 0.008
-        box(bm, (X(u), 0, 0.33), (0.012, 2 * hw, 0.20))
-    box(bm, (X(3.30), 0, 0.27), (0.10, 0.16, 0.06))     # rear jacking point
-    new_object("Gearbox_Casing", bm, M['mag'], smooth=False)
-    # round rain light on the back of the wing support
+    SEC = [(2.22, 0.160, 0.100, 0.395), (2.40, 0.150, 0.105, 0.398), (2.48, 0.125, 0.120, 0.400), (2.72, 0.112, 0.145, 0.402),
+           (2.95, 0.100, 0.172, 0.398), (3.06, 0.090, 0.180, 0.378), (3.12, 0.062, 0.200, 0.345)]
+    sec = lambda u: [curve([(s[0], s[i]) for s in SEC], u) for i in (1, 2, 3)]
+    loft(bm, [shapes.superellipse(X(u), *sec(u), 3.2, 3.6, 36) for u in stations(2.22, 3.12, 0.05)])
+    casing = new_object("Gearbox_Casing", bm, M['mag'])
+    casing.data.set_sharp_from_angle(angle=math.radians(40))
     bm = bmesh.new()
-    seg = 20
-    ring_f = [bm.verts.new((X(3.375), 0.045 * math.cos(2 * math.pi * i / seg), 0.43 + 0.045 * math.sin(2 * math.pi * i / seg))) for i in range(seg)]
-    ring_b = [bm.verts.new((X(3.345), 0.045 * math.cos(2 * math.pi * i / seg), 0.43 + 0.045 * math.sin(2 * math.pi * i / seg))) for i in range(seg)]
-    for i in range(seg):
-        j = (i + 1) % seg
-        bm.faces.new((ring_b[i], ring_b[j], ring_f[j], ring_f[i]))
-    bm.faces.new(ring_f)
-    bm.faces.new(list(reversed(ring_b)))
-    new_object("Gearbox_Rain_Light", bm, M['light'], smooth=False)
+    for u in (2.46, 2.74, 2.98):                        # joint flanges, with bolts all round
+        hw, z0, z1 = sec(u)
+        loft(bm, [shapes.superellipse(X(u + d), hw + 0.010, z0 - 0.008, z1 + 0.006, 3.2, 3.6, 36) for d in (-0.007, 0.007)])
+        for (x, y, z) in shapes.superellipse(X(u), hw + 0.004, z0 - 0.002, z1, 3.2, 3.6, 14):
+            shapes.lathe(bm, [(0.007, -0.016), (0.007, 0.016), (0.0, 0.016), (0.0, -0.016)], (x, y, z), 'X', 6)
+    for s in (1, -1):
+        for k in range(4):                               # stiffening ribs between the flanges
+            z = 0.20 + 0.05 * k
+            for (ua, ub) in ((2.49, 2.72), (2.76, 2.96)):
+                hw = min(sec(ua)[0], sec(ub)[0])
+                box(bm, (X((ua + ub) / 2), (hw + 0.001) * s, z), (ub - ua, 0.012, 0.008))
+        shapes.lathe(bm, [(0.078, 0.0), (0.078, 0.020 * s), (0.055, 0.045 * s), (0.034, 0.055 * s), (0.0, 0.055 * s), (0.0, 0.0)],
+                     (XR, 0.098 * s, 0.300), 'Y', 28)    # output housings
+        for k in range(8):
+            t = 2 * math.pi * k / 8
+            shapes.lathe(bm, [(0.006, 0.0), (0.006, 0.026 * s), (0.0, 0.026 * s), (0.0, 0.0)],
+                         (XR + 0.068 * math.cos(t), 0.098 * s, 0.300 + 0.068 * math.sin(t)), 'Y', 6)
+    # selector housing and pump on the back cover, offset to the car's right as in the photos
+    shapes.lathe(bm, [(0.018, -0.045), (0.032, -0.035), (0.034, 0.02), (0.030, 0.035), (0.0, 0.035), (0.0, -0.045)], (X(3.10), -0.095, 0.300), 'X', 20)
+    shapes.lathe(bm, [(0.030, -0.09), (0.030, 0.05), (0.0, 0.05), (0.0, -0.09)], (X(3.06), -0.085, 0.215), 'X', 18)
+    box(bm, (X(3.13), -0.060, 0.262), (0.05, 0.10, 0.10))
+    tube(bm, (X(3.00), -0.105, 0.335), (X(2.70), -0.150, 0.345), 0.009, 8)      # gear linkage
+    detail = new_object("Gearbox_Details", bm, M['mag'])
+    detail.data.set_sharp_from_angle(angle=math.radians(35))
+
+    # Slotted jacking bracket behind the gearbox: two black plates with hooked ends
+    bm = bmesh.new()
+    prof = [(3.06, 0.400), (3.295, 0.400), (3.340, 0.345), (3.425, 0.262), (3.440, 0.232), (3.415, 0.222), (3.372, 0.246),
+            (3.402, 0.158), (3.380, 0.150), (3.340, 0.232), (3.328, 0.158), (3.304, 0.152), (3.286, 0.225), (3.10, 0.205)]
+    for s in (1, -1):
+        loft(bm, [[(X(u), (0.038 + k) * s, z) for (u, z) in prof] for k in (0.0, 0.006)])
+    for (u, z) in ((3.405, 0.243), (3.30, 0.375), (3.31, 0.262), (3.16, 0.235)):
+        tube(bm, (X(u), -0.052, z), (X(u), 0.052, z), 0.007, 10)
+    new_object("Gearbox_Bracket", bm, M['black'], smooth=False)
+
+    # Oil cooler across the tail, under the raised centre of the deck
+    bm = bmesh.new()
+    box(bm, (X(2.955), 0, 0.424), (0.05, 0.232, 0.044))
+    for k in range(6):
+        box(bm, (X(2.984), 0, 0.406 + 0.0072 * k), (0.012, 0.228, 0.0025))
+    new_object("Cooling_Oil_Cooler", bm, M['core'], smooth=False)
+
+    # Round rain light on the back of the wing supports
+    bm = bmesh.new()
+    shapes.lathe(bm, [(0.034, -0.012), (0.034, 0.010), (0.026, 0.014), (0.0, 0.014), (0.0, -0.012)], (X(3.350), 0, 0.425), 'X', 24)
+    for v in bm.verts:                                  # the lens faces backwards
+        v.co.x = 2 * X(3.350) - v.co.x
+    new_object("Gearbox_Rain_Light", bm, M['light'])
+    bm = bmesh.new()
+    shapes.lathe(bm, [(0.039, 0.0), (0.039, 0.022), (0.0, 0.022), (0.0, 0.0)], (X(3.340), 0, 0.425), 'X', 24)
+    box(bm, (X(3.315), 0, 0.425), (0.05, 0.060, 0.030))
+    new_object("Gearbox_Light_Mount", bm, M['black'], smooth=False)
 
 
 def build_cockpit():
     bm = bmesh.new()
     # Reclined seat: a shallow tray from the seat base up the back to the fuel cell
     rings = []
-    for (u, z) in ((0.95, 0.11), (1.15, 0.12), (1.27, 0.22), (1.33, 0.55)):
+    for (u, z) in ((0.95, 0.11), (1.15, 0.12), (1.27, 0.22), (1.33, 0.47)):
         rings.append([(X(u), -0.21, z + 0.08), (X(u), -0.17, z), (X(u), 0.17, z), (X(u), 0.21, z + 0.08)])
     loft(bm, rings, closed=False)
     new_object("Cockpit_Seat", bm, M['black'], smooth=False)
@@ -815,8 +968,7 @@ def main():
         bpy.data.objects.remove(o)
     make_materials()
     build_tub()
-    build_sidepods()
-    build_engine_cover()
+    build_body_shell()
     build_roll_hoop()
     build_floor_and_diffuser()
     build_front_wing()
