@@ -113,13 +113,31 @@ OMS_PIVOT = 2.2
 BODY_FLAP = {"x": (32.6, 35.0), "top": (3.48, 3.25), "bottom": (2.95, 3.09), "half_width": (3.25, 3.05)}
 
 # --- Landing gear ----------------------------------------------------------------------------
-# The drawings show the orbiter level with its nose wheels 1.1 m up: on the ground it sits
-# about 3 degrees nose-down (LANDED_PITCH_DEG), pivoting on the main wheels.
-LANDED_PITCH_DEG = 3.07
-MAIN_GEAR = {"x": 23.86, "y": 3.48, "wheel_r": 0.565, "wheel_w": 0.4, "top_z": 3.6}
+# Measured on the Smithsonian's scan, where the legs carry the orbiter's weight. The drawings show it
+# level: on the ground it sits about 4.5 degrees nose-down (LANDED_PITCH_DEG), pivoting on the main wheels.
+# Points are (x, z), beside the leg's centerline y unless a half width is given.
+LANDED_PITCH_DEG = 4.45
+MAIN_GEAR = {
+    "pivot": (23.87, 3.12), "y": 3.447, "half_width": 0.62,  # the pins the leg swings on
+    "axle_z": 0.853, "wheel_y": 0.455, "wheel_r": 0.565, "wheel_w": 0.40,  # tires 44.5 x 16 in
+    "stretch": 0.30,  # how much longer the leg is in the air (its full travel is 16 in)
+    "stowed": 103.3,  # degrees it swings forward
+    "brace": ((21.92, 4.10), (23.00, 2.65), (23.68, 1.64)),  # drag brace: well, knee, leg
+    "lock": ((23.80, 2.88), 0.47),  # lock link: its end on the leg, and the length of each half
+    "torque": ((24.00, 1.56), (24.00, 0.93), 0.47),  # torque link: on the leg, on the piston, each half's length
+}
+NOSE_GEAR = {
+    "pivot": (3.56, 3.62), "y": 0.0, "half_width": 0.46,
+    "axle_z": 2.27, "wheel_y": 0.28, "wheel_r": 0.405, "wheel_w": 0.235,  # tires 32 x 8.8 in
+    "stretch": 0.45,  # of 22 in
+    "stowed": 104.0,
+    "brace": ((2.35, 4.35), (3.03, 3.36), (3.36, 2.84)),
+    "torque": ((3.68, 2.74), (3.68, 2.29), 0.534),
+}
 # Main wheel wells in the wing's underside: from and to in x and in y, and the ceiling. The door is as big.
-MAIN_WELL = {"x": (20.45, 24.35), "y": (2.78, 4.35), "top_z": 4.33}
-NOSE_GEAR = {"x": 3.54, "axle_z": 1.49, "wheel_r": 0.405, "wheel_w": 0.3, "top_z": 3.55}
+MAIN_WELL = {"x": (20.43, 24.30), "y": (2.67, 4.26), "top_z": 4.40}
+MAIN_DOOR_HINGE = (0.13, 0.15)  # the door's hinge line: outboard of its edge and above it, on goosenecks
+MAIN_DOOR_ROD = (22.25, (4.02, 3.45), 0.30)  # door rod: x, its end in the well (y, z), its distance in from the door's edge
 
 # --- Payload bay doors and robot arm ---------------------------------------------------------
 DOOR_HINGE = (2.68, 6.4)  # (y, z) of the hinge lines; doors open 175.5 degrees
