@@ -14,6 +14,7 @@ Each model lists its shots in models/<slug>/thumbnails.json:
       "sun": [3.2, 252],            # elevation and azimuth in degrees (Blender sky: 0 = +Y)
       "scenery": "track",           # track (asphalt, kerbs, fence), field (grass only) or none
       "hills": true,                # low distant hills on the horizon
+      "fog": {"center": [-75, 0], "size": 330, "height": 9},  # optional low fog bank (Blender units)
       "hide": ["Marker_", "Prop_"], # object-name prefixes left out of the render
       "shots": {
         "card": {"camera": [5.4, 4.3, 0.75], "target": [0.1, 0, 0.5], "lens": 40, "size": [1200, 900], "frame": 1},
@@ -207,6 +208,43 @@ def add_hills(near=350, far=700, count=40):
         bpy.ops.object.shade_smooth()
 
 
+def add_fog(center, size, height):
+    """A low bank of rolling fog, for tall subjects to rise out of. Only in the render."""
+    m = bpy.data.materials.new("Render_Fog")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    volume = nt.nodes.new("ShaderNodeVolumePrincipled")
+    volume.inputs["Color"].default_value = (1.0, 0.97, 0.95, 1)
+    volume.inputs["Anisotropy"].default_value = 0.3
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 0.4 / height
+    noise.inputs["Detail"].default_value = 5
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    pos = world_position(nt)
+    nt.links.new(pos, noise.inputs["Vector"])
+    nt.links.new(pos, sep.inputs["Vector"])
+
+    def calc(op, a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        for socket, value in zip(n.inputs, (a, b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                nt.links.new(value, socket)
+        return n.outputs[0]
+
+    # The noise sets how high the fog reaches at each spot; it thickens below that height.
+    top = calc('ADD', calc('MULTIPLY', noise.outputs[0], height * 1.55), -height / 3)
+    depth = calc('MAXIMUM', calc('SUBTRACT', top, sep.outputs["Z"]), 0)
+    density = calc('MINIMUM', calc('MULTIPLY', depth, 1.1 / height), 3.0 / height)
+    nt.links.new(density, volume.inputs["Density"])
+    nt.links.new(volume.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+    box("Render_Fog", (size, size, height), (center[0], center[1], height / 2 + 0.1), m)
+    bpy.context.scene.cycles.volume_bounces = 3
+
+
 # --- Shots ---------------------------------------------------------------------------------------
 
 def shoot(name, shot, out, args):
@@ -263,6 +301,8 @@ def main():
         add_track()
     if cfg.get("hills", True):
         add_hills()
+    if "fog" in cfg:
+        add_fog(**cfg["fog"])
 
     out = args.out or os.path.join(model_dir, "renders")
     os.makedirs(out, exist_ok=True)

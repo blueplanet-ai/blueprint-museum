@@ -1,0 +1,11 @@
+{
+  "blend": "golden_gate_bridge.blend",
+  "sun": [7, 345],
+  "scenery": "none",
+  "hills": false,
+  "fog": { "center": [-75, 0], "size": 330, "height": 9 },
+  "hide": ["Prop_"],
+  "shots": {
+    "card": { "camera": [110, 31, 20], "target": [22, 0, 10], "fov": 33, "size": [1200, 900], "frame": 720 }
+  }
+}
