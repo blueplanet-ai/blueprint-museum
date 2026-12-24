@@ -127,7 +127,7 @@ sources:
     url: https://www.nasa.gov/space-shuttle/
   - title: "Historic American Engineering Record TX-116-A: measured drawings of orbiter Discovery (Wikimedia Commons)"
     url: https://commons.wikimedia.org/wiki/File:Starboard_Elevation_-_Space_Transportation_System,_Orbiter_Discovery_(OV-103),_Lyndon_B._Johnson_Space_Center,_2101_NASA_Parkway,_Houston,_Harris_County,_TX_HAER_TX-116-A_(sheet_4_of_14).tif
-  - title: "Smithsonian Institution: 3D scan of orbiter Discovery, source of the model's surface (CC0)"
+  - title: "Smithsonian Institution: 3D scan of orbiter Discovery, source of the model's shape and surface (CC0)"
     url: https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04
   - title: "National Park Service: HAER documentation of NASA's Space Shuttle program"
     url: https://www.nps.gov/articles/000/haer-nasa-documentation.htm
@@ -155,4 +155,4 @@ Switch to **Inside** above to see the two-deck **crew cabin** and the payload ba
 
 ## Building it
 
-The shape was measured from the Historic American Engineering Record's measured drawings of Discovery itself, which give the side, top, front and rear outlines at full scale. The **Timeline** mode follows eight moments in Discovery's career, from its 1983 rollout to its last landing in 2011. Each step also shows a NASA photo of the real event, so you can compare it with the model. Click a picture to see it larger.
+The shape and the surface come from the Smithsonian's 3D scan of Discovery itself, lined up with the Historic American Engineering Record's full-scale drawings. The skin matches the scan to within a few centimeters. The **Timeline** mode follows eight moments in Discovery's career, from its 1983 rollout to its last landing in 2011. Each step also shows a NASA photo of the real event, so you can compare it with the model. Click a picture to see it larger.

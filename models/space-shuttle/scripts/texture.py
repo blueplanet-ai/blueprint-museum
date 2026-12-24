@@ -41,7 +41,7 @@ TARGETS = {
 SURFACES = {
     "Tile_White": dict(color=(222, 220, 211), size=0.2, width=0.0025, groove=(178, 175, 166), vary=0.04, wear=0.16),
     "Tile_Black": dict(color=(17, 17, 19), size=0.152, width=0.0025, groove=(52, 52, 54), vary=0.4, wear=0.3),
-    # The gear doors keep this texture (the scan sees them edge-on), so it matches the scan's belly around them
+    # The gear doors' edges and backs keep this texture, so it matches the scan's belly on their outer faces
     "Tile_Belly": dict(color=(84, 86, 93), size=0.152, width=0.0025, groove=(58, 59, 64), vary=0.22, wear=0.2),
     "RCC_Gray": dict(color=(82, 82, 84), size=0.9, width=0.008, groove=(50, 50, 52), vary=0.08, wear=0.25),
 }

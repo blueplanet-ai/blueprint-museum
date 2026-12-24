@@ -33,19 +33,19 @@
       "callouts": [
         {
           "text": "Main engines",
-          "object": "SSME_1_Center",
-          "pos": [
-            0,
-            0,
+          "object": "Orbiter",
+          "at": [
+            -15.6,
+            9.6,
             0
           ]
         },
         {
           "text": "Landing gear",
-          "object": "Gear_Main_Right",
-          "pos": [
+          "object": "Marker_Main_Gear",
+          "at": [
             0,
-            -2,
+            0,
             0
           ]
         }
@@ -92,28 +92,28 @@
         {
           "text": "External tank",
           "object": "Tank_External",
-          "pos": [
-            0,
-            12,
+          "at": [
+            4.2,
+            48,
             0
           ]
         },
         {
           "text": "Solid rocket booster",
           "object": "Booster_Right",
-          "pos": [
+          "at": [
             0,
-            6,
-            0
+            40,
+            8.2
           ]
         },
         {
           "text": "Mobile launcher platform",
-          "object": "Prop_Launch_Platform",
-          "pos": [
-            10,
-            4,
-            0
+          "object": "Tank_External",
+          "at": [
+            20,
+            7.6,
+            16
           ]
         }
       ],
@@ -158,20 +158,20 @@
       "callouts": [
         {
           "text": "Main engines (liquid hydrogen and oxygen)",
-          "object": "SSME_1_Center",
-          "pos": [
-            0,
-            0,
-            0
+          "object": "Orbiter",
+          "at": [
+            -16.4,
+            5.4,
+            1.6
           ]
         },
         {
           "text": "Boosters (solid fuel)",
           "object": "Booster_Left",
-          "pos": [
+          "at": [
             0,
-            0,
-            0
+            44,
+            -6.4
           ]
         }
       ],
@@ -217,19 +217,19 @@
         {
           "text": "External tank",
           "object": "Tank_External",
-          "pos": [
-            0,
-            0,
+          "at": [
+            4.2,
+            48,
             0
           ]
         },
         {
           "text": "Redesigned boosters",
           "object": "Booster_Left",
-          "pos": [
+          "at": [
             0,
-            0,
-            0
+            30,
+            -6.4
           ]
         }
       ],
@@ -275,18 +275,18 @@
         {
           "text": "Payload bay doors and radiators",
           "object": "Doors_Starboard",
-          "pos": [
+          "at": [
             0,
-            1,
+            0,
             0
           ]
         },
         {
           "text": "Robot arm",
           "object": "Arm_Lower_Boom",
-          "pos": [
-            0,
-            1,
+          "at": [
+            -3.5,
+            0.5,
             0
           ]
         }
@@ -333,9 +333,9 @@
         {
           "text": "Hubble Space Telescope",
           "object": "Prop_Hubble_Free",
-          "pos": [
+          "at": [
             0,
-            2.5,
+            2.4,
             0
           ]
         }
@@ -367,26 +367,34 @@
       "image": "renders/phase7_space_station.jpg",
       "caption": "Render: Discovery docked to the space station.",
       "view": {
-        "position": [128, 192, 88],
-        "target": [18, 178, 0]
+        "position": [
+          128,
+          192,
+          88
+        ],
+        "target": [
+          18,
+          178,
+          0
+        ]
       },
       "callouts": [
         {
           "text": "Docking system",
-          "object": "PayloadBay_Docking_System",
-          "pos": [
-            0,
-            2,
+          "object": "Orbiter",
+          "at": [
+            8.5,
+            7.3,
             0
           ]
         },
         {
           "text": "Space station",
           "object": "Prop_Space_Station",
-          "pos": [
+          "at": [
             0,
-            12,
-            0
+            20.8,
+            20
           ]
         }
       ],
@@ -432,19 +440,19 @@
         {
           "text": "Drag chute",
           "object": "Prop_Drag_Chute",
-          "pos": [
-            -28,
-            3,
+          "at": [
+            -29,
+            6.2,
             0
           ]
         },
         {
           "text": "Black heat-shield tiles",
-          "object": "Fuselage_Forward",
-          "pos": [
-            0,
-            -1,
-            2
+          "object": "Orbiter",
+          "at": [
+            14.5,
+            3.9,
+            1.9
           ]
         }
       ],
