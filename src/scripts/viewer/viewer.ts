@@ -2,6 +2,7 @@
 //   Explore  - orbit the finished model; numbered hotspots fly the camera to a feature.
 //   Inside   - pick a part to highlight it; the rest turns to glass (X-ray) or is sliced away (Cutaway).
 //   Timeline - step through construction phases from the model's timeline.json.
+// A fourth tab, History, covers the stage with pictures (see history.ts); the 3D scene rests meanwhile.
 // Parts, hotspots and timeline objects are found by object name, as named in Blender.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -34,7 +35,7 @@ export interface ViewerConfig {
   // view: the camera for this point; moves: moving parts to set while it is selected
   hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string> }[];
 }
-type Mode = 'explore' | 'inside' | 'timeline';
+type Mode = 'explore' | 'inside' | 'timeline' | 'history';
 
 const CAMERA_MOVE_SECONDS = 1.4;
 const HIGHLIGHT = new THREE.Color('#ff6a33');
@@ -672,6 +673,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   moveCamera(homeView(), true);
   status.hidden = true;
   root.querySelector('.poster')?.remove();
+  // A visitor can open another tab while the model loads, where the page has a History tab.
+  const opened = tabs.find(t => t.getAttribute('aria-selected') === 'true')?.dataset.mode as Mode | undefined;
+  if (opened && opened !== mode) setMode(opened);
 
   // Only draw while the viewer is on screen.
   let onScreen = true;
@@ -681,7 +685,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   renderer.setAnimationLoop(time => {
     timer.update(time);
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
-    if (!onScreen) return;
+    if (!onScreen || mode === 'history') return;
     if (mode === 'timeline') timeline?.tick(dt);
     else moving.tick(dt);
     if (zoomHold) {

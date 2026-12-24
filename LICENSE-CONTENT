@@ -12,8 +12,12 @@ You may share and adapt them for non-commercial purposes if you credit
 
 Not covered by this license:
 - The site's source code, which is under the MIT License in LICENSE.
-- Historical photographs in models/*/photos/, which are in the public
-  domain and credited in each folder's CREDITS.md.
+- Photographs in models/*/photos/. Each is in the public domain or under
+  its photographer's own Creative Commons license, as listed in the
+  folder's CREDITS.md.
+- Track maps (map_*.png) in models/mclaren-mp4-4/drawings/, which are
+  adapted from maps on Wikimedia Commons and are under CC BY-SA 4.0, as
+  listed in that folder's CREDITS.md.
 
 -------------------------------------------------------------------------
 

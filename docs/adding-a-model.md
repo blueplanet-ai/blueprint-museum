@@ -12,7 +12,9 @@ models/<slug>/
   thumbnails.json      the card and hero cameras for tools/render-thumbnails.py
   scripts/             export and render scripts
   timeline.json        optional: phases for the Timeline mode
-  photos/              optional: historical photos for timeline phases, with photos/CREDITS.md
+  history.json         optional: milestones for the History mode, told with photos instead of the 3D model
+  photos/              optional: photos for the timeline or history, with photos/CREDITS.md
+  drawings/            optional: our own drawings for the history, such as track maps
 ```
 
 ## Steps
@@ -22,7 +24,7 @@ models/<slug>/
 3. **Model in Blender**, following the naming convention below, so the site can find parts and hotspots.
 4. **Export** with `scripts/export_web.py`, and render `card.jpg` and `hero.jpg` with the museum's shared golden-hour look: list the two cameras in `thumbnails.json` (copy the MP4/4's or the Shuttle's) and run `python -c "exec(open('tools/render-thumbnails.py').read())" -- <slug>` from the repository root. Keep the model in the right half of the hero (a negative `shift`), clear of the home page headline. In Explore, every model gets the Studio, Blue sky and Golden hour backdrops; it starts in the look its `environment` gives it.
 5. **Write `exhibit.md`**: specs, parts, hotspots, facts, the story and sources. Set `status: published` when it is ready to show.
-6. **Preview** with `npm run dev` and open the address it prints. Check Explore, Inside and Timeline on a phone-sized window too.
+6. **Preview** with `npm run dev` and open the address it prints. Check every mode on a phone-sized window too.
 7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
 
 `status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
@@ -65,6 +67,17 @@ The build compresses each GLB with Meshopt (the Golden Gate Bridge, with its tex
 A timeline phase can show a real photo next to its render: add a `photo` entry to the phase in `timeline.json` with `file`, `label` (the toggle button, such as "1934 photo"), `caption`, `credit`, `source` and `url`. The page shows the credit and links the source.
 
 Use only photos you can show freely: works of the US federal government (National Archives, Library of Congress items marked "no known restrictions", Army, Navy, National Park Service staff photos) or ones whose copyright has expired. Check the rights on the archive's own page, not only on a copy, and record each photo in `photos/CREDITS.md`.
+
+## History
+
+`history.json` adds a History tab, for models whose story is better told with photos than with a build sequence (see `models/mclaren-mp4-4/history.json`). It holds `milestones`, each with `when` and `short` (the button in the strip), `date`, `title`, `text`, `points` and one or more `pictures`. The build checks every field, listed in `src/content.config.ts`.
+
+Each picture has a `file`, `label`, `alt`, `caption` and `credit`. Photos also need a `license` and a `url`:
+
+- History photos can be public domain, CC0, CC BY or CC BY-SA. The page prints the photographer and links the license. Don't use NC or ND licenses, or a photo with an agency's name on it.
+- If you crop or edit a photo, say so in `changes`.
+- When a photo is from another day or year than the milestone, say so in the caption.
+- For a drawing adapted from someone's work, name them in `basedOn` and keep the license that their work asks for. Leave out `license` for drawings that are entirely our own.
 
 ## Licensing
 

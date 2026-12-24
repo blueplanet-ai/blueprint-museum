@@ -106,4 +106,40 @@ const models = defineCollection({
     }),
 });
 
-export const collections = { models };
+// A photo history, for exhibits whose story is better told in pictures than by animating the model:
+// models/<slug>/history.json. The page gets a History tab when the file exists.
+const picture = z.object({
+  file: z.string(), // under the model folder, e.g. photos/monza.jpg
+  label: z.string(), // the toggle button when a milestone has more than one picture
+  alt: z.string(),
+  caption: z.string(),
+  credit: z.string(), // photographer, or "Blueprint Museum" for our own drawings
+  license: z.enum(['CC BY 2.0', 'CC BY 4.0', 'CC BY-SA 2.0', 'CC BY-SA 3.0', 'CC BY-SA 4.0', 'CC0', 'Public domain']).optional(), // leave out for our own drawings
+  url: z.string().url().optional(), // where the source can be checked
+  basedOn: z.string().optional(), // for a drawing traced from someone else's: who made the original
+  changes: z.string().optional(), // what we changed, which Creative Commons licenses ask us to say
+})
+  .refine(p => !p.license || p.url, { message: 'history: a licensed picture needs its source url' });
+
+const histories = defineCollection({
+  loader: glob({
+    pattern: ['*/history.json', '!_*/**'],
+    base: './models',
+    generateId: ({ entry }) => entry.split('/')[0],
+  }),
+  schema: z.object({
+    milestones: z.array(
+      z.object({
+        when: z.string(), // on the milestone button, e.g. "May 15"
+        short: z.string(), // on the milestone button, e.g. "Monaco"
+        date: z.string(),
+        title: z.string(),
+        text: z.string(),
+        points: z.array(z.string()).default([]),
+        pictures: z.array(picture).min(1),
+      }),
+    ).min(1),
+  }),
+});
+
+export const collections = { models, histories };

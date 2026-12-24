@@ -134,6 +134,10 @@ sources:
     url: https://www.thedrive.com/news/undressing-the-senna-prost-mclaren-mp4-4-with-the-crew-that-built-it
   - title: "Ultimatecarpage: McLaren MP4/4 Honda specifications"
     url: https://www.ultimatecarpage.com/spec/343/McLaren-MP4-4-Honda.html
+  - title: "ESPN: McLaren MP4/4, the launch of a legend"
+    url: https://www.espn.co.uk/f1/story/_/id/22999464/mclaren-mp4-4-launch-legend
+  - title: "Wikipedia: 1988 Formula One World Championship"
+    url: https://en.wikipedia.org/wiki/1988_Formula_One_World_Championship
 ---
 
 ## History

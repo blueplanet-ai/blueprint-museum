@@ -1,13 +1,13 @@
 ---
 import { categories } from '../site.config';
-import { type Model, assetUrl, pageUrl, statusLabel } from '../lib/models';
+import { type Model, assetUrl, getHistory, pageUrl, statusLabel } from '../lib/models';
 import Silhouette from './Silhouette.astro';
 
 interface Props { model: Model }
 const { model } = Astro.props;
 const d = model.data;
 const open = d.status === 'published';
-const badges = [d.parts.length && 'Inside view', d.timeline && 'Timeline'].filter(Boolean);
+const badges = [d.parts.length && 'Inside view', d.timeline && 'Timeline', (await getHistory(model)) && 'History'].filter(Boolean);
 const Tag = open ? 'a' : 'div';
 ---
 <Tag class:list={['card', { upcoming: !open }]} href={open ? pageUrl(model) : undefined} data-category={d.category}>

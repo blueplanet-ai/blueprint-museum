@@ -1,6 +1,10 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Model = CollectionEntry<'models'>;
+export type History = CollectionEntry<'histories'>['data'];
+
+/** The photo history of a model, if it has a history.json. */
+export const getHistory = async (m: Model): Promise<History | undefined> => (await getCollection('histories')).find((h) => h.id === m.id)?.data;
 
 const statusOrder = { published: 0, workshop: 1, planned: 2 } as const;
 
