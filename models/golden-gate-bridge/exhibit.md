@@ -6,7 +6,7 @@ year: "1933–1937"
 sortYear: 1937
 place: San Francisco, California
 summary: Rotate the bridge, see how its cables and towers carry the load, and watch four years of construction unfold in seven phases.
-card: phase3_towers_creeper_cranes.jpg
+card: card.jpg
 hero: hero_opening_day.jpg
 model: bridge.glb
 timeline: true

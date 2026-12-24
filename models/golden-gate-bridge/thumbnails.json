@@ -1,104 +1,11 @@
 {
   "blend": "golden_gate_bridge.blend",
-  "sun": [
-    7,
-    345
-  ],
+  "sun": [7, 345],
   "scenery": "none",
   "hills": false,
-  "hide": [
-    "Prop_"
-  ],
+  "fog": { "center": [-75, 0], "size": 330, "height": 9 },
+  "hide": ["Prop_"],
   "shots": {
-    "marin": {
-      "camera": [
-        110,
-        31,
-        20
-      ],
-      "target": [
-        22,
-        0,
-        10
-      ],
-      "fov": 33,
-      "size": [
-        1200,
-        900
-      ],
-      "frame": 720
-    },
-    "marinlow": {
-      "camera": [
-        106,
-        26,
-        15
-      ],
-      "target": [
-        24,
-        0,
-        11.5
-      ],
-      "fov": 35,
-      "size": [
-        1200,
-        900
-      ],
-      "frame": 720
-    },
-    "close": {
-      "camera": [
-        90,
-        17,
-        15
-      ],
-      "target": [
-        18,
-        -2,
-        11.5
-      ],
-      "fov": 42,
-      "size": [
-        1200,
-        900
-      ],
-      "frame": 720
-    },
-    "baker": {
-      "camera": [
-        -128,
-        40,
-        3.5
-      ],
-      "target": [
-        -14,
-        0,
-        10.5
-      ],
-      "fov": 32,
-      "size": [
-        1200,
-        900
-      ],
-      "frame": 720
-    },
-    "road": {
-      "camera": [
-        -94,
-        0,
-        8.5
-      ],
-      "target": [
-        -64,
-        0,
-        14.2
-      ],
-      "fov": 44,
-      "size": [
-        1200,
-        900
-      ],
-      "frame": 720
-    }
+    "card": { "camera": [110, 31, 20], "target": [22, 0, 10], "fov": 33, "size": [1200, 900], "frame": 720 }
   }
 }
