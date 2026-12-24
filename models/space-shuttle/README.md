@@ -6,9 +6,9 @@ A full-scale (`1 BU = 1 m`, Z-up) Blender model of the Space Shuttle orbiter Dis
 
 ## Where the shape comes from
 
-The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place.
+The orbiter's skin follows the Smithsonian's 3D scan of Discovery described below. Three scripts measured it into tables that `build_model.py` reads: [`scripts/measure_nose.py`](./scripts/measure_nose.py) (the nose and cabin), [`scripts/measure_body.py`](./scripts/measure_body.py) (the body, wing roots and tail pods) and [`scripts/measure_wing.py`](./scripts/measure_wing.py) (the wings farther out). The thrusters, cockpit windows and wheel wells are cut into that skin where the scan shows them.
 
-The nose is the exception. The drawings are too coarse there, so its skin (back to the crew hatch) follows cross-sections that [`scripts/measure_nose.py`](./scripts/measure_nose.py) took from the Smithsonian scan below. The fourteen forward thrusters, the cockpit windows and the nose gear doors are cut into that skin where the scan shows them.
+Single dimensions, such as the edges of the tail, the engine bells and the landing gear, live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. They come from the scan and from the Historic American Engineering Record's drawings of Discovery (HAER TX-116-A) and the launch stack (HAER TX-116, sheet 3), which are US government works copied on Wikimedia Commons. The drawings also set the coordinates and overall size. The center engine rests at its published angle of 16 degrees and turns about a gimbal 14 ft ahead of its exit.
 
 ## Where the surface comes from
 
@@ -20,10 +20,12 @@ The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D s
 | :--- | :--- |
 | [`space_shuttle.blend`](./space_shuttle.blend) | The model, materials and animation |
 | [`timeline.json`](./timeline.json) | Phases, visibility schedule, camera views, photos and the web page's text. Read by both Blender and the web page |
-| [`scripts/shapes.py`](./scripts/shapes.py) | Dimensions measured from the HAER drawings |
+| [`scripts/shapes.py`](./scripts/shapes.py) | Single dimensions, from the scan and the HAER drawings |
 | [`scripts/measure_nose.py`](./scripts/measure_nose.py) | Measures the nose from the scan into [`scripts/nose_scan.json`](./scripts/nose_scan.json), which `build_model.py` reads. Only needed again if the scan's alignment changes |
-| [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and saves the `.blend` |
+| [`scripts/measure_body.py`](./scripts/measure_body.py) | Does the same for the body, wing roots and pods: [`scripts/body_scan.json`](./scripts/body_scan.json) |
+| [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and the measured tables, and saves the `.blend` |
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
+| [`scripts/check_motion.py`](./scripts/check_motion.py) | Tests that no moving part cuts into another and that nothing inside shows through the skin. Run it after changing a shape or a movement |
 | [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |
 | [`scripts/scan_bake.py`](./scripts/scan_bake.py) | Bakes the Smithsonian scan's photo surface onto the parts, over the procedural textures, and paints out the NASA insignia |
 | [`scripts/scenery.py`](./scripts/scenery.py) | Builds the Timeline's launch smoke, space station and Earth |
@@ -41,6 +43,7 @@ From `models/space-shuttle/`, in this order. On macOS, `blender` is `/Applicatio
 ```sh
 blender -b --python-exit-code 1 -P scripts/build_model.py
 blender -b --python-exit-code 1 -P scripts/animate.py
+blender -b --python-exit-code 1 -P scripts/check_motion.py      # a few seconds
 blender -b --python-exit-code 1 -P scripts/texture.py           # about 3 minutes on 4 CPU cores
 blender -b --python-exit-code 1 -P scripts/scan_bake.py         # needs scan/discovery_scan.glb, see below
 blender -b --python-exit-code 1 -P scripts/scenery.py

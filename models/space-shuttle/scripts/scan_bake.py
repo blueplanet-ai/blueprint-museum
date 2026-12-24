@@ -16,6 +16,7 @@ wells, the hidden faces of moving parts), rays miss and the procedural texture f
 stays. NASA insignia are painted out (PAINT_OUT below): the site does not show them.
 """
 
+import json
 import math
 import os
 import sys
@@ -43,12 +44,18 @@ TARGETS = {
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 1024,
     "RCS_Aft_Left": 512, "RCS_Aft_Right": 512,
     "Gear_Door_Nose_Left": 512, "Gear_Door_Nose_Right": 512,  # open, as they are in the scan
-    # not the main gear doors: the scan sees them edge-on, so they keep the tiles from texture.py
+    "Gear_Door_Main_Left": 1024, "Gear_Door_Main_Right": 1024,  # see BORROWED_FROM
     # parts texture.py leaves plain: they get a UV map and a skin here
     "SSME_1_Center": 1024, "SSME_2_Left": 1024, "SSME_3_Right": 1024,
     "OMS_Engine_Left": 512, "OMS_Engine_Right": 512,
+    "Fuselage_Engine_Shield_Center": 512, "Fuselage_Engine_Shield_Left": 512, "Fuselage_Engine_Shield_Right": 512,
+    "OMS_Shield_Left": 256, "OMS_Shield_Right": 256,
 }
-PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback color where the scan can't reach
+PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140), "Fuselage_Engine_Shield": (138, 136, 131),
+         "OMS_Shield": (138, 136, 131)}  # fallback color where the scan can't reach
+# The scan sees the main gear doors edge-on, so each is skinned with the belly tiles this many meters aft of
+# its closed position, where the underside has the same slope.
+BORROWED_FROM = 4.15
 # NASA insignia ("meatball") on the scan: center of the disc, its radius, and how far the red
 # swoosh reaches, in this model's coordinates. The site shows no NASA insignia, so they are painted
 # over from the blanket around them. The flag, "United States" and "Discovery" stay.
@@ -68,18 +75,6 @@ MAX_RAY = 0.60     # ...and look this far for the scan's
 # The nose is built from the scan itself, so its rays can stay close to the skin. That keeps them
 # from landing on the open gear doors.
 CLOSE = {"Fuselage_Forward": (0.12, 0.42)}
-
-
-def orbiter_points(dg):
-    pts = []
-    for o in bpy.data.collections["Orbiter"].all_objects:
-        if o.type != 'MESH' or o.name.startswith(("Prop_", "Booster", "Tank", "Plume")) or not o.visible_get():
-            continue
-        e = o.evaluated_get(dg)
-        m = e.to_mesh()
-        pts += [e.matrix_world @ v.co for v in m.vertices]
-        e.to_mesh_clear()
-    return pts
 
 
 def straighten(scan, roots):
@@ -112,10 +107,9 @@ def straighten(scan, roots):
 
 def import_scan():
     """Import the scan, drop its ground plane and line it up with our orbiter, nose and tail tip."""
-    dg = bpy.context.evaluated_depsgraph_get()
-    P = orbiter_points(dg)
-    # The drawings' nose tip (not our own mesh's, which is itself measured on the scan) and our tail tip.
-    nose, tail = bpy.data.objects["Orbiter"].matrix_world @ Vector((18.52, 0.0, 4.65)), max(P, key=lambda p: p.z)
+    # The drawings' nose and tail tips (not our own mesh's, which is itself measured on the scan).
+    nose, tail = bpy.data.objects["Orbiter"].matrix_world @ Vector((18.52, 0.0, 4.65)), \
+        bpy.data.objects["Orbiter"].matrix_world @ Vector((-18.48, 0.0375, 16.62))
     before = set(bpy.data.objects.keys())
     bpy.ops.import_scene.gltf(filepath=SCAN)
     new = [o for o in bpy.data.objects if o.name not in before]
@@ -240,6 +234,18 @@ def beside_nose_doors(P):
     return (x > 0.85) & (x < 3.95) & (y > 0.55) & (y < 1.0) & (z < 4.2 - 0.2 * x), D
 
 
+def glove_edge(P):
+    """Mask of the pixels along the wing glove's black edge, where some rays slip past the scan's or
+    land on the white tiles beyond it."""
+    import numpy as np
+    to_drawing = np_matrix(bpy.data.objects["Orbiter"].matrix_world.inverted())
+    D = P @ to_drawing[:3, :3].T + to_drawing[:3, 3]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "body_scan.json"), encoding="utf-8") as fh:
+        ys, xs = np.array(json.load(fh)["leading_edge"]).T
+    x = 18.52 - D[..., 0]
+    return (x > 8.75) & (x < 17.8) & (np.interp(x, xs, ys) - abs(D[..., 1]) < 0.15)
+
+
 def np_matrix(m):
     import numpy as np
     return np.array([list(row) for row in m])
@@ -318,6 +324,17 @@ def resized(a, size):
     return a
 
 
+def door_over_belly(door):
+    """A stand-in for a main gear door that shares its mesh: shut, and moved aft over a plain stretch of belly."""
+    mount = door.parent
+    stand_in = bpy.data.objects.new(door.name + "_stand_in", door.data)
+    bpy.context.scene.collection.objects.link(stand_in)
+    aft = Matrix.Translation((-BORROWED_FROM, 0, 0))
+    root = bpy.data.objects["Orbiter"].matrix_world
+    stand_in.matrix_world = root @ aft @ mount.matrix_basis @ Matrix.Translation(door.location)
+    return stand_in
+
+
 def bake_part(obj, scan, size):
     """Bake the scan's color and surface relief onto obj; return (color, relief) images."""
     import numpy as np
@@ -379,6 +396,8 @@ def bake_part(obj, scan, size):
     good = hit & ~inside
     if obj.name.startswith("Gear_Door_Nose"):
         good &= ~door_edge(obj, P)
+    edge = glove_edge(P) if obj.name in ("Wing_Left", "Wing_Right") else np.zeros(hit.shape, bool)
+    good &= ~(edge & (c[..., :3].mean(-1) > 0.07))
     c, n = inpaint(c, good & ~logo), inpaint(n, good)
     grain = doubled(doubled(np.random.default_rng(1).normal(0, 1, (size // 4, size // 4, 1)).astype(np.float32)))
     if logo.any():  # a little of the blanket's own mottling, so the patch doesn't look blank
@@ -391,7 +410,8 @@ def bake_part(obj, scan, size):
         n[..., :2] = 0.5 + (n[..., :2] - 0.5) * 0.7
         c[..., :3] *= 0.6  # hanging open, the doors caught more light than the belly they close into
     # where there is no scan nearby at all, keep the procedural texture
-    c[~hit], n[~hit] = pc[~hit], pn[~hit]
+    miss = ~hit & ~edge
+    c[miss], n[miss] = pc[miss], pn[miss]
     if obj.name == "Fuselage_Forward":
         zone, D = beside_nose_doors(P)
         borrow((c, n), zone & (P != 0).any(-1), good, D, 0.42)
@@ -430,7 +450,12 @@ def main():
     out = os.environ.get("SCAN_OUT", TEX_DIR)
     for name in parts:
         obj = bpy.data.objects[name]
-        for img, kind in zip(bake_part(obj, scan, TARGETS[name]), ("color", "normal")):
+        stand_in = door_over_belly(obj) if name.startswith("Gear_Door_Main") else None
+        images = bake_part(stand_in or obj, scan, TARGETS[name])
+        if stand_in:
+            bpy.data.objects.remove(stand_in)
+        for img, kind in zip(images, ("color", "normal")):
+            img.name = f"{name}_{kind}"
             path = os.path.join(out, f"{name}_{kind}.jpg")
             img.file_format = 'JPEG'
             img.save(filepath=path, quality=88)

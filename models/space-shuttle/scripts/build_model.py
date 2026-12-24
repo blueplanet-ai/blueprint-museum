@@ -4,8 +4,8 @@ Build the Space Shuttle model from scratch and save it as space_shuttle.blend.
     blender -b --python-exit-code 1 -P scripts/build_model.py
     (or, with the `bpy` Python module: python scripts/build_model.py)
 
-The orbiter's shape comes from the measurements in shapes.py, taken from NASA's engineering
-record drawings of Discovery. Running it again rebuilds the whole scene, so edit the numbers there
+The orbiter's shape comes from tables measured on the Smithsonian's 3D scan of Discovery
+(nose_scan.json, body_scan.json, wing_scan.json) and the numbers in shapes.py. Running it again rebuilds the whole scene, so edit the numbers there
 and rerun rather than editing the mesh by hand. animate.py adds the timeline motion afterwards.
 
 Blender axes: X toward the orbiter's nose, Y toward the left (port) wing, Z up. 1 unit = 1 m.
@@ -19,12 +19,13 @@ import math
 import os
 import random
 import sys
-from collections import Counter
 
 import bpy
 import bmesh
 from mathutils import Matrix, Vector, noise
+from mathutils.bvhtree import BVHTree
 from mathutils.geometry import delaunay_2d_cdt
+from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -150,6 +151,8 @@ def make_materials():
     material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
     material("Nozzle", srgb(150, 142, 132), 0.38, 0.8)
     material("Nozzle_Inside", srgb(40, 38, 36), 0.5, 0.6)
+    chamber = material("Injector", srgb(14, 13, 12), 1.0)
+    bsdf_of(chamber).inputs["Specular IOR Level"].default_value = 0.0
     material("Engine_Metal", srgb(120, 116, 110), 0.45, 0.85)
     material("Engine_Dark", srgb(52, 52, 54), 0.5, 0.5)
     material("Cabin_Wall", srgb(190, 192, 188), 0.8)
@@ -158,6 +161,7 @@ def make_materials():
     material("Cabin_Seat", srgb(118, 112, 100), 0.8)
     material("Cabin_Locker", srgb(206, 206, 200), 0.7)
     material("Gear_Metal", srgb(185, 185, 188), 0.35, 0.85)
+    material("Gear_Dark", srgb(104, 106, 108), 0.5, 0.6)
     material("Tire", srgb(22, 22, 22), 0.9)
     material("Arm_White", srgb(232, 230, 222), 0.8)
     material("Arm_Joint", srgb(70, 72, 76), 0.5, 0.4)
@@ -228,6 +232,8 @@ def new_object(name, verts, faces, mats, face_mats=None, collection="Orbiter", p
             a, b = e.link_faces
             if a.normal.angle(b.normal, 0.0) > limit or a.material_index != b.material_index:
                 e.smooth = False
+        elif solidify:
+            e.smooth = False  # a crisp rim, so the outer face isn't shaded as if it curled over
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
@@ -350,10 +356,48 @@ def face_normals(verts, faces):
 # Orbiter: fuselage
 # ------------------------------------------------------------------------------------------
 
-top_z = pchip(S.FUS_TOP)
-bottom_z = pchip(S.FUS_BOTTOM)
-half_w = pchip(S.FUS_HALF_WIDTH)
-shoulder_z = pchip(S.FUS_SHOULDER)
+# Tables measured on the Smithsonian's 3D scan of Discovery (see measure_body.py).
+_BODY = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "body_scan.json")))
+
+
+def body_table(name, row, col):
+    """A value from one of body_scan.json's tables, between its rows and columns; beyond them its edge goes on."""
+    t = _BODY[name]
+    out = []
+    for vals, v in ((t["rows"], row), (t["cols"], col)):
+        v = min(max(v, vals[0]), vals[-1])
+        i = max(0, min(len(vals) - 2, bisect.bisect_right(vals, v) - 1))
+        out.append((i, (v - vals[i]) / (vals[i + 1] - vals[i])))
+    (i, a), (j, b) = out
+    g = t["values"]
+    return (g[i][j] * (1 - b) + g[i][j + 1] * b) * (1 - a) + (g[i + 1][j] * (1 - b) + g[i + 1][j + 1] * b) * a
+
+
+def smoothstep(t):
+    t = min(max(t, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+BODY_AXIS_Z = _BODY["upper"]["axis"][1]
+
+
+def body_side(x, z):
+    """Half width of the body at station x and height z, from the belly up to the bay doors' hinges."""
+    if z > BODY_AXIS_Z:
+        a = 90.0
+        for _ in range(3):  # the table goes by angle
+            a = math.degrees(math.atan2(body_table("upper", x, a) * math.sin(math.radians(a)), z - BODY_AXIS_Z))
+        w = body_table("upper", x, a) * math.sin(math.radians(a))
+    else:
+        w = body_table("upper", x, 90.0)
+    aft = smoothstep((x - 27.2) / 0.8)
+    return w + (body_table("side", x, z) - w) * aft if aft else w
+
+
+def body_corner(x):
+    """(y, z) of the body's lower edge, where its side meets the underside."""
+    y = body_side(x, body_table("under", x, 2.6))
+    return y, body_table("under", x, y)
 
 
 def add_panel_attribute(obj, fn):
@@ -363,15 +407,9 @@ def add_panel_attribute(obj, fn):
         a.vector = fn(v.co + obj.location)
 
 
-# Roof exponent along the crew cabin: below 2 the roof narrows toward the top, as the windshield
-# panes slope in (fitted to the Smithsonian's 3D scan of Discovery; 2 is the round door arc).
-roof_shape = pchip([(0.0, 2.0), (4.0, 2.0), (5.0, 1.8), (5.5, 1.65), (6.0, 1.45), (6.5, 1.5), (7.0, 1.6),
-                    (7.5, 1.75), (8.0, 2.0), (40.0, 2.0)])
-
-
 # The nose and crew cabin, measured on the Smithsonian's scan (see measure_nose.py): distance from
-# an axis inside the body to the skin, by station and angle from the top. Aft of NOSE_BLEND it
-# passes over into the drawings' cross-sections, which carry on from NOSE_END.
+# an axis inside the body to the skin, by station and angle from the top. From NOSE_BLEND to
+# NOSE_END it is eased into the body's cross-section there, so the two parts meet exactly.
 _NOSE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nose_scan.json")))
 NOSE_BLEND, NOSE_END = 7.6, S.STATION_PAYLOAD_BAY[0]
 
@@ -383,6 +421,24 @@ def nose_axis_z(x):
 
 def nose_radius(x, angle):
     """Distance from the nose's axis to its skin at station x, `angle` degrees from the top."""
+    out = scanned_radius(x, angle)
+    if x > NOSE_BLEND:
+        # The wing glove's root, about 118 degrees around, stays: the wing takes it over.
+        glove = min(1.0, max(0.0, (22.0 - abs(abs(angle) - 122.0)) / 6.0))
+        out += end_gap(round(abs(angle), 4)) * smoothstep((x - NOSE_BLEND) / (NOSE_END - NOSE_BLEND)) * (1.0 - glove)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def end_gap(angle):
+    """How far the body's skin stands outside the nose table's at their joint."""
+    c = nose_axis_z(NOSE_END)
+    outline = [(math.degrees(math.atan2(y, z - c)), math.hypot(y, z - c)) for y, z in body_outline(NOSE_END, 60)]
+    return lerp_table(outline, angle) - scanned_radius(NOSE_END, angle)
+
+
+def scanned_radius(x, angle):
+    """Distance from the nose's axis to its skin at station x, `angle` degrees from the top."""
     def weights(vals, v):  # four neighbors and their weights: a smooth (Catmull-Rom) curve through them
         i = max(0, min(len(vals) - 2, bisect.bisect_right(vals, v) - 1))
         t = min(max((v - vals[i]) / (vals[i + 1] - vals[i]), 0.0), 1.0)
@@ -393,26 +449,8 @@ def nose_radius(x, angle):
     j, wa = weights(angles, abs(angle))
     last = len(angles) - 1
     mirror = lambda k: -k if k < 0 else 2 * last - k if k > last else k
-    out = sum(wx[m] * wa[n] * r[min(max(i - 1 + m, 0), len(xs) - 1)][mirror(j - 1 + n)]
-              for m in range(4) for n in range(4))
-    if x > NOSE_BLEND:
-        t = min((x - NOSE_BLEND) / (NOSE_END - NOSE_BLEND), 1.0)
-        # The wing glove's root, about 118 degrees around, stays: the wing takes it over.
-        glove = min(1.0, max(0.0, (22.0 - abs(abs(angle) - 122.0)) / 6.0))
-        out += (drawn_radius(x, abs(angle)) - out) * t * t * (3 - 2 * t) * (1.0 - glove)
-    return out
-
-
-@functools.lru_cache(maxsize=None)
-def drawn_outline(x):
-    """The drawings' cross-section at x, port side, as (angle, radius) about the nose's axis."""
-    c = nose_axis_z(x)
-    half = fuselage_profile(x, 60, upper_only=True) + fuselage_profile(x, 60, lower_only=True)[1:]
-    return [(math.degrees(math.atan2(y, z - c)), math.hypot(y, z - c)) for y, z in half]
-
-
-def drawn_radius(x, angle):
-    return lerp_table(drawn_outline(round(x, 4)), angle)
+    return sum(wx[m] * wa[n] * r[min(max(i - 1 + m, 0), len(xs) - 1)][mirror(j - 1 + n)]
+               for m in range(4) for n in range(4))
 
 
 def nose_point(x, angle, inset=0.0):
@@ -434,36 +472,36 @@ def nose_section(x, n, inset=0.0):
     return [(max(p.y, 0.0), p.z) for p in (nose_point(x, 180.0 * k / n, inset) for k in range(n + 1))]
 
 
-def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
-    """Cross-section at station x as (y, z) points, from the top centerline around the port side,
-    under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
-    are a 15 ft circle); the lower sides are a boxy superellipse."""
-    if x < NOSE_END - 1e-6 and not (upper_only or lower_only):
-        port = nose_section(x, 2 * q, inset)
-        return port + [(-y, z) for (y, z) in reversed(port[1:-1])]
-    w = max(half_w(x) - inset, 0.005)
-    zt = top_z(x) - inset
-    zb = bottom_z(x) + inset
-    zs = min(max(shoulder_z(x), zb + 0.01), zt - 0.01)
-    n_low = 2.3 + min(x, 4.0) / 4.0 * 2.7  # rounder near the nose, boxier along the bay
-    n_up = roof_shape(x)
-    upper = []
+def body_roof(x, q=24, inset=0.0):
+    """Port half of the roof, the payload bay door's arc, as q + 1 (y, z) points from the top to the hinge line."""
+    zh = S.DOOR_HINGE[1] - BODY_AXIS_Z
+    wide = body_side(x, S.DOOR_HINGE[1]) / body_side(min(x, 27.2), S.DOOR_HINGE[1])  # the aft body widens
+    end = math.degrees(math.atan2(body_side(min(x, 27.2), S.DOOR_HINGE[1]), zh))
+    out = []
     for k in range(q + 1):
-        t = math.pi / 2 * (1 - k / q)  # from the top (pi/2) down to the shoulder (0)
-        c, s = max(math.cos(t), 0.0), max(math.sin(t), 0.0)
-        upper.append((w * c ** (2 / n_up), zs + (zt - zs) * s ** (2 / n_up)))
-    lower = []
-    for k in range(1, q + 1):
-        t = math.pi / 2 * k / q
-        c, s = max(math.cos(t), 0.0), max(math.sin(t), 0.0)
-        lower.append((w * c ** (2 / n_low), zs - (zs - zb) * s ** (2 / n_low)))
-    port = upper + lower  # top center ... bottom center, on the port side
-    if upper_only:
-        return upper
-    if lower_only:
-        return [upper[-1]] + lower
-    starboard = [(-y, z) for (y, z) in reversed(port[1:-1])]
-    return port + starboard
+        a = end * k / q
+        r, t = body_table("upper", x, a) - inset, math.radians(a)
+        out.append((r * math.sin(t) * wide, BODY_AXIS_Z + r * math.cos(t)))
+    out[-1] = (body_side(x, S.DOOR_HINGE[1]) - inset, S.DOOR_HINGE[1])
+    return out
+
+
+def body_outline(x, q=14, inset=0.0):
+    """Port half of the body's cross-section aft of the cabin as (y, z) points: the roof, down the side to a
+    square lower edge, then in along the belly, which carries on from the wing's underside."""
+    yc, zc = body_corner(x)
+    zh = S.DOOR_HINGE[1]
+    side = [zh + (zc - zh) * k / q for k in range(1, q + 1)]
+    belly = [yc * (1 - k / q) for k in range(1, q + 1)]
+    return (body_roof(x, q, inset) + [(body_side(x, z) - inset, max(z, zc + inset)) for z in side] +
+            [(min(y, yc - inset), body_table("under", x, y) + inset) for y in belly])
+
+
+def fuselage_profile(x, q=14, inset=0.0):
+    """Cross-section at station x as (y, z) points, from the top centerline around the port side,
+    under the belly and up the starboard side."""
+    port = nose_section(x, 2 * q, inset) if x < NOSE_END - 1e-6 else body_outline(x, q, inset)
+    return port + [(-y, z) for (y, z) in reversed(port[1:-1])]
 
 
 FUSELAGE_CUTS = [('x', 0.55), ('x', 5.0), ('x', 6.2), ('x', 6.6), ('x', 12.9), ('z', 4.0), ('z', 5.95),
@@ -485,7 +523,7 @@ def fuselage_material(c, n):
         return 1  # dark frame around the windshield
     if z < 4.0:
         return 1
-    if x > S.STATION_AFT_END - 0.05 and n.x > 0.7:
+    if x > 31.4 and n.x > 0.7:
         return 1  # aft heat shield (n is in drawing axes: +x is aft)
     return 0
 
@@ -643,17 +681,42 @@ def build_fuselage(root):
     xs = [x0 + (x1 - x0) * i / 18 for i in range(19)]
     rings = []
     for x in xs:
-        prof = fuselage_profile(x, q)
-        lower = [p for p in prof if p[1] <= S.DOOR_HINGE[1] + 1e-6]
-        rings.append([L(x, y, z) for (y, z) in lower])
+        lower = body_outline(x, q)[q:]  # from the hinge line down
+        rings.append([L(x, y, z) for (y, z) in lower + [(-y, z) for (y, z) in reversed(lower[:-1])]])
     v, f = loft(rings, closed=False)
     new_object("Fuselage_Mid", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
                cuts=FUSELAGE_CUTS, rule=fuselage_material)
 
-    # Aft fuselage: holds the main engines; closed by the base heat shield.
-    xs = [x1 + (S.STATION_AFT_END - x1) * i / 10 for i in range(11)]
-    rings = [[L(x, y, z) for (y, z) in fuselage_profile(x, q)] for x in xs]
-    v, f = loft(rings)
+    # Aft fuselage: holds the main engines; closed by the back wall, which leans forward toward the top.
+    def aft_ring(t):
+        ring = []
+        for k in range(3 * q + 1):
+            x = x1 + 4.0 * t
+            for _ in range(6):  # the point's own station depends on how high it is
+                y, z = body_outline(x, q)[k]
+                x = x1 + (lerp_table(S.BACK_WALL, z) - x1) * t
+            ring.append(Vector((x, y, z)))
+        return ring
+    rings = [aft_ring(k / 14) for k in range(15)]
+    v, f = loft([[L(*p) for p in ring] + [L(p.x, -p.y, p.z) for p in reversed(ring[1:-1])] for ring in rings],
+                cap_start=False, cap_end=False)
+    # The wall is a grid across the opening. It is set back around each engine, behind the heat shields.
+    end = rings[-1]
+    side, belly = end[:2 * q + 1], end[2 * q:]
+    across = [1 - k / q for k in range(q)] + [0.0] + [-(k + 1) / q for k in range(q)]
+    rows = [[Vector((p.x, p.y * c, p.z)) for c in across] for p in side[1:]]
+    rows.append([Vector((p.x, p.y * g, p.z)) for g, p in [(1, p) for p in belly] + [(-1, p) for p in reversed(belly[:-1])]])
+    axes = [engine_frame(exit_x, y, z, pitch, yaw).inverted() for _, y, z, exit_x, pitch, yaw in S.SSME]
+    for row in rows[1:-1]:
+        for p in row[1:-1]:
+            r = min(math.hypot(m.x, m.y) for m in (a @ L(*p) for a in axes))
+            p.x -= 0.8 * smoothstep((1.22 - r) / 0.14)
+    o = len(v)
+    v.append(L(*end[0]))
+    v += [L(*p) for row in rows for p in row]
+    n = len(across)
+    f += [(o, o + 1 + j, o + 2 + j) for j in range(n - 1)]
+    f += [tuple(o + 1 + i for i in face) for face in grid_faces(len(rows), n, closed=False)]
     new_object("Fuselage_Aft", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
                cuts=FUSELAGE_CUTS, rule=fuselage_material)
 
@@ -661,7 +724,7 @@ def build_fuselage(root):
     for side, sign in (("Port", 1), ("Starboard", -1)):
         rings = []
         for x in [x0 + (x1 - x0) * i / 18 for i in range(19)]:
-            up = fuselage_profile(x, 24, upper_only=True)  # from top center to the port hinge
+            up = body_roof(x, 24)  # from top center to the port hinge
             rings.append([L(x, sign * y, z) for (y, z) in up])
         v, f = loft(rings, closed=False)
         obj = new_object(f"Doors_{side}", v, f, ["Tile_White"], parent=root, solidify=0.05,
@@ -669,7 +732,7 @@ def build_fuselage(root):
         # Radiator panels line the inside of the forward doors.
         rings = []
         for x in [x0 + 0.2 + (x0 + 9.2 - x0 - 0.2) * i / 8 for i in range(9)]:
-            up = fuselage_profile(x, 16, upper_only=True, inset=0.08)[3:15]
+            up = body_roof(x, 16, inset=0.08)[3:15]
             rings.append([L(x, sign * y, z) for (y, z) in up])
         v, f = loft(rings, closed=False)
         rad = new_object(f"Doors_{side}_Radiator", v, f, ["Radiator"], parent=obj, solidify=0.03,
@@ -681,11 +744,19 @@ def build_fuselage(root):
 # Orbiter: wings, tail, pods, body flap
 # ------------------------------------------------------------------------------------------
 
+# The glove's leading edge, (y, x), eased in by 3 cm where it takes over from the nose's skin.
+GLOVE_LE = [(y, x + 0.18 * min(1.0, max(0.0, (3.2 - y) / 0.25))) for y, x in _BODY["leading_edge"]]
+
+
 def wing_le_x(y):
-    pts = S.WING_LE
-    if y <= pts[0][0]:
-        return pts[0][1]
-    return lerp_table(pts, y)
+    if y < 5.9:
+        return lerp_table(GLOVE_LE, y)
+    return lerp_table(S.WING_LE, y)
+
+
+def wing_le_y(x):
+    """Span position of the leading edge at station x."""
+    return lerp_table([(b, a) for a, b in GLOVE_LE], x)
 
 
 def wing_te_x(y):
@@ -727,22 +798,26 @@ def wing_surface(y, s):
 
 
 def wing_surface_at(x, y):
-    yy = max(y, 2.65)
+    """(upper z, lower z) of the wing skin at station x and span y."""
+    yy = max(y, 2.8)
     xl, xt = wing_le_x(yy), wing_te_x(yy)
-    return wing_surface(y, (x - xl) / (xt - xl))
-
-
-def thickness_shape(s, peak):
-    """Airfoil thickness distribution scaled to 1 at its maximum, peaking at chord fraction `peak`."""
-    p = math.log(0.3) / math.log(peak)
-    u = s ** p
-    t = 2.969 * math.sqrt(u) - 1.26 * u - 3.516 * u ** 2 + 2.843 * u ** 3 - 1.036 * u ** 4
-    return max(t, 0.0) / 1.0045
+    outer = wing_surface(y, min(max((x - xl) / (xt - xl), 0.0), 1.0))
+    grid = 1.0 - smoothstep((y - 4.3) / 0.7)  # toward the root, the tables of the body and wing together
+    if not grid:
+        return outer
+    inner = body_table("over", x, y), body_table("under", x, y)
+    if x < 20.5:  # close the glove's edge: rounded on top, and near the nose drawn out to a chine underneath
+        d, sharp = max(wing_le_y(x) - y, 0.0), 1.0 - smoothstep((x - 9.5) / 6.5)
+        top, under = (1.0 - min(d / r, 1.0) for r in (0.1, 0.1 + 0.12 * sharp))
+        edge = sum(inner) / 2 + 0.06 * sharp
+        inner = (edge + (inner[0] - edge) * math.sqrt(1 - top ** 2),
+                 edge + (inner[1] - edge) * ((1 - under ** 1.5) * sharp + math.sqrt(1 - under ** 2) * (1 - sharp)))
+    return tuple(a + (b - a) * grid for a, b in zip(outer, inner))
 
 
 ELEVON_SPANS = ((4.3, 7.75), (7.75, 11.45))  # inboard and outboard elevon, span y in meters (texture.py)
-RUDDER_Z = (9.4, 15.9)  # rudder/speed brake, height above the ground (texture.py)
-RUDDER_HINGE_S = 0.62  # the rudder is the aft 38% of the fin's chord
+RUDDER_Z = S.RUDDER_Z  # rudder/speed brake, height above the ground (texture.py)
+RUDDER_HINGE_S = 0.65  # the rudder is the aft 35% of the fin's chord
 
 
 def chord_stations(s_hinge, m_fwd, m_aft):
@@ -775,37 +850,76 @@ def hinge(name, parent, pivot, axis, children, up=Vector((0, 0, 1))):
     return empty
 
 
-def glove_edge(x, y, zt, zb):
-    """Thin the glove toward its chine where it grows out of the body."""
-    x0, x1 = S.GLOVE_BLUNT
-    if x >= x1 or y > 3.6:
-        return zt, zb
-    inboard = max(lerp_table([(b, a) for a, b in S.WING_LE], x) - y, 0.0)
-    k = min(1.0, (x1 - x) / (x1 - x0))
-    chine = lerp_table(S.GLOVE_CHINE_Z, x)
-    top = min(zt, chine + lerp_table(S.GLOVE_OVER, inboard))
-    under = max(zb, chine - lerp_table(S.GLOVE_UNDER, inboard))
-    return zt + (top - zt) * k, zb + (under - zb) * k
+def open_up(obj, cutters, wall=None):
+    """Cut into a closed part: subtract each cutter (verts, faces) and leave the holes open, or close them
+    with walls in the part's material number `wall`."""
+    for v, f in cutters:
+        mesh = bpy.data.meshes.new("cutter")
+        mesh.from_pydata([tuple(p) for p in v], [], f)
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(mesh)
+        bm.free()
+        for _ in obj.data.materials:
+            mesh.materials.append(None)
+        mesh.materials.append(MATS["Gear_Well"])
+        mesh.polygons.foreach_set("material_index", [len(obj.data.materials)] * len(mesh.polygons))
+        cutter = bpy.data.objects.new("cutter", mesh)
+        bpy.context.scene.collection.objects.link(cutter)
+        cutter.parent = obj.parent
+        mod = obj.modifiers.new("Opening", 'BOOLEAN')
+        mod.operation, mod.solver, mod.object, mod.material_mode = 'DIFFERENCE', 'EXACT', cutter, 'TRANSFER'
+        dg = bpy.context.evaluated_depsgraph_get()
+        cut = bpy.data.meshes.new_from_object(obj.evaluated_get(dg))
+        obj.modifiers.remove(mod)
+        old, obj.data = obj.data, cut
+        bpy.data.meshes.remove(old)
+        bpy.data.objects.remove(cutter)
+        bm = bmesh.new()
+        bm.from_mesh(cut)
+        walls = [face for face in bm.faces if cut.materials[face.material_index] == MATS["Gear_Well"]]
+        assert walls, f"nothing cut from {obj.name}"
+        for e in {e for face in walls for e in face.edges}:
+            e.smooth = False
+        if wall is None:
+            bmesh.ops.delete(bm, geom=walls, context='FACES')
+        else:
+            for face in walls:
+                face.material_index = wall
+        bm.to_mesh(cut)
+        bm.free()
+        while len(cut.materials) and cut.materials[-1] in (None, MATS["Gear_Well"]):
+            cut.materials.pop()
+
+
+def main_well(sign, z0, z1):
+    """Corners of a main wheel well between two heights, as two rings of points."""
+    (x0, x1), (y0, y1) = S.MAIN_WELL["x"], S.MAIN_WELL["y"]
+    plan = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    return [[L(x, sign * y, z) for x, y in plan] for z in (z0, z1)]
 
 
 def build_wing(root, sign, name):
     """The wing, with its two elevons as separate pieces that swing on their hinge line."""
-    ys = [1.6, 2.65, 2.85, 3.05, 3.35, 3.68, 3.9, 4.15, 4.3, 4.3, 4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2,
-          6.5, 7.0, 7.5, 7.75, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 10.85, 11.2, 11.4, 11.45, 11.45, 11.55, 11.68, 11.8,
+    ys = [2.4, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.45, 3.6, 3.75, 3.9, 4.05, 4.18, 4.3, 4.3,
+          4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2, 6.5, 7.0, 7.5, 7.75, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 10.85, 11.2, 11.4, 11.45, 11.45, 11.55, 11.68, 11.8,
           S.WING_TIP_Y]
     m_fwd, m_aft = 36, 8
     h = m_fwd  # index of the hinge station
     (in0, in1), (out0, out1) = ELEVON_SPANS
     rows = []  # (y, upper points, lower points) at each station
     for y in ys:
-        yy = max(y, 2.65)
+        yy = max(y, 2.8)
         xl, xt = wing_le_x(yy), wing_te_x(yy)
         s_h = min(0.97, max(0.05, (elevon_hinge_x(yy) - xl) / (xt - xl)))
         upper, lower = [], []
         for s in chord_stations(s_h, m_fwd, m_aft):
             x = xl + (xt - xl) * s
-            zt, zb = wing_surface(y, s)
-            zt, zb = glove_edge(x, y, zt, zb)
+            zt, zb = wing_surface_at(x, y)
+            # Inside the body it draws back, so the two never share a surface.
+            hidden = 0.05 * min(1.0, max(0.0, (body_corner(max(x, NOSE_END))[0] - y) / 0.05))
+            zt, zb = max(zt - hidden, zb + 0.01), min(zb + hidden, zt)
             if s == 0.0:
                 zt = zb = (zt + zb) / 2  # the leading edge itself
             upper.append(L(x, sign * y, zt))
@@ -834,7 +948,7 @@ def build_wing(root, sign, name):
             return 2  # RCC leading edge
         if n.z < 0:
             return 1
-        if d < 0.95:
+        if d < 0.95 or (x < 20.5 and wing_le_y(x) - ay < 0.25):
             return 1  # black tiles behind the leading edge
         if ay > S.WING_TIP_Y - 0.15:
             return 1
@@ -843,6 +957,9 @@ def build_wing(root, sign, name):
     # wound the other way, so judging "up" from the raw winding painted one wing's top black.
     mats = ["Tile_White", "Tile_Black", "RCC_Gray"]
     obj = new_object(name, v, f, mats, parent=root, rule=rule)
+    front = box(NOSE_X - NOSE_END + 2.0 + 0.01, sign * 3.0, 4.0, 4.0, 2.0, 3.0)  # the nose's skin has the glove ahead of here
+    open_up(obj, [front], wall=2)
+    open_up(obj, [loft(main_well(sign, 1.5, 3.6))])  # the main wheel well
 
     # Panel lines for the texture: distance aft of the elevon hinge line, and the span position.
     def elevon(co):
@@ -868,21 +985,24 @@ def build_wing(root, sign, name):
 def build_tail(root):
     """The fin, with the rudder/speed brake as two halves that swing on its hinge line."""
     z0, z1 = RUDDER_Z
-    zs = sorted([S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 24 for i in range(25)] + [z0, z0, z1, z1])
+    zs = sorted([S.TAIL_ROOT_Z + (S.TAIL_TIP_Z - S.TAIL_ROOT_Z) * i / 24 for i in range(25)] + [z0, z0, z1, z1] +
+                [z for z, _ in (S.TAIL_LE + S.TAIL_TE)[1:] if z not in (z0, z1, S.TAIL_TIP_Z, S.TAIL_ROOT_Z)])
+    zs = [z for k, z in enumerate(zs) if k == 0 or z - zs[k - 1] > 0.02 or z in (z0, z1)]
     m_fwd, m_aft = 26, 8
     h = m_fwd
     rows = []
     for z in zs:
         xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
-        t = lerp_table(S.TAIL_THICKNESS, z)
+        t, blunt = lerp_table(S.TAIL_HALF_THICKNESS, z), lerp_table(S.TAIL_BLUNT, z)
         side_p, side_s = [], []
         for s in chord_stations(RUDDER_HINGE_S, m_fwd, m_aft):
             x = xl + (xt - xl) * s
-            f = thickness_shape(s, 0.35)
-            if s == 1.0:
-                f = 0.25  # the split rudder/speed brake ends in a wedge
-            side_p.append(L(x, 0.5 * t * f, z))
-            side_s.append(L(x, -0.5 * t * f, z))
+            # a double wedge, thickest just ahead of the rudder, with a rounded front and a blunt back
+            f = 0.2 + 0.8 * s / 0.62 if s < 0.62 else 1 - (1 - blunt) * (s - 0.62) / 0.38
+            nose = min(1.0, s * (xt - xl) / 0.1)
+            f *= math.sqrt(1 - (1 - nose) ** 2)
+            side_p.append(L(x, t * f, z))
+            side_s.append(L(x, -t * f, z))
         rows.append((z, xl, xt, side_p, side_s))
     rings = []
     cut_from, cut_to = zs.index(z0) + 1, zs.index(z1)
@@ -896,7 +1016,7 @@ def build_tail(root):
     def rule(c, n):
         x, y, z = c
         xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
-        if x - xl < 0.5 or z > S.TAIL_TIP_Z - 0.2 or xt - x < 0.25:
+        if x - xl < 0.5 or n.x > 0.8 or z > S.TAIL_TIP_Z - 0.2 or xt - x < 0.25:
             return 1
         return 0
     obj = new_object("Tail_Fin", v, f, ["Tile_White", "Tile_Black"], parent=root, rule=rule)
@@ -905,7 +1025,7 @@ def build_tail(root):
     def rudder(co):
         x, z = NOSE_X - co.x, co.z
         xl, xt = lerp_table(S.TAIL_LE, z), lerp_table(S.TAIL_TE, z)
-        return (x - (xt - 0.38 * (xt - xl)), z, 2.0)
+        return (x - (xt - (1 - RUDDER_HINGE_S) * (xt - xl)), z, 2.0)
     add_panel_attribute(obj, rudder)
 
     # The two halves, each closed by a flat face on the fin's center plane.
@@ -934,59 +1054,94 @@ def build_tail(root):
 
 
 def build_pods(root):
-    xs = [S.POD_X[0] + (S.POD_X[1] - S.POD_X[0]) * i / 28 for i in range(29)]
-    for side, sign in (("Left", 1), ("Right", -1)):
-        rings = []
-        for x in xs:
-            yo = pchip(S.POD_OUTER_Y)(x)
-            zt = pchip(S.POD_TOP_Z)(x)
-            zb = pchip(S.POD_BOTTOM_Z)(x)
-            yi = 0.35
-            yc, zc = (yo + yi) / 2, (zt + zb) / 2
-            ay, az = (yo - yi) / 2, (zt - zb) / 2
-            ring = []
-            for k in range(48):
-                a = 2 * math.pi * k / 48
-                c, s = math.cos(a), math.sin(a)
-                n = 2.25
-                ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / n), c)),
-                              zc + az * math.copysign(abs(s) ** (2 / n), s)))
-            rings.append(ring)
-        v, f = loft(rings)
+    cy, cz = _BODY["pod"]["axis"]
+    x1 = _BODY["pod"]["rows"][-1]
+    xs = [27.2 + 0.05 * i for i in range(20)] + [28.2 + (x1 - 28.2) * i / 40 for i in range(41)]
+    n = 144
 
-        new_object(f"OMS_Pod_{side}", v, f, ["Tile_White"], parent=root)
-        # Aft RCS housing: a rounded continuation of the pod's lower corner (its thruster ports
-        # come from the scan's texture).
+    def pod_ring(x, sign):
+        """The pod's outline at x. Its flank inside the body sinks well below the body's skin."""
+        body = body_outline(x, 30)
+        ring = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            r = body_table("pod", x, math.degrees(a) % 360.0 if a < math.radians(355) else 355.0)
+            if a > math.radians(355):
+                r += (body_table("pod", x, 0.0) - r) * (math.degrees(a) - 355.0) / 5.0
+            # Behind the back wall its inner side is a flat face, clear of the engines, from (y 0.68, z 9.0) to (2.65, 6.4).
+            slope = 2.6 * math.sin(a) + 1.97 * math.cos(a)
+            if slope < 0 and x > 30.9:
+                flat = (2.6 * (0.68 - cy) + 1.97 * (9.0 - cz)) / slope
+                r += (min(r, flat) - r) * smoothstep((x - 30.9) / 0.6)
+            y, z = cy + r * math.sin(a), cz + r * math.cos(a)
+            t = math.degrees(math.atan2(max(y, 0.0), z - BODY_AXIS_Z))
+            skin = lerp_table([(math.degrees(math.atan2(py, pz - BODY_AXIS_Z)), math.hypot(py, pz - BODY_AXIS_Z))
+                               for py, pz in body], t)
+            reach = math.hypot(y, z - BODY_AXIS_Z)
+            if x < 28.1:  # the pod's nose, measured from the body's axis instead of its own
+                reach = min(reach, body_table("pod_nose", x, t))
+            reach -= 0.2 * (1 - smoothstep((reach - skin) / 0.05))
+            y, z = reach * math.sin(math.radians(t)), BODY_AXIS_Z + reach * math.cos(math.radians(t))
+            ring.append(L(x, sign * max(y, 0.3), z))
+        return ring
+
+    for side, sign in (("Left", 1), ("Right", -1)):
+        v, f = loft([pod_ring(x, sign) for x in xs])
+        # black tiles on its back, and on the flat face beside the engines
+        new_object(f"OMS_Pod_{side}", v, f, ["Tile_White", "Tile_Black"], parent=root,
+                   rule=lambda c, n: int(n.x > 0.7 or (c.x > 31.4 and sign * n.y < 0 and n.z < 0.2)))
+
+        # Aft thruster housing: a square-edged box behind the pod.
+        levels = sorted({z for z, _ in S.RCS_AFT_INNER + S.RCS_AFT_OUTER})
         rings = []
-        for (x, yi, yo, zb, zt) in S.RCS_AFT:
-            yc, zc, ay, az = (yo + yi) / 2, (zt + zb) / 2, (yo - yi) / 2, (zt - zb) / 2
-            ring = []
+        for x, lo, hi in S.RCS_AFT_BOX:
+            lift = S.RCS_AFT_LIFT * (x - 32.45)
+
+            def place(table, z):
+                z = min(max(z, lo - (lift if lo < 6.8 else 0)), hi)
+                return L(x, sign * lerp_table(table, z), z + lift * min(1.0, max(0.0, (7.4 - z) / 0.7)) * (lo < 6.8))
+            rings.append([place(S.RCS_AFT_OUTER, z) for z in levels] +
+                         [place(S.RCS_AFT_INNER, z) for z in reversed(levels[1:])])
+        v, f = loft(rings)
+        housing = new_object(f"RCS_Aft_{side}", v, f, ["Tile_White"], parent=root, smooth_angle=22)
+        skin = BVHTree.FromPolygons([p.co for p in housing.data.vertices], [tuple(p.vertices) for p in housing.data.polygons])
+        bells, cutters = [], []
+        for center, way in S.RCS_AFT_THRUSTERS:
+            out = Vector((0.0, sign * way[1], way[2])).normalized()
+            lip = []
             for k in range(32):
                 a = 2 * math.pi * k / 32
-                c, s_ = math.cos(a), math.sin(a)
-                ring.append(L(x, sign * (yc + ay * math.copysign(abs(c) ** (2 / 3.0), c)),
-                              zc + az * math.copysign(abs(s_) ** (2 / 3.0), s_)))
-            rings.append(ring)
-        x, yi, yo, zb, zt = S.RCS_AFT[-1]
-        rings.append([L(x + 0.06, sign * (yi + yo) / 2, (zb + zt) / 2)])  # rounded aft end
-        v, f = loft(rings, cap_end=False)
-        mi = [0] * len(f)
-        new_object(f"RCS_Aft_{side}", v, f, ["Tile_White"], mi, parent=root)
+                across = Vector((math.cos(a), 0, 0)) + Vector((1, 0, 0)).cross(out) * math.sin(a)
+                start = L(center[0], sign * center[1], center[2]) + across * 0.115 + out * 0.6
+                lip.append(skin.ray_cast(start, -out, 1.2)[0])
+            assert None not in lip, center
+            cutters.append(loft([[p + out * 0.2 for p in lip], [p - out * 0.02 for p in lip]]))
+            bells.append(sunk_bell(lip, sum(lip, Vector()) / len(lip), -out, 0.30))
+        open_up(housing, cutters)
+        for x, y, z in S.RCS_AFT_REAR:
+            c, aft = L(x, sign * y, z), Vector((-1, 0, 0))
+            lip = [c + aft * 0.22 + Vector((0, math.cos(2 * math.pi * k / 32), math.sin(2 * math.pi * k / 32))) * 0.115
+                   for k in range(32)]
+            bells.append(sunk_bell(lip, c + aft * 0.22, -aft, 0.26))
+            shell = [[c + aft * h + (p - c - aft * 0.22) * r for p in lip] for h, r in ((0.22, 1.0), (0.225, 1.08), (0.1, 0.92), (-0.06, 0.62))]
+            bells.append(loft(shell, cap_start=False, cap_end=False))
+        thruster_object(f"RCS_Aft_Thrusters_{side}", bells, root)
 
 
 def build_body_flap(root):
+    """A wedge that swings on its own rounded front edge, so it never cuts into the body."""
     bf = S.BODY_FLAP
     x0, x1 = bf["x"]
     (zt0, zt1), (zb0, zb1) = bf["top"], bf["bottom"]
     (w0, w1) = bf["half_width"]
-    v = []
-    for (x, zt, zb, w) in ((x0, zt0, zb0, w0), (x1, zt1, zb1, w1)):
-        for y in (w, -w):
-            v.append(L(x, y, zt))
-            v.append(L(x, y, zb))
-    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+    r = (zt0 - zb0) / 2
+    axle = (x0 + r, (zt0 + zb0) / 2)
+    side = [(axle[0] - r * math.sin(a), axle[1] + r * math.cos(a)) for a in (math.pi * k / 12 for k in range(13))]
+    side += [(x1, zb1), (x1, zt1)]  # the port edge's outline, over the front from top to bottom
+    half = lambda x: w0 + (w1 - w0) * (x - x0) / (x1 - x0)
+    v, f = loft([[L(x, k * half(x), z) for x, z in side] for k in (1.0, 0.5, 0.0, -0.5, -1.0)])
     flap = new_object("BodyFlap", v, f, ["Tile_Black"], parent=root)
-    hinge("BodyFlap_Hinge", root, L(x0, 0, (zt0 + zb0) / 2), Vector((0, 1, 0)), [flap])
+    hinge("BodyFlap_Hinge", root, L(axle[0], 0, axle[1]), Vector((0, 1, 0)), [flap])
 
 
 # ------------------------------------------------------------------------------------------
@@ -1006,27 +1161,43 @@ def engine_frame(exit_x, y, z, pitch, yaw):
     return m
 
 
+def bell(profile, wall=0.03, segments=72):
+    """An engine bell from its outer (distance from the exit plane, radius) profile: outside, lip and inside."""
+    curve = pchip(profile)
+    h0 = profile[0][0]
+    hs = [h0 - h0 * k / 40 for k in range(41)]
+    outer = [(curve(h), h) for h in hs]
+    inner = [(max(curve(h) - wall, 0.05), h) for h in hs]
+    return lathe(outer + list(reversed(inner)), segments, start_cap=False, end_cap=False)
+
+
+def dome(pivot, r0, h0, r1, wall=0.02):
+    """The heat shield that swings with an engine: a cap centered on the gimbal, from the bell (radius r0
+    at h0 from the exit) out to radius r1, so it slides under the fixed shield without a gap."""
+    reach = math.hypot(pivot + h0, r0)
+    a0, a1 = math.asin(r0 / reach), math.asin(r1 / reach)
+    arc = [a0 + (a1 - a0) * k / 10 for k in range(11)]
+    out = [(q * math.sin(a), -pivot + q * math.cos(a)) for q, row in ((reach, arc), (reach - wall, arc[::-1])) for a in row]
+    return lathe(out, 72, start_cap=False, end_cap=False)
+
+
+def injector(name, frame, radius, h, root):
+    """The dark end of the combustion chamber, seen deep inside a bell."""
+    v, f = lathe([(0.0, h), (radius, h), (radius, h - 0.4), (0.0, h - 0.4)], 32)
+    return new_object(name, transform(v, frame), f, ["Injector"], parent=root)
+
+
 def ssme_parts():
     """One main engine in its own frame: +Z out of the nozzle, the exit at Z=0."""
-    L_n = S.SSME_NOZZLE_LEN
-    re, rt = S.SSME_EXIT_R, 0.14
-    parts_extra = []
-    outer, inner = [], []
-    for i in range(41):
-        s = i / 40
-        r = rt + (re - rt) * (1 - (1 - s) ** 2.2) ** 0.9
-        h = -L_n + L_n * s
-        outer.append((r + 0.03, h))
-        inner.append((r, h))
-    # nozzle shell: outside, lip, inside
-    prof = outer + [(re, 0.0)] + list(reversed(inner))
-    nv, nf = lathe(prof, 72, start_cap=False, end_cap=False)
+    L_n, rt = 2.95, 0.15  # exit to throat, and the throat's radius
+    curve = pchip(S.SSME_BELL)
+    nv, nf = bell(S.SSME_BELL)
+    parts_extra = [(*dome(S.SSME_PIVOT, curve(-2.42) - 0.02, -2.42, 1.08), 0)]
     # Stiffening hoops and the coolant manifold around the bell
-    for s, w in ((0.32, 0.05), (0.55, 0.05), (0.78, 0.06), (0.985, 0.09)):
-        r = rt + (re - rt) * (1 - (1 - s) ** 2.2) ** 0.9 + 0.03
-        h = -L_n + L_n * s
-        hv, hf = lathe([(r, h - w), (r + 0.045, h - w * 0.6), (r + 0.045, h + w * 0.6), (r, h + w)], 72,
-                       start_cap=False, end_cap=False)
+    for h, w in ((-2.05, 0.045), (-1.65, 0.045), (-1.25, 0.045), (-0.85, 0.05), (-0.42, 0.05), (-0.05, 0.05)):
+        r = curve(h)
+        hv, hf = lathe([(curve(h - w) - 0.01, h - w), (r + 0.045, h - w * 0.6), (r + 0.045, h + w * 0.6),
+                        (curve(h + w) - 0.01, h + w)], 72, start_cap=False, end_cap=False)
         parts_extra.append((hv, hf, 0))
     # Main combustion chamber, powerhead and turbopumps forward of the throat
     cv, cf = lathe([(0.0, -L_n - 0.9), (0.28, -L_n - 0.9), (0.3, -L_n - 0.3), (0.2, -L_n + 0.02), (0.0, -L_n + 0.02)], 40)
@@ -1036,7 +1207,7 @@ def ssme_parts():
     for ang in (20, 140, 260):
         a = math.radians(ang)
         top = Vector((0.45 * math.cos(a), 0.45 * math.sin(a), -L_n - 0.95))
-        bot = Vector(((rt + 0.25) * math.cos(a), (rt + 0.25) * math.sin(a), -L_n + 0.25))
+        bot = Vector(((rt + 0.2) * math.cos(a), (rt + 0.2) * math.sin(a), -L_n - 0.05))
         dv, df = cylinder_between(top, bot, 0.07, 12)
         parts.append((dv, df, 2))
     for ang, r, length in ((40, 0.22, 0.9), (200, 0.26, 0.9), (300, 0.17, 0.7)):
@@ -1045,7 +1216,7 @@ def ssme_parts():
         tv, tf = lathe([(0.0, 0), (r, 0), (r, length), (0.0, length)], 16, base=base)
         parts.append((tv, tf, 2))
     # gimbal bearing
-    gv, gf = lathe([(0.0, -L_n - 1.75), (0.22, -L_n - 1.75), (0.22, -L_n - 1.5), (0.0, -L_n - 1.5)], 16)
+    gv, gf = lathe([(0.0, -L_n - 1.75), (0.22, -L_n - 1.75), (0.22, -L_n - 1.45), (0.0, -L_n - 1.45)], 16)
     parts.append((gv, gf, 2))
     return parts
 
@@ -1057,20 +1228,26 @@ def build_engines(root):
         v = transform(v, m)
         eng = new_object(name, v, f, ["Nozzle", "Engine_Metal", "Engine_Dark"], mi, parent=root, smooth_angle=50)
         # gimbal bearing on top of the powerhead
-        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -S.SSME_NOZZLE_LEN - 1.45)), Vector((0, 1, 0)), [eng])
+        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -S.SSME_PIVOT)), Vector((0, 1, 0)),
+              [eng, injector(f"{name}_Injector", m, 0.21, -2.88, root)])
+        # the fixed part of its heat shield, standing on the back wall
+        v, f = lathe([(1.35, -3.7), (1.35, -2.9), (1.335, -2.76), (1.22, -2.59), (1.08, -2.47), (1.0, -2.435), (0.92, -2.425),
+                      (0.865, -2.455), (0.885, -2.49), (1.0, -2.53), (1.18, -2.65), (1.30, -2.77), (1.32, -2.9), (1.32, -3.7)],
+                     72, start_cap=False, end_cap=False)
+        new_object(f"Fuselage_Engine_Shield_{name.split('_')[-1]}", transform(v, m), f, ["Nozzle"], parent=root)
     for name, y, z in S.OMS_ENGINES:
         sign = 1 if y > 0 else -1
-        m = engine_frame(34.05, y, z, S.OMS_PITCH, -sign * S.OMS_YAW_OUT)
-        prof_o, prof_i = [], []
-        for i in range(13):
-            s = i / 12
-            r = 0.1 + (0.585 - 0.1) * (1 - (1 - s) ** 2.0)
-            prof_o.append((r + 0.02, -1.9 + 1.9 * s))
-            prof_i.append((r, -1.9 + 1.9 * s))
-        v, f = lathe(prof_o + [(0.585, 0.0)] + list(reversed(prof_i)), 28, start_cap=False, end_cap=False)
-        v = transform(v, m)
-        eng = new_object(name, v, f, ["Nozzle"], parent=root, smooth_angle=50)
-        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -2.2)), Vector((0, 1, 0)), [eng])
+        m = engine_frame(S.OMS_EXIT_X, y, z, S.OMS_PITCH, -sign * S.OMS_YAW_OUT)
+        curve = pchip(S.OMS_BELL)
+        parts = [bell(S.OMS_BELL, 0.02, 48), dome(S.OMS_PIVOT, curve(-1.28), -1.28, 0.45)]
+        v, f, _ = combine(parts)
+        eng = new_object(name, transform(v, m), f, ["Nozzle"], parent=root, smooth_angle=50)
+        hinge(f"Gimbal_{name}", root, m @ Vector((0, 0, -S.OMS_PIVOT)), Vector((0, 1, 0)),
+              [eng, injector(f"{name}_Injector", m, 0.18, -1.36, root)])
+        v, f = lathe([(0.62, -2.4), (0.615, -1.65), (0.59, -1.42), (0.52, -1.32), (0.43, -1.26), (0.36, -1.24), (0.36, -1.28),
+                      (0.42, -1.305), (0.5, -1.355), (0.555, -1.43), (0.575, -1.7), (0.57, -2.4)], 48, start_cap=False,
+                     end_cap=False)
+        new_object(f"OMS_Shield_{'Left' if y > 0 else 'Right'}", transform(v, m), f, ["Nozzle"], parent=root)
 
 
 # ------------------------------------------------------------------------------------------
@@ -1103,35 +1280,53 @@ def build_windows(root):
     new_object("Window_Cockpit", v, f, ["Window"], parent=root, smooth_angle=10)
 
 
+def sunk_bell(lip, center, inward, depth):
+    """A thruster's nozzle sunk into the skin behind its opening `lip`, as (verts, faces)."""
+    rings = []
+    for t in (0.0, 0.12, 0.3, 0.5, 0.7, 0.86, 1.0):
+        ring = []
+        for p in lip:
+            d = (p - center) * (0.99 if t == 0.0 else 1.0)
+            along = inward * d.dot(inward)
+            across = d - along
+            # the bell narrows to its throat, and the slanted lip levels out on the way down
+            ring.append(center + across * (1 - 0.68 * t ** 1.7) + along * (1 - t) + inward * depth * t)
+        rings.append(ring)
+    throat = sum(rings[-1], Vector()) / len(lip)
+    rings.append([throat + inward * 0.05])
+    return loft(rings, cap_start=False)
+
+
+def thruster_object(name, bells, root):
+    """One object from many bells. The page casts no shade inside a hole, so the vertex colors carry it:
+    tan at the lip, black deep down."""
+    v, f, _ = combine(bells)
+    obj = new_object(name, v, f, ["Thruster_Bell"], parent=root)
+    shade = [0.20, 0.10, 0.045, 0.02, 0.01, 0.005, 0.003]
+    grey = []
+    for verts, _ in bells:
+        if len(verts) % 32 == 1:  # a sunk bell, ending in its throat's single point
+            grey += [shade[min(k // 32, len(shade) - 1)] for k in range(len(verts))]
+        else:  # the outside of a bell that stands out
+            grey += [0.12] * len(verts)
+    tree = KDTree(len(v))
+    for k, p in enumerate(v):
+        tree.insert(p, k)
+    tree.balance()
+    colors = obj.data.color_attributes.new("Color", 'FLOAT_COLOR', 'POINT')
+    for p, c in zip(obj.data.vertices, colors.data):  # by place: the mesh drops doubled points
+        g = grey[tree.find(p.co)[1]]
+        c.color = (g, g * 0.93, g * 0.82, 1.0)
+
+
 def build_nose_thrusters(root):
     """The forward thrusters: nozzles sunk into the skin, each cut off flush with it."""
-    parts = []
+    bells = []
     for outline, (cx, ca), axis, depth in nose_thrusters():
         lip = [L(*nose_point(x, a)) for x, a in outline]
-        center = L(*nose_point(cx, ca))
         inward = -Vector((-axis.x, axis.y, axis.z)).normalized()  # from drawing axes to Blender's
-        rings = []
-        for t in (0.0, 0.12, 0.3, 0.5, 0.7, 0.86, 1.0):
-            ring = []
-            for p in lip:
-                d = (p - center) * (0.99 if t == 0.0 else 1.0)
-                along = inward * d.dot(inward)
-                across = d - along
-                # the bell narrows to its throat, and the slanted lip levels out on the way down
-                ring.append(center + across * (1 - 0.68 * t ** 1.7) + along * (1 - t) + inward * depth * t)
-            rings.append(ring)
-        throat = sum(rings[-1], Vector()) / len(lip)
-        rings.append([throat + inward * 0.05])
-        parts.append(loft(rings, cap_start=False))
-    v, f, _ = combine(parts)
-    obj = new_object("RCS_Forward", v, f, ["Thruster_Bell"], parent=root)
-    # The page casts no shade inside a hole, so the vertex colors carry it: tan at the lip, black deep down.
-    per_bell = len(obj.data.vertices) // len(parts)
-    shade = [0.20, 0.10, 0.045, 0.02, 0.01, 0.005, 0.003]
-    colors = obj.data.color_attributes.new("Color", 'FLOAT_COLOR', 'POINT')
-    for k, c in enumerate(colors.data):
-        g = shade[min((k % per_bell) // 32, len(shade) - 1)]
-        c.color = (g, g * 0.93, g * 0.82, 1.0)
+        bells.append(sunk_bell(lip, L(*nose_point(cx, ca)), inward, depth))
+    thruster_object("RCS_Forward", bells, root)
 
 
 def build_markers(root):
@@ -1144,10 +1339,10 @@ def build_markers(root):
         "Marker_Cockpit": tuple(nose_point(5.62, 14.0)),  # on the windshield
         "Marker_Wing_Leading_Edge": (x, -y, z),
         "Marker_Nose_Thrusters": tuple(nose_point(2.71, -90.5)),  # the starboard thruster ports
-        "Marker_OMS_Pod": (28.2, -3.35, 8.95),  # forward on the starboard pod, clear of the engines
-        "Marker_Main_Engines": (35.3, -2.85, 5.3),  # beside the starboard engine's nozzle exit
+        "Marker_OMS_Pod": (28.6, -2.87, 8.7),  # forward on the starboard pod, clear of the engines
+        "Marker_Main_Engines": (35.3, -2.8, 5.3),  # beside the starboard engine's nozzle exit
         "Marker_Main_Gear": (23.86, -4.1, 0.6),  # outboard of the starboard wheels
-        "Marker_Body_Flap": (34.5, -2.3, 2.75),  # starboard trailing corner, clear of the engines
+        "Marker_Body_Flap": (35.03, -2.85, 3.15),  # starboard trailing corner, clear of the engines
     }
     for name, (px, py, pz) in points.items():
         e = bpy.data.objects.new(name, None)
@@ -1172,39 +1367,94 @@ def cylinder_between(a, b, r, seg=10):
     return lathe([(0.0, 0), (r, 0), (r, (b - a).length), (0.0, (b - a).length)], seg, base=a, axis=(b - a))
 
 
+def main_gear_parts(top, axle, sign):
+    """One main gear leg as (verts, faces, material index): 0 bright metal, 1 tire, 2 dark metal."""
+    g = S.MAIN_GEAR
+    at = lambda fwd, out, z: Vector((top.x + fwd, top.y + sign * out, z))
+    knee = 1.55  # where the sliding piston comes out of the leg
+    parts = []
+
+    def rod(a, b, r, mat=2, seg=16):
+        parts.append((*cylinder_between(a, b, r, seg), mat))
+    rod(at(0, 0, top.z), at(0, 0, knee), 0.17, 2, 24)
+    rod(at(0, 0, knee + 0.05), at(0, 0, knee - 0.07), 0.20, 2, 24)
+    rod(at(0, 0, knee), axle, 0.115, 0, 24)
+    rod(at(0, -0.62, top.z), at(0, 0.62, top.z), 0.09)  # the pivot the leg swings on
+    for out in (-0.56, 0.56):  # V braces
+        rod(at(0, out, top.z), at(0, 0.1 * math.copysign(1, out), 2.05), 0.06)
+    rod(at(0.5, 0, top.z - 0.1), at(0.1, 0, 1.95), 0.065)  # drag brace
+    for z in (knee - 0.05, axle.z + 0.12):  # torque links, folding behind the piston
+        for out in (-0.07, 0.07):
+            rod(at(-0.12, out, z), at(-0.36, 0.0, (knee + axle.z) / 2), 0.032, 2, 8)
+    rod(at(0.14, 0.09, top.z - 0.5), at(0.14, 0.09, axle.z + 0.2), 0.018, 2, 8)  # brake line
+    rod(axle + Vector((0, -0.57, 0)), axle + Vector((0, 0.57, 0)), 0.075)
+    r, w = g["wheel_r"], g["wheel_w"]
+    for dy in (-0.31, 0.31):
+        c = axle + Vector((0, dy, 0))
+        k = 1 if dy > 0 else -1
+        y = Vector((0, k, 0))  # away from the leg
+        tire = [(0.33, -w / 2 + 0.03), (0.45, -w / 2), (0.52, -w / 2 + 0.03), (r - 0.012, -w * 0.33), (r, -w * 0.22)]
+        for q in (-0.10, 0.0, 0.10):  # grooves around the tread
+            tire += [(r, q - 0.012), (r - 0.014, q - 0.006), (r - 0.014, q + 0.006), (r, q + 0.012)]
+        tire += [(r, w * 0.22), (r - 0.012, w * 0.33), (0.52, w / 2 - 0.03), (0.45, w / 2), (0.33, w / 2 - 0.03)]
+        parts.append((*lathe(tire, 48, base=c, axis=y), 1))
+        # the wheel's outer face: rim, a dished web and the hub cap
+        parts.append((*lathe([(0.335, w / 2 - 0.05), (0.335, w / 2 - 0.005), (0.31, w / 2 - 0.005), (0.29, w / 2 - 0.07), (0.15, w / 2 - 0.09),
+                              (0.13, w / 2 - 0.02), (0.10, w / 2 + 0.01), (0.0, w / 2 + 0.01)], 40, base=c, axis=y,
+                             start_cap=False), 2))
+        for q in range(9):
+            a = 2 * math.pi * q / 9
+            p = c + Vector((math.cos(a) * 0.22, 0, math.sin(a) * 0.22))
+            rod(p + y * (w / 2 - 0.10), p + y * (w / 2 - 0.055), 0.03, 0, 8)
+        # and the brake drum on its inner face
+        parts.append((*lathe([(0.0, -w / 2 - 0.04), (0.26, -w / 2 - 0.04), (0.29, -w / 2), (0.34, -w / 2 + 0.05)], 32, base=c,
+                             axis=y, end_cap=False), 2))
+    return parts
+
+
+def hung_door(root, name, mount_name, rows, pivots, thickness):
+    """A door cut from the skin, as rows of points. It hangs from a mount on the line between the two
+    `pivots` that slopes with the belly, so it can swing about its own edge."""
+    front, back = pivots
+    mount = bpy.data.objects.new(mount_name, None)
+    mount.empty_display_size = 0.2
+    bpy.data.collections["Orbiter"].objects.link(mount)
+    mount.parent = root
+    mount.location = (front + back) / 2
+    mount.rotation_euler = (0, -math.atan2(front.z - back.z, front.x - back.x), 0)
+    to_mount = (Matrix.Translation(mount.location) @ mount.rotation_euler.to_matrix().to_4x4()).inverted()
+    dv = [to_mount @ p for row in rows for p in row]
+    door = new_object(name, dv, grid_faces(len(rows), len(rows[0]), closed=False), ["Tile_Black"], parent=mount,
+                      solidify=thickness)
+    orient_outward(door)
+
+
 def build_gear(root):
     """Landing gear, each with its pivot at the top so it can swing up into its well."""
-    g = S.MAIN_GEAR
+    g, w = S.MAIN_GEAR, S.MAIN_WELL
     for side, sign in (("Left", 1), ("Right", -1)):
         top = L(g["x"], sign * g["y"], g["top_z"])
         axle = L(g["x"], sign * g["y"], g["wheel_r"])
-        parts = []
-        sv, sf = cylinder_between(top, axle + Vector((0, 0, 0.25)), 0.16)
-        parts.append((sv, sf, 0))
-        sv, sf = cylinder_between(top + Vector((-0.9, 0, -0.1)), axle + Vector((0, 0, 0.8)), 0.09)
-        parts.append((sv, sf, 0))
-        av, af = cylinder_between(axle + Vector((0, -0.55, 0)), axle + Vector((0, 0.55, 0)), 0.09)
-        parts.append((av, af, 0))
-        for dy in (-0.3, 0.3):
-            wv, wf, wm = wheel(axle + Vector((0, dy, 0)), g["wheel_r"], g["wheel_w"])
-            off = len(sum((p[0] for p in parts), []))
-            parts.append((wv, wf, None, wm))
-        v, f, mi = [], [], []
-        for part in parts:
-            o = len(v)
-            v.extend(part[0])
-            for k, face in enumerate(part[1]):
-                f.append(tuple(i + o for i in face))
-                mi.append(part[3][k] if part[2] is None else part[2])
-        new_object(f"Gear_Main_{side}", v, f, ["Gear_Metal", "Tire"], [m if m in (0, 1) else 0 for m in mi],
-                   parent=root, origin=top)
-        # gear door: hinged along its outboard edge
-        x0, x1 = g["x"] - 3.15, g["x"] + 0.95
-        yi, yo = sign * (g["y"] - 0.85), sign * (g["y"] + 0.55)
-        z = wing_surface_at(g["x"], g["y"])[1] + 0.04
-        dv, df = box(NOSE_X - (x0 + x1) / 2, (yi + yo) / 2, z - 0.02, x1 - x0, abs(yo - yi), 0.05)
-        new_object(f"Gear_Door_Main_{side}", dv, df, ["Tile_Black"], parent=root,
-                   origin=Vector((NOSE_X - (x0 + x1) / 2, yo, z)))
+        v, f, mi = combine(main_gear_parts(top, axle, sign))
+        new_object(f"Gear_Main_{side}", v, f, ["Gear_Metal", "Tire", "Gear_Dark"], mi, parent=root, origin=top)
+        # the well: walls and a ceiling, open at the bottom
+        low, high = main_well(sign, 2.0, w["top_z"])
+        steps = [0.0, 0.25, 0.5, 0.75]
+        rim = [a.lerp(b, t) for a, b in zip(low, low[1:] + low[:1]) for t in steps]
+        for p in rim:
+            p.z = wing_surface_at(NOSE_X - p.x, abs(p.y))[1] + 0.005
+        lid = [min(w["top_z"], wing_surface_at(NOSE_X - p.x, abs(p.y))[0] - 0.08) for p in rim]  # under the wing's top
+        v, f = loft([rim, [Vector((p.x, p.y, z)) for p, z in zip(rim, lid)]], cap_start=False)
+        new_object(f"Fuselage_Main_Wheel_Well_{side}", v, f, ["Gear_Well"], parent=root)
+        # its door, hinged along the outboard edge
+        gap = 0.012
+        (x0, x1), (y0, y1) = w["x"], w["y"]
+        rows = []
+        for k in range(21):
+            x = x0 + gap + (x1 - x0 - 2 * gap) * k / 20
+            ys = [y1 - gap - (y1 - y0 - 2 * gap) * j / 10 for j in range(11)]
+            rows.append([L(x, sign * y, wing_surface_at(x, y)[1]) for y in ys])
+        hung_door(root, f"Gear_Door_Main_{side}", f"Gear_Door_Main_Mount_{side}", rows, (rows[0][0], rows[-1][0]), 0.05)
     n = S.NOSE_GEAR
     top = L(n["x"], 0, n["top_z"])
     axle = L(n["x"], 0, n["axle_z"])
@@ -1224,7 +1474,6 @@ def build_gear(root):
         mi.extend(pm)
     new_object("Gear_Nose", v, f, ["Gear_Metal", "Tire"], mi, parent=root, origin=top)
     # The nose doors are the piece of skin that the wheel well's opening leaves out, in two halves.
-    # Each hangs from a mount that slopes with the belly, so it can swing about its own outer edge.
     xs = well_stations()
     for side, sign in (("Left", 1), ("Right", -1)):
         rows = []
@@ -1232,19 +1481,7 @@ def build_gear(root):
             edge = well_edge(x)
             across = [edge + 0.5 + (179.6 - edge - 0.5) * k / 8 for k in range(9)]
             rows.append([L(*nose_point(x, sign * a)) for a in across])
-        front, back = rows[0][0], rows[-1][0]
-        middle = (front + back) / 2
-        mount = bpy.data.objects.new(f"Gear_Door_Nose_Mount_{side}", None)
-        mount.empty_display_size = 0.2
-        bpy.data.collections["Orbiter"].objects.link(mount)
-        mount.parent = root
-        mount.location = middle
-        mount.rotation_euler = (0, -math.atan2(front.z - back.z, front.x - back.x), 0)
-        to_mount = (Matrix.Translation(mount.location) @ mount.rotation_euler.to_matrix().to_4x4()).inverted()
-        dv = [to_mount @ p for row in rows for p in row]
-        new_object(f"Gear_Door_Nose_{side}", dv, grid_faces(len(rows), 9, closed=False), ["Tile_Black"],
-                   parent=mount, solidify=0.045)
-        orient_outward(bpy.data.objects[f"Gear_Door_Nose_{side}"])
+        hung_door(root, f"Gear_Door_Nose_{side}", f"Gear_Door_Nose_Mount_{side}", rows, (rows[0][0], rows[-1][0]), 0.045)
     # The well itself: walls up from the opening's edge to a flat ceiling.
     w = S.NOSE_WELL
     rim = [(x, nose_point(x, well_edge(x))) for x in xs]
@@ -1263,10 +1500,6 @@ def orient_outward(obj):
     mesh = obj.data
     if sum((p.normal.z * p.area for p in mesh.polygons), 0.0) > 0:
         mesh.flip_normals()
-    uses = Counter(key for p in mesh.polygons for key in p.edge_keys)
-    for e in mesh.edges:
-        if uses[e.key] == 1:
-            e.use_edge_sharp = True  # a crisp rim, so the outer face isn't shaded as if it curled over
 
 
 # ------------------------------------------------------------------------------------------
@@ -1615,7 +1848,7 @@ def build_props(layout, root, boosters):
     new_object("Prop_Lakebed", v, f, ["Lakebed"], collection="Props")
 
     # Drag chute, packed in the base of the tail, streams out after touchdown.
-    cx = NOSE_X - 34.0
+    cx = NOSE_X - 34.25
     chute = []
     canopy = lathe([(0.0, -1.2), (3.2, -0.6), (5.4, 0.8), (6.1, 2.6), (5.8, 3.0), (3.0, 0.9), (0.0, 0.2)], 24,
                    base=Vector((-30.0, 0, 0)), axis=Vector((1, 0, 0)))
@@ -1626,7 +1859,7 @@ def build_props(layout, root, boosters):
         lv, lf = cylinder_between(Vector((0, 0, 0)), rim, 0.03, 4)
         chute.append((lv, lf, 1))
     v, f, mi = combine(chute)
-    origin = Vector((cx, 0, 10.6))
+    origin = Vector((cx, 0, 10.47))  # the housing under the rudder
     new_object("Prop_Drag_Chute", [p + origin for p in v], f, ["Chute_Orange", "Chute"], mi, collection="Props",
                parent=root, origin=origin)
 

@@ -280,7 +280,9 @@ EXPLORE_MOTIONS = {
     "Rudder_Hinge": (-27, 27),  # trailing edge to port, to starboard
     "Speedbrake_Hinge_Left": (0, -45),  # both halves splay out, about 87 degrees in all
     "Speedbrake_Hinge_Right": (0, 45),
-    "Gimbal_SSME_": (8, -8),  # nozzle exhaust swung up and down
+    "Gimbal_SSME_1": (7.5, -7.5),  # nozzle exhaust swung up and down
+    "Gimbal_SSME_2": (7.5, -4.5),  # the lower two stay clear of the body flap when it is up
+    "Gimbal_SSME_3": (7.5, -4.5),
     "Gimbal_OMS_": (6, -6),
 }
 
@@ -322,18 +324,17 @@ def main():
             key_matrix(OBJ["Booster_Right"], f, booster_matrix(f, -1))
 
     # Landing gear: stowed is swung 88 degrees forward into the wells; doors drop open first.
-    # The wells are deeper than the pivot height, so the stowed gear also rises into the body.
-    for name, lift in (("Gear_Main_Left", 1.0), ("Gear_Main_Right", 1.0), ("Gear_Nose", 0.95)):
+    # The gear also shifts as it folds, (forward, up), to lie clear of its well's walls.
+    for name, shift in (("Gear_Main_Left", (-0.27, 0.17)), ("Gear_Main_Right", (-0.27, 0.17)), ("Gear_Nose", (0.0, 0.95))):
         g = OBJ[name]
         base = g.location.copy()
         for frame, angle in ((1, 0), (90, 0), (91, -88), (674, -88), (686, 0)):
-            up = lift if angle else 0.0
-            key_euler(g, frame, (0, angle, 0), loc=base + Vector((0, 0, up)))
-    for name, sign in (("Gear_Door_Main_Left", 1), ("Gear_Door_Main_Right", -1),
-                       ("Gear_Door_Nose_Left", 1), ("Gear_Door_Nose_Right", -1)):
+            key_euler(g, frame, (0, angle, 0), loc=base + (Vector((shift[0], 0, shift[1])) if angle else Vector()))
+    for name, wide in (("Gear_Door_Main_Left", 97), ("Gear_Door_Main_Right", -97),
+                       ("Gear_Door_Nose_Left", 88), ("Gear_Door_Nose_Right", -88)):
         d = OBJ[name]
-        for frame, angle in ((1, 88), (90, 88), (91, 0), (671, 0), (677, 88)):
-            key_euler(d, frame, (sign * angle, 0, 0))
+        for frame, angle in ((1, wide), (90, wide), (91, 0), (671, 0), (677, wide)):
+            key_euler(d, frame, (angle, 0, 0))
 
     # Payload bay doors open in orbit and close before reentry.
     for name, sign in (("Doors_Port", -1), ("Doors_Starboard", 1)):

@@ -8,7 +8,10 @@ interface Phase {
   start: number; frames: number; year: string; short: string; date: string; title: string; desc: string;
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
   photo?: Photo;
-  callouts: { text: string; object: string; pos: Vec3 }[];
+  // `at` pins a label to a point on its object, in the object's own axes, so it follows as the object turns.
+  // Name an empty or an object the timeline moves: compressing the model re-centers the still ones.
+  // `pos` is an offset from the object's origin in the scene's axes.
+  callouts: { text: string; object: string; pos?: Vec3; at?: Vec3 }[];
   begin: number; end: number; scale: number;
 }
 // A historical photograph shown next to the phase's render, with its credit.
@@ -65,7 +68,12 @@ export async function createTimeline(o: {
    * Take the model back from the moving parts, which move the same objects with their own mixers.
    * A mixer skips values it thinks are already set, so without this an opened door stays open.
    */
-  const takeOver = () => actions.forEach(a => a.stop().play());
+  const takeOver = () => {
+    actions.forEach(a => a.stop().play());
+    // Explore hides these objects piece by piece, so show each one's meshes again; showFrame() then
+    // shows or hides the objects themselves.
+    for (const v of visibility) v.object!.traverse(n => { if ((n as THREE.Mesh).isMesh) n.visible = true; });
+  };
   const visibility = (data.visibility as [string, number, number | null][])
     .map(([name, show, hide]) => ({
       object: gltf.scene.getObjectByName(name),
@@ -113,9 +121,10 @@ export async function createTimeline(o: {
       const obj = gltf.scene.getObjectByName(c.object);
       if (!obj) return [];
       const el = Object.assign(document.createElement('div'), { className: 'callout', textContent: c.text });
-      const offset = new THREE.Vector3(...c.pos);
-      const at = new THREE.Vector3();
-      return [{ el, at: () => (showLabels && obj.visible ? obj.getWorldPosition(at).add(offset) : null) }];
+      const offset = new THREE.Vector3(...(c.at ?? c.pos ?? [0, 0, 0]));
+      const spot = new THREE.Vector3();
+      const place = () => (c.at ? obj.localToWorld(spot.copy(offset)) : obj.getWorldPosition(spot).add(offset));
+      return [{ el, at: () => (showLabels && obj.visible ? place() : null) }];
     }));
     o.moveCamera(p.view, instant);
   }
