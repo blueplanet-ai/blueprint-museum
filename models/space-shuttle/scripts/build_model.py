@@ -13,16 +13,18 @@ The orbiter stands on its landing gear at the origin; the launch stack is built 
 """
 
 import bisect
+import functools
 import json
 import math
 import os
 import random
 import sys
+from collections import Counter
 
 import bpy
 import bmesh
 from mathutils import Matrix, Vector, noise
-from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -130,11 +132,20 @@ def material(name, color, rough=0.7, metal=0.0, emission=None, strength=0.0, alp
     return m
 
 
+def bsdf_of(m):
+    return next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+
+
 def make_materials():
     material("Tile_White", srgb(226, 224, 216), 0.8)  # LRSI and FRSI blankets on the upper surfaces
     material("Tile_Black", srgb(20, 20, 22), 0.85)  # HRSI tiles on the belly and leading areas
     material("RCC_Gray", srgb(72, 72, 74), 0.6)  # reinforced carbon-carbon nose cap and wing edges
-    material("Window", srgb(12, 16, 22), 0.08, 0.0, alpha=0.3)  # tinted glass over the scanned window
+    glass = material("Window", srgb(6, 8, 11), 0.12, 0.0, alpha=0.93)  # dark from outside, like the real panes
+    bsdf_of(glass).inputs["Specular IOR Level"].default_value = 0.05
+    material("Window_Frame", srgb(24, 24, 26), 0.8)
+    bell = material("Thruster_Bell", srgb(110, 105, 97), 1.0, vcol=True)  # coated niobium, darker toward the throat
+    bsdf_of(bell).inputs["Specular IOR Level"].default_value = 0.0  # or the sky would shine off its deepest wall
+    material("Gear_Well", srgb(24, 25, 25), 0.9)
     material("Bay_Liner", srgb(176, 178, 180), 0.75)
     material("Radiator", srgb(214, 220, 228), 0.3, 0.35)
     material("Nozzle", srgb(150, 142, 132), 0.38, 0.8)
@@ -358,10 +369,78 @@ roof_shape = pchip([(0.0, 2.0), (4.0, 2.0), (5.0, 1.8), (5.5, 1.65), (6.0, 1.45)
                     (7.5, 1.75), (8.0, 2.0), (40.0, 2.0)])
 
 
+# The nose and crew cabin, measured on the Smithsonian's scan (see measure_nose.py): distance from
+# an axis inside the body to the skin, by station and angle from the top. Aft of NOSE_BLEND it
+# passes over into the drawings' cross-sections, which carry on from NOSE_END.
+_NOSE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "nose_scan.json")))
+NOSE_BLEND, NOSE_END = 7.6, S.STATION_PAYLOAD_BAY[0]
+
+
+def nose_axis_z(x):
+    (x0, z0), (x1, z1) = _NOSE["axis"]
+    return z0 + (z1 - z0) * min(max((x - x0) / (x1 - x0), 0.0), 1.0)
+
+
+def nose_radius(x, angle):
+    """Distance from the nose's axis to its skin at station x, `angle` degrees from the top."""
+    def weights(vals, v):  # four neighbors and their weights: a smooth (Catmull-Rom) curve through them
+        i = max(0, min(len(vals) - 2, bisect.bisect_right(vals, v) - 1))
+        t = min(max((v - vals[i]) / (vals[i + 1] - vals[i]), 0.0), 1.0)
+        return i, (-0.5 * t + t * t - 0.5 * t ** 3, 1 - 2.5 * t * t + 1.5 * t ** 3,
+                   0.5 * t + 2 * t * t - 1.5 * t ** 3, -0.5 * t * t + 0.5 * t ** 3)
+    xs, angles, r = _NOSE["x"], _NOSE["angle"], _NOSE["r"]
+    i, wx = weights(xs, x)
+    j, wa = weights(angles, abs(angle))
+    last = len(angles) - 1
+    mirror = lambda k: -k if k < 0 else 2 * last - k if k > last else k
+    out = sum(wx[m] * wa[n] * r[min(max(i - 1 + m, 0), len(xs) - 1)][mirror(j - 1 + n)]
+              for m in range(4) for n in range(4))
+    if x > NOSE_BLEND:
+        t = min((x - NOSE_BLEND) / (NOSE_END - NOSE_BLEND), 1.0)
+        # The wing glove's root, about 118 degrees around, stays: the wing takes it over.
+        glove = min(1.0, max(0.0, (22.0 - abs(abs(angle) - 122.0)) / 6.0))
+        out += (drawn_radius(x, abs(angle)) - out) * t * t * (3 - 2 * t) * (1.0 - glove)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def drawn_outline(x):
+    """The drawings' cross-section at x, port side, as (angle, radius) about the nose's axis."""
+    c = nose_axis_z(x)
+    half = fuselage_profile(x, 60, upper_only=True) + fuselage_profile(x, 60, lower_only=True)[1:]
+    return [(math.degrees(math.atan2(y, z - c)), math.hypot(y, z - c)) for y, z in half]
+
+
+def drawn_radius(x, angle):
+    return lerp_table(drawn_outline(round(x, 4)), angle)
+
+
+def nose_point(x, angle, inset=0.0):
+    """Drawing position (x, y, z) on the nose's skin; positive angles are to port."""
+    r, t = nose_radius(x, angle) - inset, math.radians(angle)
+    return Vector((x, r * math.sin(t), nose_axis_z(x) + r * math.cos(t)))
+
+
+def nose_normal(x, angle):
+    """Outward normal of the nose's skin there, in drawing axes."""
+    a, b = nose_point(x + 0.04, angle) - nose_point(x - 0.04, angle), nose_point(x, angle + 1.5) - nose_point(x, angle - 1.5)
+    n = b.cross(a).normalized()
+    out = nose_point(x, angle) - Vector((x, 0, nose_axis_z(x)))
+    return n if n.dot(out) > 0 else -n
+
+
+def nose_section(x, n, inset=0.0):
+    """Port half of the nose's cross-section as n + 1 (y, z) points, top to belly."""
+    return [(max(p.y, 0.0), p.z) for p in (nose_point(x, 180.0 * k / n, inset) for k in range(n + 1))]
+
+
 def fuselage_profile(x, q=14, upper_only=False, lower_only=False, inset=0.0):
     """Cross-section at station x as (y, z) points, from the top centerline around the port side,
     under the belly and up the starboard side. The roof is an ellipse (the payload bay doors
     are a 15 ft circle); the lower sides are a boxy superellipse."""
+    if x < NOSE_END - 1e-6 and not (upper_only or lower_only):
+        port = nose_section(x, 2 * q, inset)
+        return port + [(-y, z) for (y, z) in reversed(port[1:-1])]
     w = max(half_w(x) - inset, 0.005)
     zt = top_z(x) - inset
     zb = bottom_z(x) + inset
@@ -415,21 +494,149 @@ def to_drawing(v):
     return Vector((NOSE_X - v.x, v.y, v.z))
 
 
+def closed_curve(points, spacing=0.03):
+    """A smooth closed outline through the middle of each side of a (x, angle) polygon."""
+    for _ in range(2):  # Chaikin's corner cutting
+        points = [q for a, b in zip(points, points[1:] + points[:1])
+                  for q in ((0.8 * a[0] + 0.2 * b[0], 0.8 * a[1] + 0.2 * b[1]),
+                            (0.2 * a[0] + 0.8 * b[0], 0.2 * a[1] + 0.8 * b[1]))]
+    out = []
+    for a, b in zip(points, points[1:] + points[:1]):
+        gap = (nose_point(*b) - nose_point(*a)).length
+        steps = max(1, round(gap / spacing))
+        out += [(a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps) for k in range(steps)]
+    return out
+
+
+def mirrored(outline):
+    return [(x, -a) for x, a in reversed(outline)]
+
+
+def window_outlines():
+    """(x, angle) outlines of the cockpit's glass: port panes, their mirror images, the hatch window."""
+    port = [closed_curve(w) for w in S.WINDOWS]
+    cx, ca, hx, ha = S.HATCH_WINDOW
+    hatch = [(cx + hx * math.cos(2 * math.pi * k / 28), ca + ha * math.sin(2 * math.pi * k / 28)) for k in range(28)]
+    return port + [mirrored(w) for w in port] + [hatch]
+
+
+def nose_thrusters():
+    """(outline, center, way the nozzle points, depth) of each of the fourteen forward thrusters."""
+    out = []
+    for (cx, ca), hx, ha, skew, axis, depth in S.NOSE_THRUSTERS:
+        ring = []
+        for k in range(32):
+            t = 2 * math.pi * k / 32
+            ring.append((cx + hx * math.cos(t) + skew * ha * math.sin(t), ca + ha * math.sin(t)))
+        out.append((ring, (cx, ca), Vector(axis), depth))
+        if ca > 0:
+            out.append((mirrored(ring), (cx, -ca), Vector((axis[0], -axis[1], axis[2])), depth))
+    return out
+
+
+def well_edge(x):
+    """Angle of the nose wheel well's port edge at station x."""
+    lo, hi = 100.0, 180.0
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if nose_point(x, mid).y > S.NOSE_WELL["y"] else (lo, mid)
+    return lo
+
+
+def well_stations(n=30):
+    x0, x1 = S.NOSE_WELL["x0"], S.NOSE_WELL["x1"]
+    return [x0 + (x1 - x0) * k / n for k in range(n + 1)]
+
+
+def well_outlines():
+    """The wheel well's opening in two halves, which meet along the belly's centerline (180 degrees)."""
+    xs = well_stations()
+    ends = [k / 12 for k in range(1, 12)]
+    edges = [well_edge(x) for x in xs]
+    half = list(zip(xs, edges))
+    half += [(xs[-1], edges[-1] + (180.0 - edges[-1]) * t) for t in ends]
+    half += [(x, 180.0) for x in reversed(xs)]
+    half += [(xs[0], 180.0 + (edges[0] - 180.0) * t) for t in ends]
+    return [half, mirrored(half)]
+
+
+def in_outline(outline, x, angle):
+    hit = False
+    for (x0, a0), (x1, a1) in zip(outline, outline[1:] + outline[:1]):
+        if (a0 > angle) != (a1 > angle) and x < x0 + (x1 - x0) * (angle - a0) / (a1 - a0):
+            hit = not hit
+    return hit
+
+
+def nose_skin():
+    """Verts and faces of the forward fuselage: a grid over (x, angle), with the windows, thrusters
+    and wheel well cut out of it along their exact outlines."""
+    xs = [0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+    n = math.ceil((NOSE_END - 0.9) / 0.1)
+    xs += [0.9 + (NOSE_END - 0.9) * k / n for k in range(1, n + 1)]
+    step = 2.0
+    angles = [-180.0 + step * k for k in range(int(360 / step) + 1)]
+    outlines = window_outlines() + [t[0] for t in nose_thrusters()] + well_outlines()
+    boxes = [(min(p[0] for p in o), max(p[0] for p in o), min(p[1] for p in o), max(p[1] for p in o)) for o in outlines]
+
+    def cut(x, a):
+        return any(x0 <= x <= x1 and a0 <= a <= a1 and in_outline(o, x, a)
+                   for o, (x0, x1, a0, a1) in zip(outlines, boxes))
+    # Grid cells an outline passes through, with a margin of one cell, are triangulated again.
+    rows, cols = len(xs) - 1, len(angles) - 1
+    touched = set()
+    for o in outlines:
+        for (x0, a0), (x1, a1) in zip(o, o[1:] + o[:1]):
+            for t in (0.0, 0.25, 0.5, 0.75):
+                i = bisect.bisect_right(xs, x0 + (x1 - x0) * t) - 1
+                j = int((a0 + (a1 - a0) * t + 180.0) / step)
+                touched |= {(i + di, j + dj) for di in (-1, 0, 1) for dj in (-1, 0, 1)
+                            if 0 <= i + di < rows and 0 <= j + dj < cols}
+    verts = [L(*nose_point(x, a)) for x in xs for a in angles]
+    at = lambda i, j: i * len(angles) + j
+    faces = [(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)) for i in range(rows) for j in range(cols)
+             if (i, j) not in touched and not cut((xs[i] + xs[i + 1]) / 2, (angles[j] + angles[j + 1]) / 2)]
+    scale = 0.04  # degrees to about meters, so the triangles come out well shaped
+    points, index, edges = [], {}, set()
+
+    def point(x, a):
+        key = (round(x, 6), round(a, 5))
+        if key not in index:
+            index[key] = len(points)
+            points.append(Vector((x, a * scale)))
+        return index[key]
+    for i, j in sorted(touched):
+        ring = [point(xs[i], angles[j]), point(xs[i], angles[j + 1]), point(xs[i + 1], angles[j + 1]), point(xs[i + 1], angles[j])]
+        edges |= {tuple(sorted(e)) for e in zip(ring, ring[1:] + ring[:1])}
+    for o in outlines:
+        ring = [point(*p) for p in o]
+        edges |= {tuple(sorted(e)) for e in zip(ring, ring[1:] + ring[:1])}
+    pv, _, pf, *_ = delaunay_2d_cdt(points, sorted(edges), [], 0, 1e-6)
+    base = len(verts)
+    verts += [L(*nose_point(p.x, p.y / scale)) for p in pv]
+    for tri in pf:
+        cx, cy = sum(pv[k].x for k in tri) / 3, sum(pv[k].y for k in tri) / 3 / scale
+        cell = (bisect.bisect_right(xs, cx) - 1, int((cy + 180.0) / step))
+        if cell in touched and not cut(cx, cy):
+            faces.append(tuple(base + k for k in tri))
+    # A narrow lip reaches back under the next section's skin, so no gap shows at the joint.
+    lip = len(verts)
+    verts += [L(*(nose_point(NOSE_END, a, 0.012) + Vector((0.04, 0, 0)))) for a in angles]
+    faces += [(at(rows, j), at(rows, j + 1), lip + j + 1, lip + j) for j in range(cols)]
+    # close the front with the nose tip, and the back with a flat wall
+    tip = len(verts)
+    verts.append(L(0.038, 0.0, nose_axis_z(0.0)))
+    faces += [(tip, at(0, j + 1), at(0, j)) for j in range(cols)]
+    faces.append(tuple(lip + j for j in range(cols)))
+    return verts, faces
+
+
 def build_fuselage(root):
     q = 36
-    # Forward fuselage: nose to the payload bay's forward bulkhead, closed.
-    xs = [0.03, 0.08, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0, 1.15]
-    x = 1.15
-    while x < S.STATION_PAYLOAD_BAY[0] - 0.12:
-        x = round(x + 0.12, 3)
-        xs.append(x)
-    xs[-1] = S.STATION_PAYLOAD_BAY[0]
-    rings = [[L(0.0, 0.0, 4.65)]]
-    for x in xs:
-        rings.append([L(x, y, z) for (y, z) in fuselage_profile(x, 36)])
-    v, f = loft(rings, cap_start=False, cap_end=True)
+    # Forward fuselage: nose to the payload bay's forward bulkhead, closed, with its openings cut.
+    v, f = nose_skin()
     new_object("Fuselage_Forward", v, f, ["Tile_White", "Tile_Black", "RCC_Gray"], parent=root, solidify=0.06,
-               cuts=FUSELAGE_CUTS, rule=fuselage_material)
+               rule=fuselage_material)
 
     # Mid fuselage: the payload bay's sides and floor, open on top for the doors.
     x0, x1 = S.STATION_PAYLOAD_BAY
@@ -568,6 +775,19 @@ def hinge(name, parent, pivot, axis, children, up=Vector((0, 0, 1))):
     return empty
 
 
+def glove_edge(x, y, zt, zb):
+    """Thin the glove toward its chine where it grows out of the body."""
+    x0, x1 = S.GLOVE_BLUNT
+    if x >= x1 or y > 3.6:
+        return zt, zb
+    inboard = max(lerp_table([(b, a) for a, b in S.WING_LE], x) - y, 0.0)
+    k = min(1.0, (x1 - x) / (x1 - x0))
+    chine = lerp_table(S.GLOVE_CHINE_Z, x)
+    top = min(zt, chine + lerp_table(S.GLOVE_OVER, inboard))
+    under = max(zb, chine - lerp_table(S.GLOVE_UNDER, inboard))
+    return zt + (top - zt) * k, zb + (under - zb) * k
+
+
 def build_wing(root, sign, name):
     """The wing, with its two elevons as separate pieces that swing on their hinge line."""
     ys = [1.6, 2.65, 2.85, 3.05, 3.35, 3.68, 3.9, 4.15, 4.3, 4.3, 4.42, 4.55, 4.72, 4.9, 5.1, 5.3, 5.6, 5.9, 6.2,
@@ -585,6 +805,7 @@ def build_wing(root, sign, name):
         for s in chord_stations(s_h, m_fwd, m_aft):
             x = xl + (xt - xl) * s
             zt, zb = wing_surface(y, s)
+            zt, zb = glove_edge(x, y, zt, zb)
             if s == 0.0:
                 zt = zb = (zt + zb) / 2  # the leading edge itself
             upper.append(L(x, sign * y, zt))
@@ -607,7 +828,7 @@ def build_wing(root, sign, name):
         ay = abs(y)
         if ay < 1e-3:
             return 0
-        xl = wing_le_x(max(ay, 2.65))
+        xl = wing_le_x(ay)
         d = x - xl
         if d < 0.3:
             return 2  # RCC leading edge
@@ -856,75 +1077,61 @@ def build_engines(root):
 # Orbiter: windows, forward RCS, landing gear
 # ------------------------------------------------------------------------------------------
 
-def hull_bvh():
-    objs = [bpy.data.objects[n] for n in ("Fuselage_Forward",)]
-    verts, polys = [], []
-    for o in objs:
-        mw = o.matrix_world if o.parent is None else o.matrix_local
-        base = len(verts)
-        verts.extend([mw @ v.co for v in o.data.vertices])
-        polys.extend([[base + i for i in p.vertices] for p in o.data.polygons])
-    return BVHTree.FromPolygons(verts, polys)
-
-
-def project_window(bvh, outline, direction, lift=0.012):
-    """Project a window outline (drawing coords, given from outside) onto the hull along direction."""
-    d = Vector((-direction[0], direction[1], direction[2])).normalized()
-    pts = []
-    for (x, y, z) in outline:
-        start = L(x, y, z) - d * 4.0
-        hit, normal, _, _ = bvh.ray_cast(start, d, 12.0)
-        if hit is None:
-            return None
-        pts.append(hit + normal * lift)
-    return pts
-
-
 def build_windows(root):
-    bvh = hull_bvh()
-    parts = []
-
-    def add(outline, direction):
-        pts = project_window(bvh, outline, direction)
-        if pts:
-            c = sum(pts, Vector()) / len(pts)
-            idx = list(range(len(pts)))
-            parts.append((pts + [c], [(i, (i + 1) % len(pts), len(pts)) for i in idx]))
-    # Window outlines measured on the Smithsonian's 3D scan of Discovery (each pane's glass,
-    # inside its frame): six forward panes, two overhead and the hatch window.
-    for sgn in (1, -1):
-        # center pair, seen from the front
-        add([(-2, sgn * 0.40, 7.57), (-2, sgn * 0.90, 7.57), (-2, sgn * 0.88, 8.07), (-2, sgn * 0.42, 8.09)], (1, 0, 0))
-        # next pair, angled back: seen from above
-        add([(6.32, sgn * 1.72, 12), (5.94, sgn * 1.10, 12), (5.69, sgn * 1.12, 12), (6.07, sgn * 1.76, 12)], (0, 0, -1))
-        # outer pair, on the cabin's sides
-        add([(6.84, sgn * 6, 7.37), (6.42, sgn * 6, 7.36), (6.47, sgn * 6, 7.99), (6.85, sgn * 6, 8.0)], (0, -sgn, 0))
-        # overhead windows
-        add([(7.89, sgn * 0.17, 12), (8.36, sgn * 0.17, 12), (8.36, sgn * 0.63, 12), (7.89, sgn * 0.63, 12)], (0, 0, -1))
-    # side hatch window (port)
-    hatch = [(6.6 + 0.25 * math.cos(a), 6, 5.25 + 0.25 * math.sin(a)) for a in [2 * math.pi * k / 12 for k in range(12)]]
-    add(hatch, (0, -1, 0))
-    print("windows:", len(parts))
-    v, f, mi = combine(parts)
+    """The cockpit's glass, set back in dark frames that run from the skin to the cabin wall."""
+    glass, frames = [], []
+    for outline in window_outlines():
+        skin = [L(*nose_point(x, a)) for x, a in outline]
+        center = sum(skin, Vector()) / len(skin)
+        normal = Vector()
+        for a, b in zip(skin, skin[1:] + skin[:1]):
+            normal += (a - center).cross(b - center)
+        normal.normalize()
+        if normal.dot(center - Vector((center.x, 0, 6.5))) < 0:
+            normal.negate()
+        inner = [center + (p - center) * 0.94 - normal * 0.20 for p in skin]
+        edge = [center + (p - center) * 0.995 - normal * 0.004 for p in skin]
+        k = len(skin)
+        frames.append((edge + inner, [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]))
+        # one flat pane, just deep enough to clear the skin's curve
+        depth = max(0.045, max((center - p).dot(normal) for p in skin) + 0.02)
+        pane = [center + (p - center) - normal * ((p - center).dot(normal) + depth) for p in skin]
+        glass.append((pane + [center - normal * depth], [(i, (i + 1) % k, k) for i in range(k)]))
+    v, f, _ = combine(frames)
+    new_object("Window_Frames", v, f, ["Window_Frame"], parent=root)
+    v, f, _ = combine(glass)
     new_object("Window_Cockpit", v, f, ["Window"], parent=root, smooth_angle=10)
 
-    # Forward RCS thrusters on the nose (dark ports).
+
+def build_nose_thrusters(root):
+    """The forward thrusters: nozzles sunk into the skin, each cut off flush with it."""
     parts = []
-    for sgn in (1, -1):
-        for (x, z) in ((1.45, 5.15), (1.75, 5.15), (2.05, 5.15), (1.6, 5.5), (1.9, 5.5)):
-            pts = project_window(bvh, [(x, sgn * 6, z)], (0, -sgn, 0), lift=0.0)
-            if pts:
-                p = pts[0]
-                pv, pf = lathe([(0.0, -0.02), (0.11, -0.02), (0.11, 0.03), (0.0, 0.03)], 12, base=p,
-                               axis=Vector((0, sgn, 0)))
-                parts.append((pv, pf))
-    for x in (1.2, 1.55, 1.9):
-        pts = project_window(bvh, [(x, 0.4, 12)], (0, 0, -1), lift=0.0)
-        if pts:
-            pv, pf = lathe([(0.0, -0.02), (0.1, -0.02), (0.1, 0.03), (0.0, 0.03)], 12, base=pts[0])
-            parts.append((pv, pf))
-    v, f, mi = combine(parts)
-    new_object("RCS_Forward", v, f, ["Engine_Dark"], parent=root)
+    for outline, (cx, ca), axis, depth in nose_thrusters():
+        lip = [L(*nose_point(x, a)) for x, a in outline]
+        center = L(*nose_point(cx, ca))
+        inward = -Vector((-axis.x, axis.y, axis.z)).normalized()  # from drawing axes to Blender's
+        rings = []
+        for t in (0.0, 0.12, 0.3, 0.5, 0.7, 0.86, 1.0):
+            ring = []
+            for p in lip:
+                d = (p - center) * (0.99 if t == 0.0 else 1.0)
+                along = inward * d.dot(inward)
+                across = d - along
+                # the bell narrows to its throat, and the slanted lip levels out on the way down
+                ring.append(center + across * (1 - 0.68 * t ** 1.7) + along * (1 - t) + inward * depth * t)
+            rings.append(ring)
+        throat = sum(rings[-1], Vector()) / len(lip)
+        rings.append([throat + inward * 0.05])
+        parts.append(loft(rings, cap_start=False))
+    v, f, _ = combine(parts)
+    obj = new_object("RCS_Forward", v, f, ["Thruster_Bell"], parent=root)
+    # The page casts no shade inside a hole, so the vertex colors carry it: tan at the lip, black deep down.
+    per_bell = len(obj.data.vertices) // len(parts)
+    shade = [0.20, 0.10, 0.045, 0.02, 0.01, 0.005, 0.003]
+    colors = obj.data.color_attributes.new("Color", 'FLOAT_COLOR', 'POINT')
+    for k, c in enumerate(colors.data):
+        g = shade[min((k % per_bell) // 32, len(shade) - 1)]
+        c.color = (g, g * 0.93, g * 0.82, 1.0)
 
 
 def build_markers(root):
@@ -934,9 +1141,9 @@ def build_markers(root):
     x = wing_le_x(y) + 0.25
     z = wing_surface_at(x, y)[0]
     points = {
-        "Marker_Cockpit": (5.6, 0.65, 7.84),  # on the windshield
+        "Marker_Cockpit": tuple(nose_point(5.62, 14.0)),  # on the windshield
         "Marker_Wing_Leading_Edge": (x, -y, z),
-        "Marker_Nose_Thrusters": (1.75, -1.45, 5.35),  # the starboard thruster ports
+        "Marker_Nose_Thrusters": tuple(nose_point(2.71, -90.5)),  # the starboard thruster ports
         "Marker_OMS_Pod": (28.2, -3.35, 8.95),  # forward on the starboard pod, clear of the engines
         "Marker_Main_Engines": (35.3, -2.85, 5.3),  # beside the starboard engine's nozzle exit
         "Marker_Main_Gear": (23.86, -4.1, 0.6),  # outboard of the starboard wheels
@@ -1016,11 +1223,50 @@ def build_gear(root):
         f.extend(tuple(i + o for i in face) for face in pf)
         mi.extend(pm)
     new_object("Gear_Nose", v, f, ["Gear_Metal", "Tire"], mi, parent=root, origin=top)
+    # The nose doors are the piece of skin that the wheel well's opening leaves out, in two halves.
+    # Each hangs from a mount that slopes with the belly, so it can swing about its own outer edge.
+    xs = well_stations()
     for side, sign in (("Left", 1), ("Right", -1)):
-        z = bottom_z(n["x"]) + 0.03
-        dv, df = box(NOSE_X - n["x"], sign * 0.33, z - 0.02, 1.9, 0.62, 0.05)
-        new_object(f"Gear_Door_Nose_{side}", dv, df, ["Tile_Black"], parent=root,
-                   origin=Vector((NOSE_X - n["x"], sign * 0.64, z)))
+        rows = []
+        for x in [xs[0] + 0.012] + xs[1:-1] + [xs[-1] - 0.012]:
+            edge = well_edge(x)
+            across = [edge + 0.5 + (179.6 - edge - 0.5) * k / 8 for k in range(9)]
+            rows.append([L(*nose_point(x, sign * a)) for a in across])
+        front, back = rows[0][0], rows[-1][0]
+        middle = (front + back) / 2
+        mount = bpy.data.objects.new(f"Gear_Door_Nose_Mount_{side}", None)
+        mount.empty_display_size = 0.2
+        bpy.data.collections["Orbiter"].objects.link(mount)
+        mount.parent = root
+        mount.location = middle
+        mount.rotation_euler = (0, -math.atan2(front.z - back.z, front.x - back.x), 0)
+        to_mount = (Matrix.Translation(mount.location) @ mount.rotation_euler.to_matrix().to_4x4()).inverted()
+        dv = [to_mount @ p for row in rows for p in row]
+        new_object(f"Gear_Door_Nose_{side}", dv, grid_faces(len(rows), 9, closed=False), ["Tile_Black"],
+                   parent=mount, solidify=0.045)
+        orient_outward(bpy.data.objects[f"Gear_Door_Nose_{side}"])
+    # The well itself: walls up from the opening's edge to a flat ceiling.
+    w = S.NOSE_WELL
+    rim = [(x, nose_point(x, well_edge(x))) for x in xs]
+    port = [L(*p) for _, p in rim]
+    ends = [[L(*nose_point(x, a)) for a in [well_edge(x) + (180.0 - well_edge(x)) * k / 6 for k in range(1, 7)]]
+            for x in (xs[-1], xs[0])]
+    flip = lambda p: Vector((p.x, -p.y, p.z))
+    ring = port + ends[0] + [flip(p) for p in reversed(ends[0][:-1])] + [flip(p) for p in reversed(port)]
+    ring += [flip(p) for p in ends[1]] + list(reversed(ends[1][:-1]))
+    v, f = loft([ring, [Vector((p.x, p.y, w["top_z"])) for p in ring]], cap_start=False)
+    new_object("Fuselage_Nose_Wheel_Well", v, f, ["Gear_Well"], parent=root)
+
+
+def orient_outward(obj):
+    """Make an open sheet's normals point down (out of the belly), so its thickness grows inward."""
+    mesh = obj.data
+    if sum((p.normal.z * p.area for p in mesh.polygons), 0.0) > 0:
+        mesh.flip_normals()
+    uses = Counter(key for p in mesh.polygons for key in p.edge_keys)
+    for e in mesh.edges:
+        if uses[e.key] == 1:
+            e.use_edge_sharp = True  # a crisp rim, so the outer face isn't shaded as if it curled over
 
 
 # ------------------------------------------------------------------------------------------
@@ -1029,12 +1275,23 @@ def build_gear(root):
 
 def build_cabin(root):
     x0, x1 = S.STATION_CREW_MODULE
-    xs = [x0 + (x1 - x0) * i / 12 for i in range(13)]
+    xs = [x0 + (x1 - x0) * i / 60 for i in range(61)]
     rings = []
     for x in xs:
-        prof = fuselage_profile(x, 14, inset=0.32)
+        prof = fuselage_profile(x, 45, inset=0.32)
         rings.append([L(x, y, max(z, 3.75)) for (y, z) in prof])
     v, f = loft(rings)
+    # Leave the wall open behind the windows.
+    panes = []
+    for o in window_outlines():
+        cx, ca = (sum(p[i] for p in o) / len(o) for i in (0, 1))
+        panes.append([(cx + (x - cx) * 1.05, ca + (a - ca) * 1.05) for x, a in o])
+
+    def behind_glass(c):
+        x = NOSE_X - c.x
+        a = math.degrees(math.atan2(c.y, c.z - nose_axis_z(x)))
+        return any(in_outline(o, x, a) for o in panes)
+    f = [face for face, c in zip(f, face_centers(v, f)) if len(face) > 4 or not behind_glass(c)]
     new_object("Cabin_Pressure_Shell", v, f, ["Cabin_Wall"], parent=root, solidify=0.04)
 
     def deck(z, xa, xb, inset=0.4):
@@ -1489,6 +1746,7 @@ def main():
     build_body_flap(root)
     build_engines(root)
     build_windows(root)
+    build_nose_thrusters(root)
     build_markers(root)
     build_gear(root)
     build_cabin(root)

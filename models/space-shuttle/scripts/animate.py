@@ -323,7 +323,7 @@ def main():
 
     # Landing gear: stowed is swung 88 degrees forward into the wells; doors drop open first.
     # The wells are deeper than the pivot height, so the stowed gear also rises into the body.
-    for name, lift in (("Gear_Main_Left", 1.0), ("Gear_Main_Right", 1.0), ("Gear_Nose", 1.1)):
+    for name, lift in (("Gear_Main_Left", 1.0), ("Gear_Main_Right", 1.0), ("Gear_Nose", 0.95)):
         g = OBJ[name]
         base = g.location.copy()
         for frame, angle in ((1, 0), (90, 0), (91, -88), (674, -88), (686, 0)):

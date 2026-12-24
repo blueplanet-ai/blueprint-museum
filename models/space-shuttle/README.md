@@ -6,11 +6,13 @@ A full-scale (`1 BU = 1 m`, Z-up) Blender model of the Space Shuttle orbiter Dis
 
 ## Where the shape comes from
 
-The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place. 
+The outline is measured from the Historic American Engineering Record's drawings of orbiter Discovery (HAER TX-116-A: starboard elevation, top and bottom plans, forward and aft elevations, crew cabin and payload bay sheets) and the launch stack (HAER TX-116, sheet 3). These are US government works, copied on Wikimedia Commons. The measured numbers live in [`scripts/shapes.py`](./scripts/shapes.py), so they can be checked or corrected in one place.
+
+The nose is the exception. The drawings are too coarse there, so its skin (back to the crew hatch) follows cross-sections that [`scripts/measure_nose.py`](./scripts/measure_nose.py) took from the Smithsonian scan below. The fourteen forward thrusters, the cockpit windows and the nose gear doors are cut into that skin where the scan shows them.
 
 ## Where the surface comes from
 
-The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D scan of Discovery at the Udvar-Hazy Center ([Orbiter Space Shuttle OV-103 Discovery](https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04), CC0 public domain). Our shape and the scan's agree to within a few centimetres once the crew cabin roof was narrowed to match it, so [`scripts/scan_bake.py`](./scripts/scan_bake.py) lines the scan up nose-to-tail and bakes its color and surface relief onto each part. Where the scan has nothing nearby (inside the payload bay and wheel wells, hidden faces of moving parts), the procedural tile texture from `texture.py` stays. The NASA insignia are painted out; the flag, "United States" and "Discovery" stay, as on the real orbiter.
+The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D scan of Discovery at the Udvar-Hazy Center ([Orbiter Space Shuttle OV-103 Discovery](https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04), CC0 public domain). Our shape and the scan's agree to within a few centimetres, so [`scripts/scan_bake.py`](./scripts/scan_bake.py) lines the scan up nose-to-tail, straightens it along the body's centerline and bakes its color and surface relief onto each part. Where the scan has nothing nearby (inside the payload bay and wheel wells, hidden faces of moving parts), the procedural tile texture from `texture.py` stays. The NASA insignia are painted out; the flag, "United States" and "Discovery" stay, as on the real orbiter.
 
 ## Files
 
@@ -19,6 +21,7 @@ The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D s
 | [`space_shuttle.blend`](./space_shuttle.blend) | The model, materials and animation |
 | [`timeline.json`](./timeline.json) | Phases, visibility schedule, camera views, photos and the web page's text. Read by both Blender and the web page |
 | [`scripts/shapes.py`](./scripts/shapes.py) | Dimensions measured from the HAER drawings |
+| [`scripts/measure_nose.py`](./scripts/measure_nose.py) | Measures the nose from the scan into [`scripts/nose_scan.json`](./scripts/nose_scan.json), which `build_model.py` reads. Only needed again if the scan's alignment changes |
 | [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and saves the `.blend` |
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
 | [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |

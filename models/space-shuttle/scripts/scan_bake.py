@@ -41,8 +41,9 @@ TARGETS = {
     "Wing_Right_Elevon_Inboard": 512, "Wing_Right_Elevon_Outboard": 512,
     "Tail_Rudder_Left": 512, "Tail_Rudder_Right": 512, "Tail_Fin": 2048,
     "OMS_Pod_Left": 1024, "OMS_Pod_Right": 1024, "BodyFlap": 1024,
-    "RCS_Aft_Left": 512, "RCS_Aft_Right": 512, "RCS_Forward": 512,
-    # not the gear doors: the scan sees them edge-on, open, so they keep the tiles from texture.py
+    "RCS_Aft_Left": 512, "RCS_Aft_Right": 512,
+    "Gear_Door_Nose_Left": 512, "Gear_Door_Nose_Right": 512,  # open, as they are in the scan
+    # not the main gear doors: the scan sees them edge-on, so they keep the tiles from texture.py
     # parts texture.py leaves plain: they get a UV map and a skin here
     "SSME_1_Center": 1024, "SSME_2_Left": 1024, "SSME_3_Right": 1024,
     "OMS_Engine_Left": 512, "OMS_Engine_Right": 512,
@@ -51,17 +52,22 @@ PLAIN = {"SSME_": (168, 166, 162), "OMS_Engine": (150, 146, 140)}  # fallback co
 # NASA insignia ("meatball") on the scan: center of the disc, its radius, and how far the red
 # swoosh reaches, in this model's coordinates. The site shows no NASA insignia, so they are painted
 # over from the blanket around them. The flag, "United States" and "Discovery" stay.
-PAINT_OUT = [((-8.37, 5.65, 4.06), 1.10, 1.50),    # port wing, upper surface
-             ((-7.54, 4.33, 4.15), 0.18, 0.30),    # the end of its red stroke
+PAINT_OUT = [((-8.40, 5.75, 4.06), 1.10, 1.50),    # port wing, upper surface
+             ((-7.56, 4.44, 4.15), 0.18, 0.30),    # the end of its red stroke
              ((-8.75, 2.70, 5.41), 0.37, 0.52),    # aft fuselage, port side
              ((-8.84, -2.72, 5.40), 0.38, 0.52)]   # aft fuselage, starboard side
 # The scan is ragged along the wing roots, where its photos could not see into the corner. This box
 # (x, |y| and z ranges) on the mid fuselage gets the plain blanket colour found just above it.
 WING_ROOT = ((-5.6, -1.5), (2.45, 2.8), (3.9, 4.50))
+# Farther forward only the thin strip that the scan leaves out (hidden by its wing glove) does.
+GLOVE_ROOT = ((4.6, 9.75), (2.45, 2.8), (2.9, 3.75))
 LOOK_STRAIGHT_DOWN = {"Wing_Left", "Wing_Right", "BodyFlap", "Wing_Left_Elevon_Inboard",
                       "Wing_Left_Elevon_Outboard", "Wing_Right_Elevon_Inboard", "Wing_Right_Elevon_Outboard"}  # flat parts: bake along the vertical
 EXTRUSION = 0.30   # rays start this far outside our surface...
 MAX_RAY = 0.60     # ...and look this far for the scan's
+# The nose is built from the scan itself, so its rays can stay close to the skin. That keeps them
+# from landing on the open gear doors.
+CLOSE = {"Fuselage_Forward": (0.12, 0.42)}
 
 
 def orbiter_points(dg):
@@ -76,11 +82,40 @@ def orbiter_points(dg):
     return pts
 
 
+def straighten(scan, roots):
+    """Turn and slide the scan sideways until its body is centered on ours all the way along. The
+    nose and tail tips alone can't do this: the nose is blunt, so its foremost scan point can sit
+    a hand's width to one side."""
+    import numpy as np
+    bpy.context.view_layer.update()
+    P = np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in scan])
+    P = P[(P[:, 2] > 4.3) & (P[:, 2] < 6.2)]  # the body's sides, above the wings
+    xs, mids = [], []
+    for x in np.arange(-7.0, 17.0, 0.25):
+        y = P[np.abs(P[:, 0] - x) < 0.125, 1]
+        if len(y) > 20:
+            xs.append(x)
+            mids.append((y.max() + y.min()) / 2)
+    xs, mids = np.array(xs), np.array(mids)
+    for _ in range(3):  # a line through the middles, leaving out the odd ones
+        slope, offset = np.polyfit(xs, mids, 1)
+        off = np.abs(mids - slope * xs - offset)
+        keep = off <= max(2.5 * np.median(off), 0.005)
+        xs, mids = xs[keep], mids[keep]
+    turn = Matrix.Rotation(-math.atan(slope), 4, 'Z') @ Matrix.Translation((0, -offset, 0))
+    for r in roots:
+        r.matrix_world = turn @ r.matrix_world
+    bpy.context.view_layer.update()
+    print("scan turned %.2f deg, nose moved %.2f m sideways" % (-math.degrees(math.atan(slope)),
+                                                               -(slope * 18.0 + offset)))
+
+
 def import_scan():
     """Import the scan, drop its ground plane and line it up with our orbiter, nose and tail tip."""
     dg = bpy.context.evaluated_depsgraph_get()
     P = orbiter_points(dg)
-    nose, tail = max(P, key=lambda p: p.x), max(P, key=lambda p: p.z)
+    # The drawings' nose tip (not our own mesh's, which is itself measured on the scan) and our tail tip.
+    nose, tail = bpy.data.objects["Orbiter"].matrix_world @ Vector((18.52, 0.0, 4.65)), max(P, key=lambda p: p.z)
     before = set(bpy.data.objects.keys())
     bpy.ops.import_scene.gltf(filepath=SCAN)
     new = [o for o in bpy.data.objects if o.name not in before]
@@ -122,6 +157,7 @@ def import_scan():
     Rx = Matrix.Translation(pivot) @ Matrix.Rotation(roll, 4, 'X') @ Matrix.Translation(-pivot)
     for r in roots:
         r.matrix_world = Rx @ r.matrix_world
+    straighten(scan, roots)
     print("scan length %.2f m, ours %.2f m, roll %.2f deg" % ((sn - st).length, (nose - tail).length,
                                                             math.degrees(roll)))
     # bake plain photo color: no metal, so the diffuse pass is the full base color
@@ -194,6 +230,46 @@ def insignia(obj, P, c):
         mask = grown
     print("  painted out %d insignia pixels" % mask.sum())
     return mask
+
+
+def beside_nose_doors(P):
+    """Mask of the belly pixels beside the open nose gear doors, where the scan shows hinges and smears."""
+    to_drawing = np_matrix(bpy.data.objects["Orbiter"].matrix_world.inverted())
+    D = P @ to_drawing[:3, :3].T + to_drawing[:3, 3]
+    x, y, z = 18.52 - D[..., 0], abs(D[..., 1]), D[..., 2]
+    return (x > 0.85) & (x < 3.95) & (y > 0.55) & (y < 1.0) & (z < 4.2 - 0.2 * x), D
+
+
+def np_matrix(m):
+    import numpy as np
+    return np.array([list(row) for row in m])
+
+
+def borrow(maps, zone, good, D, shift):
+    """Cover a zone of the maps with the clean skin found `shift` meters farther from the centerline."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    near = good & ~zone & (D[..., 0] > 14.0) & (D[..., 0] < 18.2) & (D[..., 2] < 5.0)
+    rows, cols = np.nonzero(near)
+    tree = KDTree(len(rows))
+    for k, p in enumerate(D[near].tolist()):
+        tree.insert(p, k)
+    tree.balance()
+    at = np.argwhere(zone)
+    pick = []
+    for x, y, z in D[zone].tolist():
+        side = 1 if y > 0 else -1
+        pick.append(tree.find((x, y + side * shift, z + shift * 0.5))[1])
+    for a in maps:
+        a[at[:, 0], at[:, 1]] = a[rows[pick], cols[pick]]
+
+
+def door_edge(obj, P):
+    """Mask of the pixels along a nose door's edges, where the scan shows its seals and hinges."""
+    m = np_matrix(obj.matrix_world.inverted())
+    x, y = abs(P @ m[0, :3] + m[0, 3]), abs(P @ m[1, :3] + m[1, 3])
+    half = max(abs(v.co.x) for v in obj.data.vertices)
+    return (x > half - 0.06) | (y < 0.07) | (y > 0.58)
 
 
 def give_skin(obj, size):
@@ -276,7 +352,8 @@ def bake_part(obj, scan, size):
         if cage:
             kw.update(use_cage=True, cage_object=cage.name)
         else:
-            kw.update(cage_extrusion=EXTRUSION, max_ray_distance=MAX_RAY)
+            extrusion, max_ray = CLOSE.get(obj.name, (EXTRUSION, MAX_RAY))
+            kw.update(cage_extrusion=extrusion, max_ray_distance=max_ray)
         bpy.ops.object.bake(type=kind, use_selected_to_active=True, margin=0, use_clear=False, **kw)
     if cage:
         mesh = cage.data
@@ -300,20 +377,32 @@ def bake_part(obj, scan, size):
     inside = hit & (n[..., 2] < 0.62)
     # The insignia are only paint, so the relief under them stays.
     good = hit & ~inside
+    if obj.name.startswith("Gear_Door_Nose"):
+        good &= ~door_edge(obj, P)
     c, n = inpaint(c, good & ~logo), inpaint(n, good)
     grain = doubled(doubled(np.random.default_rng(1).normal(0, 1, (size // 4, size // 4, 1)).astype(np.float32)))
     if logo.any():  # a little of the blanket's own mottling, so the patch doesn't look blank
         c[logo, :3] *= 1 + 0.012 * grain[logo]
+    if obj.name.startswith("Gear_Door_Nose"):
+        # Our doors don't hang at quite the angle of the scan's, so only the fine relief is kept.
+        k = 32
+        broad = np.repeat(np.repeat(resized(n, size // k), k, 0), k, 1)
+        n[..., :2] -= broad[..., :2] - 0.5
+        n[..., :2] = 0.5 + (n[..., :2] - 0.5) * 0.7
+        c[..., :3] *= 0.6  # hanging open, the doors caught more light than the belly they close into
     # where there is no scan nearby at all, keep the procedural texture
     c[~hit], n[~hit] = pc[~hit], pn[~hit]
+    if obj.name == "Fuselage_Forward":
+        zone, D = beside_nose_doors(P)
+        borrow((c, n), zone & (P != 0).any(-1), good, D, 0.42)
     if obj.name == "Fuselage_Mid":
         within = lambda v, r: (v > r[0]) & (v < r[1])
-        xs, ys, zs = WING_ROOT
-        for y in (1, -1):
-            side = within(P[..., 0], xs) & within(y * P[..., 1], ys)
-            root, above = side & within(P[..., 2], zs), side & within(P[..., 2], (zs[1], zs[1] + 0.12))
-            c[root], n[root] = np.median(c[above], axis=0), np.median(n[above], axis=0)
-            c[root, :3] *= 1.05 + 0.02 * grain[root]  # the photo gets lighter and mottled higher up
+        for (xs, ys, zs), where in ((WING_ROOT, True), (GLOVE_ROOT, ~hit)):
+            for y in (1, -1):
+                side = within(P[..., 0], xs) & within(y * P[..., 1], ys)
+                root, above = side & within(P[..., 2], zs) & where, side & within(P[..., 2], (zs[1], zs[1] + 0.12))
+                c[root], n[root] = np.median(c[above], axis=0), np.median(n[above], axis=0)
+                c[root, :3] *= 1.05 + 0.02 * grain[root]  # the photo gets lighter and mottled higher up
     color.pixels.foreach_set(c.ravel())
     relief.pixels.foreach_set(n.ravel())
     for kind, img in (("color", color), ("normal", relief)):
