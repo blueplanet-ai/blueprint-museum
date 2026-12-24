@@ -160,9 +160,9 @@ def make_materials():
     material("Cabin_Screen", srgb(60, 110, 140), 0.3, 0.0, srgb(70, 140, 180), 0.6)
     material("Cabin_Seat", srgb(118, 112, 100), 0.8)
     material("Cabin_Locker", srgb(206, 206, 200), 0.7)
-    material("Gear_Metal", srgb(185, 185, 188), 0.35, 0.85)
-    material("Gear_Dark", srgb(104, 106, 108), 0.5, 0.6)
-    material("Tire", srgb(22, 22, 22), 0.9)
+    material("Gear_Metal", srgb(185, 185, 188), 0.25, 0.9)
+    finish = material("Gear_Finish", srgb(150, 150, 150), 0.6, vcol=True)  # everything painted on the gear: see PAINTS
+    bsdf_of(finish).inputs["Specular IOR Level"].default_value = 0.2
     material("Arm_White", srgb(232, 230, 222), 0.8)
     material("Arm_Joint", srgb(70, 72, 76), 0.5, 0.4)
     material("Tank_Foam", srgb(196, 104, 46), 0.85)  # sprayed-on foam insulation
@@ -1341,7 +1341,7 @@ def build_markers(root):
         "Marker_Nose_Thrusters": tuple(nose_point(2.71, -90.5)),  # the starboard thruster ports
         "Marker_OMS_Pod": (28.6, -2.87, 8.7),  # forward on the starboard pod, clear of the engines
         "Marker_Main_Engines": (35.3, -2.8, 5.3),  # beside the starboard engine's nozzle exit
-        "Marker_Main_Gear": (23.86, -4.1, 0.6),  # outboard of the starboard wheels
+        "Marker_Main_Gear": (23.87, -4.15, 0.85),  # outboard of the starboard wheels
         "Marker_Body_Flap": (35.03, -2.85, 3.15),  # starboard trailing corner, clear of the engines
     }
     for name, (px, py, pz) in points.items():
@@ -1352,69 +1352,399 @@ def build_markers(root):
         e.location = L(px, py, pz)
 
 
-def wheel(center, radius, width, axis=Vector((0, 1, 0)), segments=24):
-    prof = [(0.0, -width / 2), (radius * 0.55, -width / 2), (radius * 0.92, -width / 2), (radius, -width * 0.3),
-            (radius, width * 0.3), (radius * 0.92, width / 2), (radius * 0.55, width / 2), (0.0, width / 2)]
-    v, f = lathe(prof, segments, base=center, axis=axis)
-    mats = []
-    for c in face_centers(v, f):
-        mats.append(1 if (c - center).cross(axis).length > radius * 0.7 else 0)
-    return v, f, mats
-
-
 def cylinder_between(a, b, r, seg=10):
     a, b = Vector(a), Vector(b)
     return lathe([(0.0, 0), (r, 0), (r, (b - a).length), (0.0, (b - a).length)], seg, base=a, axis=(b - a))
 
 
-def main_gear_parts(top, axle, sign):
-    """One main gear leg as (verts, faces, material index): 0 bright metal, 1 tire, 2 dark metal."""
-    g = S.MAIN_GEAR
-    at = lambda fwd, out, z: Vector((top.x + fwd, top.y + sign * out, z))
-    knee = 1.55  # where the sliding piston comes out of the leg
-    parts = []
+# ------------------------------------------------------------------------------------------
+# Orbiter: landing gear, its doors and wells
+# ------------------------------------------------------------------------------------------
 
-    def rod(a, b, r, mat=2, seg=16):
-        parts.append((*cylinder_between(a, b, r, seg), mat))
-    rod(at(0, 0, top.z), at(0, 0, knee), 0.17, 2, 24)
-    rod(at(0, 0, knee + 0.05), at(0, 0, knee - 0.07), 0.20, 2, 24)
-    rod(at(0, 0, knee), axle, 0.115, 0, 24)
-    rod(at(0, -0.62, top.z), at(0, 0.62, top.z), 0.09)  # the pivot the leg swings on
-    for out in (-0.56, 0.56):  # V braces
-        rod(at(0, out, top.z), at(0, 0.1 * math.copysign(1, out), 2.05), 0.06)
-    rod(at(0.5, 0, top.z - 0.1), at(0.1, 0, 1.95), 0.065)  # drag brace
-    for z in (knee - 0.05, axle.z + 0.12):  # torque links, folding behind the piston
-        for out in (-0.07, 0.07):
-            rod(at(-0.12, out, z), at(-0.36, 0.0, (knee + axle.z) / 2), 0.032, 2, 8)
-    rod(at(0.14, 0.09, top.z - 0.5), at(0.14, 0.09, axle.z + 0.2), 0.018, 2, 8)  # brake line
-    rod(axle + Vector((0, -0.57, 0)), axle + Vector((0, 0.57, 0)), 0.075)
-    r, w = g["wheel_r"], g["wheel_w"]
-    for dy in (-0.31, 0.31):
-        c = axle + Vector((0, dy, 0))
-        k = 1 if dy > 0 else -1
-        y = Vector((0, k, 0))  # away from the leg
-        tire = [(0.33, -w / 2 + 0.03), (0.45, -w / 2), (0.52, -w / 2 + 0.03), (r - 0.012, -w * 0.33), (r, -w * 0.22)]
-        for q in (-0.10, 0.0, 0.10):  # grooves around the tread
-            tire += [(r, q - 0.012), (r - 0.014, q - 0.006), (r - 0.014, q + 0.006), (r, q + 0.012)]
-        tire += [(r, w * 0.22), (r - 0.012, w * 0.33), (0.52, w / 2 - 0.03), (0.45, w / 2), (0.33, w / 2 - 0.03)]
-        parts.append((*lathe(tire, 48, base=c, axis=y), 1))
-        # the wheel's outer face: rim, a dished web and the hub cap
-        parts.append((*lathe([(0.335, w / 2 - 0.05), (0.335, w / 2 - 0.005), (0.31, w / 2 - 0.005), (0.29, w / 2 - 0.07), (0.15, w / 2 - 0.09),
-                              (0.13, w / 2 - 0.02), (0.10, w / 2 + 0.01), (0.0, w / 2 + 0.01)], 40, base=c, axis=y,
-                             start_cap=False), 2))
-        for q in range(9):
-            a = 2 * math.pi * q / 9
-            p = c + Vector((math.cos(a) * 0.22, 0, math.sin(a) * 0.22))
-            rod(p + y * (w / 2 - 0.10), p + y * (w / 2 - 0.055), 0.03, 0, 8)
-        # and the brake drum on its inner face
-        parts.append((*lathe([(0.0, -w / 2 - 0.04), (0.26, -w / 2 - 0.04), (0.29, -w / 2), (0.34, -w / 2 + 0.05)], 32, base=c,
-                             axis=y, end_cap=False), 2))
+# The gear's paints. They share one material, and the vertex colors carry the paint and the shade
+# (see shade_gear), so the web page draws each part in one go.
+PAINTS = {
+    "light": srgb(210, 211, 208), "wheel": srgb(214, 214, 210), "grey": srgb(128, 129, 128), "dark": srgb(52, 53, 55),
+    "tire": srgb(30, 30, 31), "hose": srgb(24, 24, 25), "liner": srgb(46, 46, 49), "well": srgb(66, 67, 67),
+    "green": srgb(124, 121, 66), "rib": srgb(186, 181, 170), "stripe": srgb(150, 94, 82), "brake": srgb(108, 102, 94),
+}
+PAINT_NAMES = list(PAINTS)
+METAL = "metal"  # bare chromed steel, which has its own material
+
+
+def painted_object(name, parts, parent, origin=(0, 0, 0)):
+    """One object from (verts, faces, paint) parts."""
+    index = PAINT_NAMES + [METAL]
+    v, f, mi = combine([(pv, pf, index.index(paint)) for pv, pf, paint in parts])
+    obj = new_object(name, v, f, ["Gear_Finish"] * len(PAINT_NAMES) + ["Gear_Metal"], mi, parent=parent, origin=origin)
+    colors = obj.data.color_attributes.new("Color", 'FLOAT_COLOR', 'CORNER')
+    for poly in obj.data.polygons:
+        c = PAINTS.get(index[poly.material_index], (1, 1, 1, 1))
+        for k in poly.loop_indices:
+            colors.data[k].color = c
+        poly.material_index = int(index[poly.material_index] == METAL)
+    used = {poly.material_index for poly in obj.data.polygons}
+    obj.data.materials.clear()
+    for k, m in enumerate(("Gear_Finish", "Gear_Metal")):
+        if k in used:
+            obj.data.materials.append(MATS[m])
+    if used == {1}:
+        for poly in obj.data.polygons:
+            poly.material_index = 0
+    return obj
+
+
+def rod(a, b, r, paint="light", seg=16):
+    return (*cylinder_between(a, b, r, seg), paint)
+
+
+def hose(points, r, paint="hose", seg=8):
+    """A round tube along a smooth curve through the points."""
+    pts = [Vector(p) for p in points]
+    path = []
+    for k in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(k - 1, 0)], pts[k], pts[k + 1], pts[min(k + 2, len(pts) - 1)]
+        for q in range(5):
+            t = q / 5
+            path.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                               + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    path.append(pts[-1])
+    rings = []
+    side = None
+    for k, p in enumerate(path):
+        d = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized()
+        side = d.orthogonal().normalized() if side is None else (side - d * side.dot(d)).normalized()
+        up = d.cross(side)
+        rings.append([p + (side * math.cos(2 * math.pi * q / seg) + up * math.sin(2 * math.pi * q / seg)) * r for q in range(seg)])
+    return (*loft(rings), paint)
+
+
+def bar(a, b, across, width, depth, paint="light", end=None):
+    """A rectangular bar from a to b, `width` along `across` and `depth` the other way; `end` gives (width, depth) at b."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    u = (Vector(across) - d * d.dot(Vector(across))).normalized()
+    w = d.cross(u)
+    rings = [[p + u * (su * wd / 2) + w * (sw * dp / 2) for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+             for p, (wd, dp) in ((a, (width, depth)), (b, end or (width, depth)))]
+    return (*loft(rings), paint)
+
+
+def pierced_beam(a, b, across, width, depth, paint="light", end=None, holes=4, web=0.3):
+    """An I-beam from a to b, `width` along `across`: two flanges joined by a web with lightening holes."""
+    a, b = Vector(a), Vector(b)
+    length = (b - a).length
+    d = (b - a) / length
+    u = (Vector(across) - d * d.dot(Vector(across))).normalized()
+    w = d.cross(u)
+    w1, d1 = end or (width, depth)
+    half = lambda t: (width + (w1 - width) * t) / 2
+    parts = []
+    for side in (-1, 1):
+        t0 = min(width, w1) * 0.14
+        ends = [p + u * side * (h - t0 / 2) for p, h in ((a, width / 2), (b, w1 / 2))]
+        parts.append(bar(ends[0], ends[1], u, t0, depth, paint, (t0, d1)))
+    # the web: a strip of cells, each a frame around an eight-sided hole
+    thick = web * min(depth, d1) / 2
+    v, f = [], []
+    for k in range(holes):
+        t0, t1 = k / holes, (k + 1) / holes
+        corner = [(t0, -1), (t1, -1), (t1, 1), (t0, 1)]
+        outer = []
+        for (ta, sa), (tb, sb) in zip(corner, corner[1:] + corner[:1]):
+            outer += [(ta, sa), ((ta + tb) / 2, (sa + sb) / 2)]
+        tm, hm = (t0 + t1) / 2, half((t0 + t1) / 2)
+        r = min(hm * 0.62, length / holes * 0.36)
+        rings = []
+        for out in (thick, -thick):
+            ring_o = [a + d * length * t + u * s * half(t) * 0.92 + w * out for t, s in outer]
+            ring_i = []
+            for t, s in outer:
+                q = Vector(((t - tm) * length, s * hm))
+                q = q.normalized() * r * (1.12 if abs(s) == 1 and t != tm else 1.0)
+                ring_i.append(a + d * (length * tm + q.x) + u * q.y + w * out)
+            rings.append((ring_o, ring_i))
+        (o0, i0), (o1, i1) = rings
+        base = len(v)
+        v += o0 + i0 + i1 + o1
+        for q in range(8):
+            q2 = (q + 1) % 8
+            for r0 in (0, 8, 16):
+                f.append((base + r0 + q, base + r0 + q2, base + r0 + 8 + q2, base + r0 + 8 + q))
+    parts.append((v, f, paint))
     return parts
+
+
+def gear_wheel(center, out, r, width, rim, holes, main):
+    """A tire on its forged wheel; `out` is the way its outer face looks (a unit vector along y)."""
+    h = width / 2
+    parts = []
+    # rounded shoulders, and grooves around the tread
+    tire = [(rim, -h * 0.72), (rim + 0.03, -h * 0.90)]
+    side = [(0.30, 0.98), (0.55, 1.0), (0.74, 0.93), (0.87, 0.79), (0.955, 0.60), (0.99, 0.40)]
+    tire += [(rim + (r - rim) * a, -h * b) for a, b in side]
+    for q in (-0.22, 0.0, 0.22):
+        tire += [(r, h * q - 0.010), (r - 0.010, h * q - 0.006), (r - 0.010, h * q + 0.006), (r, h * q + 0.010)]
+    tire += [(rim + (r - rim) * a, h * b) for a, b in reversed(side)]
+    tire += [(rim + 0.03, h * 0.90), (rim, h * 0.72)]
+    parts.append((*lathe(tire, 56, base=center, axis=out, start_cap=False, end_cap=False), "tire"))
+    # the rim's lip, a dish with a ring of holes, and the hub
+    face = h * 0.52
+    lip = [(rim + 0.004, h * 0.70), (rim + 0.006, h * 0.86), (rim - 0.012, h * 0.88), (rim - 0.030, h * 0.80), (rim * 0.86, face)]
+    parts.append((*lathe(lip, 56, base=center, axis=out, start_cap=False, end_cap=False), "wheel"))
+    hub = rim * (0.36 if main else 0.30)
+    r1, r2 = rim * 0.52, rim * 0.74  # the holes' inner and outer edges
+    u, w = Vector((1, 0, 0)), Vector((0, 0, 1))
+    seg = holes * 6
+    at = lambda rad, k, z: center + out * z + (u * math.cos(2 * math.pi * k / seg) + w * math.sin(2 * math.pi * k / seg)) * rad
+    v, f = [], []
+    levels = [(hub, face + 0.02), (r1, face), (r2, face), (rim * 0.86, face)]
+    for rad, z in levels:
+        v += [at(rad, k, z) for k in range(seg)]
+    deep = len(v)
+    v += [at(r1, k, face - 0.05) for k in range(seg)] + [at(r2, k, face - 0.05) for k in range(seg)]
+    open_at = lambda k: k % 6 in (1, 2, 3)
+    for k in range(seg):
+        k2 = (k + 1) % seg
+        f += [(k, k2, seg + k2, seg + k), (2 * seg + k, 2 * seg + k2, 3 * seg + k2, 3 * seg + k)]
+        if not open_at(k):
+            f.append((seg + k, seg + k2, 2 * seg + k2, 2 * seg + k))
+            continue
+        f += [(seg + k, seg + k2, deep + k2, deep + k), (2 * seg + k, 2 * seg + k2, deep + seg + k2, deep + seg + k)]
+        if not open_at(k - 1):
+            f.append((seg + k, 2 * seg + k, deep + seg + k, deep + k))
+        if not open_at(k + 1):
+            f.append((seg + k2, 2 * seg + k2, deep + seg + k2, deep + k2))
+    parts.append((v, f, "wheel"))
+    parts.append((*lathe([(0.0, face - 0.055), (rim * 0.9, face - 0.055)], 40, base=center, axis=out, end_cap=False), "dark"))
+    if main:  # a domed hub cap
+        cap = [(hub, face + 0.02), (hub, face + 0.055), (hub * 0.9, face + 0.075), (hub * 0.55, face + 0.09), (0.0, face + 0.095)]
+    else:  # an open hub around the axle nut
+        cap = [(hub, face + 0.02), (hub * 0.92, face + 0.035), (hub * 0.62, face + 0.035), (hub * 0.55, face + 0.005), (0.0, face + 0.005)]
+        parts.append((*lathe([(hub * 0.42, face), (hub * 0.42, face + 0.03), (0.0, face + 0.03)], 6, base=center, axis=out), "dark"))
+    parts.append((*lathe(cap, 32, base=center, axis=out, start_cap=False), "wheel"))
+    for k in range(holes * 2):  # the bolts that hold the wheel's two halves together
+        a = 2 * math.pi * (k + 0.5) / (holes * 2)
+        p = center + (u * math.cos(a) + w * math.sin(a)) * rim * 0.80
+        parts.append(rod(p + out * (face - 0.005), p + out * (face + 0.014), rim * 0.035, "grey", 6))
+    # the inner side: a plain dish
+    parts.append((*lathe([(rim + 0.004, -h * 0.72), (rim - 0.02, -h * 0.80), (rim * 0.88, -h * 0.55), (0.05, -h * 0.55)], 40,
+                         base=center, axis=out, start_cap=False), "wheel"))
+    return parts
+
+
+def torque_link(root_at, tip_at, half_root, half_tip):
+    """Half of a torque link: an open A-frame from its pin's line (half width `half_root`) to the apex."""
+    y = Vector((0, 1, 0))
+    mid = root_at.lerp(tip_at, 0.55)
+    parts = [rod(root_at - y * (half_root + 0.02), root_at + y * (half_root + 0.02), 0.028, "grey", 12),
+             rod(tip_at - y * (half_tip + 0.02), tip_at + y * (half_tip + 0.02), 0.024, "grey", 12)]
+    for s in (-1, 1):
+        parts.append(bar(root_at + y * s * half_root, tip_at + y * s * half_tip, y, 0.035, 0.055, "light", (0.032, 0.045)))
+    half = half_root + (half_tip - half_root) * 0.55
+    parts.append(bar(mid - y * half, mid + y * half, tip_at - root_at, 0.05, 0.03))
+    return parts
+
+
+def gear_links(name, g, leg, at):
+    """The torque link's two halves, hung from the leg; animate.py folds them as the leg gets shorter."""
+    top, bottom, length = g["torque"]
+    (x0, z0), (_, z1) = top, bottom
+    apex = (x0 + math.sqrt(length ** 2 - ((z0 - z1) / 2) ** 2), (z0 + z1) / 2)
+    pivot = at(*g["pivot"])
+    w = 0.10 if g is S.MAIN_GEAR else 0.075
+    for part, a, b in (("Upper", top, apex), ("Lower", bottom, apex)):
+        a, b = at(a[0], 0, a[1]), at(b[0], 0, b[1])
+        painted_object(f"{name}_Torque_{part}", torque_link(a - pivot, b - pivot, w, 0.03), leg, origin=a - pivot)
+
+
+def build_main_gear(root, side, sign):
+    g = S.MAIN_GEAR
+    name = f"Gear_Main_{side}"
+    at = lambda x, out, z=None: L(x, sign * (g["y"] + (out if z is not None else 0.0)), out if z is None else z)
+    px, pz = g["pivot"]
+    pivot = at(px, pz)
+    y = Vector((0, sign, 0))
+    fwd, up = Vector((1, 0, 0)), Vector((0, 0, 1))
+    hw = g["half_width"]
+
+    # The leg: a forging that opens into a V, up to the two pins it swings on.
+    parts = []
+    rings = []
+    for z, hx, hy in ((1.50, 0.125, 0.125), (1.60, 0.13, 0.13), (1.64, 0.118, 0.12), (1.85, 0.115, 0.128), (2.0, 0.112, 0.165),
+                      (2.14, 0.108, 0.225), (2.24, 0.10, 0.245)):
+        ring = []
+        for k in range(28):
+            a = 2 * math.pi * k / 28
+            c, s_ = math.cos(a), math.sin(a)
+            ring.append(at(px - hx * math.copysign(abs(c) ** 0.7, c), hy * math.copysign(abs(s_) ** 0.7, s_), z))
+        rings.append(ring)
+    parts.append((*loft(rings), "light"))
+    for s in (-1, 1):
+        parts += pierced_beam(at(px, s * 0.085, 1.92), at(px, s * (hw - 0.03), pz), y, 0.10, 0.17, end=(0.19, 0.17), holes=6, web=0.35)
+        parts.append(rod(at(px, s * (hw - 0.09), pz), at(px, s * (hw + 0.05), pz), 0.095, seg=24))
+        parts.append(rod(at(px, s * (hw + 0.05), pz), at(px, s * (hw + 0.10), pz), 0.05, METAL, 20))
+    parts.append(rod(at(px, -hw, pz), at(px, hw, pz), 0.042, seg=18))
+    parts.append(rod(at(px - 0.05, -hw * 0.83, pz - 0.20), at(px - 0.05, hw * 0.83, pz - 0.20), 0.045, seg=18))
+    parts.append((*lathe([(0.105, 0.0), (0.142, 0.0), (0.142, 0.05), (0.13, 0.06)], 32, base=at(px, 1.47), end_cap=False), "grey"))
+    parts.append((*lathe([(0.099, -0.03), (0.115, -0.03), (0.115, 0.01)], 32, base=at(px, 1.47), start_cap=False, end_cap=False), "hose"))
+    bx, bz = g["brace"][2]
+    for out in (-0.065, 0.065):  # the lug the drag brace pulls on
+        parts.append(bar(at(px - 0.08, out, bz), at(bx - 0.05, out, bz), y, 0.035, 0.15, "light", (0.035, 0.09)))
+    parts.append(rod(at(bx, -0.095, bz), at(bx, 0.095, bz), 0.03, METAL, 14))
+    (lx, lz), _ = g["lock"]
+    for out in (-0.05, 0.05):
+        parts.append(bar(at(px - 0.03, out, lz), at(lx - 0.02, out, lz), y, 0.022, 0.08))
+    tx, tz = g["torque"][0]
+    parts.append(bar(at(px + 0.08, -0.05, tz), at(px + 0.08, 0.05, tz), fwd, 0.10, 0.07))
+    # the spring strut on the front, inboard
+    parts += [rod(at(px - 0.15, -0.12, 1.86), at(px - 0.15, -0.12, 2.42), 0.034), rod(at(px - 0.15, -0.12, 2.42), at(px - 0.15, -0.12, 2.80), 0.02, METAL, 12)]
+    parts += [bar(at(px - 0.05, -0.12, z), at(px - 0.17, -0.12, z), up, 0.06, 0.05) for z in (1.86, 2.80)]
+    # brake lines and wiring down the back
+    for out, r, back in ((0.10, 0.016, 0.135), (0.065, 0.011, 0.14), (-0.08, 0.013, 0.135)):
+        parts.append(hose([at(px + 0.10, out * 2.6, pz - 0.05), at(px + back, out * 1.7, 2.5), at(px + back + 0.01, out, 2.05), at(px + back, out, 1.52)], r))
+    parts += [bar(at(px + 0.13, -0.10, z), at(px + 0.13, 0.12, z), up, 0.03, 0.055, "grey") for z in (1.68, 1.95)]
+    leg = painted_object(name, parts, root, origin=pivot)
+
+    # What slides: the piston, the axle, brakes and wheels. Its parts are placed from the leg's pivot.
+    axle = at(px, g["axle_z"]) - pivot
+    here = lambda x, out, z: at(x, out, z) - pivot
+    parts = [rod(here(px, 0, 2.15), here(px, 0, 1.30), 0.098, METAL, 32)]
+    parts.append((*lathe([(0.0, 1.34), (0.122, 1.34), (0.128, 1.30), (0.128, 1.22), (0.112, 1.19), (0.112, 1.02), (0.135, 0.97),
+                          (0.135, 0.74), (0.10, 0.70), (0.0, 0.70)], 32, base=here(px, 0, 0)), "light"))
+    parts.append((*lathe([(0.12, 0.0), (0.133, 0.0), (0.133, 0.03), (0.12, 0.03)], 32, base=here(px, 0, 1.10), start_cap=False, end_cap=False), "dark"))
+    parts.append(rod(axle - y * 0.60, axle + y * 0.60, 0.062, "grey", 20))
+    parts.append(rod(axle - y * 0.20, axle + y * 0.20, 0.10, "light", 24))
+    bx, bz = g["torque"][1]
+    parts.append(bar(here(px + 0.09, -0.05, bz), here(px + 0.09, 0.05, bz), fwd, 0.09, 0.07))
+    for s in (-1, 1):
+        out = y * s
+        # the brake: a pressure plate with eight pistons, then a stack of discs that reaches into the wheel
+        stack = [(0.0, 0.155), (0.20, 0.155), (0.235, 0.165), (0.235, 0.195), (0.20, 0.198)]
+        parts.append((*lathe(stack, 40, base=axle, axis=out), "light"))
+        for k in range(4):
+            z = 0.200 + 0.030 * k
+            parts.append((*lathe([(0.12, z), (0.225, z), (0.225, z + 0.017), (0.12, z + 0.017)], 40, base=axle, axis=out), "brake" if k % 2 else "dark"))
+            parts.append((*lathe([(0.205, z + 0.017), (0.205, z + 0.030)], 40, base=axle, axis=out, start_cap=False, end_cap=False), "hose"))
+        for k in range(8):
+            a = 2 * math.pi * (k + 0.5) / 8
+            c = axle + (fwd * math.cos(a) + up * math.sin(a)) * 0.175
+            parts.append(rod(c + out * 0.115, c + out * 0.157, 0.030, "grey", 12))
+        parts.append(hose([here(px + 0.13, s * 0.09, 1.28), here(px + 0.20, s * 0.13, 1.16), here(px + 0.17, s * 0.145, 1.03),
+                           here(px + 0.12, s * 0.135, 0.99)], 0.013))
+        parts.append(hose([here(px + 0.09, s * 0.12, 1.24), here(px + 0.15, s * 0.17, 1.12), here(px + 0.05, s * 0.15, 1.03)], 0.010))
+        parts += gear_wheel(axle + out * g["wheel_y"], out, g["wheel_r"], g["wheel_w"], 0.300, 10, True)
+    painted_object(f"{name}_Piston", parts, leg)
+    gear_links(name, g, leg, at)
+
+    # The drag brace: a V from the top of the well to its knee, then a pierced beam to the leg.
+    (ux, uz), (kx, kz), (ax, az) = g["brace"]
+    parts = [rod(at(ux, -hw - 0.04, uz), at(ux, hw + 0.04, uz), 0.045, seg=18)]
+    for s in (-1, 1):
+        parts += pierced_beam(at(ux, s * (hw - 0.03), uz), at(kx - 0.07, s * 0.075, kz + 0.10), y, 0.13, 0.10, end=(0.10, 0.09), holes=6)
+        parts.append(rod(at(ux, s * (hw - 0.08), uz), at(ux, s * (hw + 0.02), uz), 0.075, seg=20))
+        parts.append(bar(at(kx - 0.09, s * 0.075, kz + 0.12), at(kx, s * 0.075, kz), y, 0.04, 0.11))
+        parts.append(rod(at(kx, s * 0.055, kz), at(kx, s * 0.10, kz), 0.055, seg=18))
+    t = 0.72  # a cross piece above the knee
+    cx, cz, cw = ux + (kx - ux) * t, uz + (kz - uz) * t, hw + (0.075 - hw) * t
+    parts.append(bar(at(cx, -cw, cz), at(cx, cw, cz), fwd, 0.07, 0.05))
+    painted_object(f"{name}_Brace_Upper", parts, root, origin=at(ux, uz))
+    parts = pierced_beam(at(kx + 0.02, kz - 0.03), at(ax - 0.02, az + 0.03), fwd + up, 0.10, 0.075, end=(0.085, 0.06), holes=8)
+    parts.append(rod(at(kx, -0.05, kz), at(kx, 0.05, kz), 0.05, seg=18))
+    parts.append(rod(at(ax, -0.045, az), at(ax, 0.045, az), 0.045, seg=18))
+    painted_object(f"{name}_Brace_Lower", parts, root, origin=at(kx, kz))
+
+    # The lock link between the knee and the leg.
+    (lx, lz), length = g["lock"]
+    knee, end = at(kx, kz), at(lx, lz)
+    mid = fold(knee, end, length, length, up)
+    for part, a, b in (("Front", knee, mid), ("Back", end, mid)):
+        parts = [bar(a, b, y, 0.05, 0.055), rod(a - y * 0.035, a + y * 0.035, 0.038, seg=14), rod(b - y * 0.035, b + y * 0.035, 0.034, "grey", 14)]
+        painted_object(f"{name}_Lock_{part}", parts, root, origin=a)
+
+
+def build_nose_gear(root):
+    g = S.NOSE_GEAR
+    name = "Gear_Nose"
+    at = lambda x, out, z=None: L(x, out if z is not None else 0.0, out if z is None else z)
+    px, pz = g["pivot"]
+    pivot = at(px, pz)
+    y, fwd, up = Vector((0, 1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))
+    hw = g["half_width"]
+
+    # The leg: the strut's housing, side braces up to its pins, and the steering collar.
+    parts = [(*lathe([(0.0, 3.70), (0.075, 3.70), (0.088, 3.68), (0.088, 3.50), (0.082, 3.48), (0.082, 3.02), (0.10, 3.0), (0.10, 2.93),
+                      (0.118, 2.91), (0.118, 2.80), (0.105, 2.79), (0.105, 2.72), (0.12, 2.71), (0.12, 2.65), (0.09, 2.64)], 32,
+                     base=at(px, 0), end_cap=False), "light")]
+    parts.append((*lathe([(0.086, 2.62), (0.10, 2.62), (0.10, 2.65)], 32, base=at(px, 0), start_cap=False, end_cap=False), "hose"))
+    for s in (-1, 1):
+        parts.append(rod(at(px, s * 0.06, 2.98), at(px, s * (hw - 0.02), pz - 0.02), 0.034, seg=16))
+        parts.append(rod(at(px, s * 0.07, 3.36), at(px, s * (hw - 0.03), pz), 0.024, seg=12))
+        parts.append(rod(at(px, s * (hw - 0.07), pz), at(px, s * (hw + 0.02), pz), 0.062, seg=20))
+        parts.append(rod(at(px, s * (hw + 0.02), pz), at(px, s * (hw + 0.06), pz), 0.035, METAL, 16))
+        # the steering actuators, either side of the collar
+        parts.append(rod(at(px - 0.17, s * 0.135, 2.755), at(px + 0.10, s * 0.135, 2.755), 0.036, seg=16))
+        parts.append(rod(at(px - 0.23, s * 0.135, 2.755), at(px - 0.17, s * 0.135, 2.755), 0.018, METAL, 12))
+        parts.append(bar(at(px - 0.03, s * 0.06, 2.755), at(px - 0.03, s * 0.15, 2.755), up, 0.07, 0.10, "grey"))
+    parts.append(rod(at(px, -hw, pz), at(px, hw, pz), 0.040, seg=18))
+    # the taxi light's bracket and a valve box on the starboard side
+    parts.append((*box(NOSE_X - px + 0.33, -0.15, 2.76, 0.18, 0.11, 0.14), "light"))
+    parts.append(bar(at(px - 0.08, -0.12, 2.80), at(px - 0.25, -0.15, 2.78), up, 0.07, 0.03, "grey"))
+    parts.append((*box(NOSE_X - px - 0.14, -0.02, 2.88, 0.09, 0.15, 0.13), "grey"))
+    bx, bz = g["brace"][2]
+    for out in (-0.055, 0.055):
+        parts.append(bar(at(px - 0.06, out, bz), at(bx - 0.035, out, bz), y, 0.026, 0.11, "light", (0.026, 0.07)))
+    parts.append(rod(at(bx, -0.075, bz), at(bx, 0.075, bz), 0.024, METAL, 12))
+    tx, tz = g["torque"][0]
+    parts.append(bar(at(px + 0.09, -0.05, tz), at(px + 0.09, 0.05, tz), fwd, 0.09, 0.06))
+    for out, r in ((0.05, 0.012), (-0.045, 0.010), (0.075, 0.008)):
+        parts.append(hose([at(px + 0.06, out * 3, 3.66), at(px + 0.10, out * 1.4, 3.40), at(px + 0.105, out, 3.10), at(px + 0.135, out, 2.92)], r))
+    leg = painted_object(name, parts, root, origin=pivot)
+
+    here = lambda x, out, z: at(x, out, z) - pivot
+    axle = here(px, 0, g["axle_z"])
+    parts = [rod(here(px, 0, 3.40), here(px, 0, 2.60), 0.080, METAL, 32)]
+    parts.append((*lathe([(0.0, 2.62), (0.084, 2.62), (0.084, 2.42), (0.105, 2.36), (0.112, 2.33), (0.112, 2.24), (0.085, 2.20), (0.0, 2.20)], 32,
+                         base=here(px, 0, 0)), "light"))
+    parts.append(rod(axle - y * 0.16, axle + y * 0.16, 0.058, "light", 20))
+    parts.append(rod(axle - y * 0.34, axle + y * 0.34, 0.040, "grey", 16))
+    bx, bz = g["torque"][1]
+    parts.append(bar(here(px + 0.09, -0.05, bz), here(px + 0.09, 0.05, bz), fwd, 0.10, 0.06))
+    parts.append(rod(here(px - 0.10, 0, 2.27), here(px - 0.17, 0, 2.26), 0.028, "grey", 12))  # the towing lug
+    for s in (-1, 1):
+        parts += gear_wheel(axle + y * s * g["wheel_y"], y * s, g["wheel_r"], g["wheel_w"], 0.215, 8, False)
+    painted_object(f"{name}_Piston", parts, leg)
+    gear_links(name, g, leg, at)
+
+    (ux, uz), (kx, kz), (ax, az) = g["brace"]
+    parts = [rod(at(ux, -hw + 0.03, uz), at(ux, hw - 0.03, uz), 0.040, seg=18)]
+    for s in (-1, 1):
+        parts.append(bar(at(ux, s * (hw - 0.07), uz), at(kx, s * 0.055, kz), y, 0.06, 0.085, end=(0.045, 0.075)))
+        parts.append(rod(at(kx, s * 0.035, kz), at(kx, s * 0.075, kz), 0.042, seg=16))
+        parts.append(rod(at(ux, s * (hw - 0.12), uz), at(ux, s * (hw - 0.04), uz), 0.060, seg=18))
+    t = 0.75
+    cx, cz, cw = ux + (kx - ux) * t, uz + (kz - uz) * t, (hw - 0.07) + (0.055 - hw + 0.07) * t
+    parts.append(bar(at(cx, -cw, cz), at(cx, cw, cz), fwd, 0.05, 0.04))
+    painted_object(f"{name}_Brace_Upper", parts, root, origin=at(ux, uz))
+    parts = pierced_beam(at(kx, kz), at(ax, az), fwd + up, 0.07, 0.055, end=(0.06, 0.05), holes=5)
+    parts.append(rod(at(kx, -0.032, kz), at(kx, 0.032, kz), 0.040, seg=16))
+    parts.append(rod(at(ax, -0.035, az), at(ax, 0.035, az), 0.036, seg=16))
+    painted_object(f"{name}_Brace_Lower", parts, root, origin=at(kx, kz))
+
+
+def fold(a, b, la, lb, toward):
+    """The knee of two links, `la` long from a and `lb` long from b, on the side that `toward` points to."""
+    d = b - a
+    dist = min(d.length, la + lb)
+    along = d.normalized()
+    t = (la ** 2 - lb ** 2 + dist ** 2) / (2 * dist)
+    side = (toward - along * toward.dot(along)).normalized()
+    return a + along * t + side * math.sqrt(max(la ** 2 - t ** 2, 0.0))
 
 
 def hung_door(root, name, mount_name, rows, pivots, thickness):
     """A door cut from the skin, as rows of points. It hangs from a mount on the line between the two
-    `pivots` that slopes with the belly, so it can swing about its own edge."""
+    `pivots` that slopes with the belly, so it can swing about it."""
     front, back = pivots
     mount = bpy.data.objects.new(mount_name, None)
     mount.empty_display_size = 0.2
@@ -1427,52 +1757,153 @@ def hung_door(root, name, mount_name, rows, pivots, thickness):
     door = new_object(name, dv, grid_faces(len(rows), len(rows[0]), closed=False), ["Tile_Black"], parent=mount,
                       solidify=thickness)
     orient_outward(door)
+    return door, to_mount
 
 
-def build_gear(root):
-    """Landing gear, each with its pivot at the top so it can swing up into its well."""
-    g, w = S.MAIN_GEAR, S.MAIN_WELL
-    for side, sign in (("Left", 1), ("Right", -1)):
-        top = L(g["x"], sign * g["y"], g["top_z"])
-        axle = L(g["x"], sign * g["y"], g["wheel_r"])
-        v, f, mi = combine(main_gear_parts(top, axle, sign))
-        new_object(f"Gear_Main_{side}", v, f, ["Gear_Metal", "Tire", "Gear_Dark"], mi, parent=root, origin=top)
-        # the well: walls and a ceiling, open at the bottom
-        low, high = main_well(sign, 2.0, w["top_z"])
-        steps = [0.0, 0.25, 0.5, 0.75]
-        rim = [a.lerp(b, t) for a, b in zip(low, low[1:] + low[:1]) for t in steps]
-        for p in rim:
-            p.z = wing_surface_at(NOSE_X - p.x, abs(p.y))[1] + 0.005
-        lid = [min(w["top_z"], wing_surface_at(NOSE_X - p.x, abs(p.y))[0] - 0.08) for p in rim]  # under the wing's top
-        v, f = loft([rim, [Vector((p.x, p.y, z)) for p, z in zip(rim, lid)]], cap_start=False)
-        new_object(f"Fuselage_Main_Wheel_Well_{side}", v, f, ["Gear_Well"], parent=root)
-        # its door, hinged along the outboard edge
-        gap = 0.012
-        (x0, x1), (y0, y1) = w["x"], w["y"]
-        rows = []
-        for k in range(21):
-            x = x0 + gap + (x1 - x0 - 2 * gap) * k / 20
-            ys = [y1 - gap - (y1 - y0 - 2 * gap) * j / 10 for j in range(11)]
-            rows.append([L(x, sign * y, wing_surface_at(x, y)[1]) for y in ys])
-        hung_door(root, f"Gear_Door_Main_{side}", f"Gear_Door_Main_Mount_{side}", rows, (rows[0][0], rows[-1][0]), 0.05)
-    n = S.NOSE_GEAR
-    top = L(n["x"], 0, n["top_z"])
-    axle = L(n["x"], 0, n["axle_z"])
+def door_lining(door, to_mount, rows, edge, panel, frame, lines, extra=()):
+    """The door's inner face: a lining a little above the skin with frames along `lines`, each a list of
+    (share of the length, share of the width) points and a paint. `edge` is the lining's margin, in meters."""
+    n, m = len(rows) - 1, len(rows[0]) - 1
+
+    def spot(u, v, h):
+        i, j = min(int(u * n), n - 1), min(int(v * m), m - 1)
+        s, t = u * n - i, v * m - j
+        p = rows[i][j].lerp(rows[i][j + 1], t).lerp(rows[i + 1][j].lerp(rows[i + 1][j + 1], t), s)
+        du, dv = rows[i + 1][j] - rows[i][j], rows[i][j + 1] - rows[i][j]
+        normal = du.cross(dv).normalized()
+        return to_mount @ (p + normal * math.copysign(h, normal.z))
+    length = sum((b[m // 2] - a[m // 2]).length for a, b in zip(rows, rows[1:]))
+    width = sum((b - a).length for a, b in zip(rows[n // 2], rows[n // 2][1:]))
+    eu, ev = edge / length, edge / width
     parts = []
-    sv, sf = cylinder_between(top, axle + Vector((0, 0, 0.2)), 0.12)
-    parts.append((sv, sf, [0] * len(sf)))
-    av, af = cylinder_between(axle + Vector((0, -0.4, 0)), axle + Vector((0, 0.4, 0)), 0.07)
-    parts.append((av, af, [0] * len(af)))
-    for dy in (-0.22, 0.22):
-        wv, wf, wm = wheel(axle + Vector((0, dy, 0)), n["wheel_r"], n["wheel_w"])
-        parts.append((wv, wf, wm))
-    v, f, mi = [], [], []
-    for pv, pf, pm in parts:
-        o = len(v)
-        v.extend(pv)
-        f.extend(tuple(i + o for i in face) for face in pf)
-        mi.extend(pm)
-    new_object("Gear_Nose", v, f, ["Gear_Metal", "Tire"], mi, parent=root, origin=top)
+    nu, nv = 14, 6
+    rings = []
+    for h in (0.03, panel):
+        rings.append([spot(eu + (1 - 2 * eu) * i / nu, ev + (1 - 2 * ev) * j / nv, h) for i in range(nu + 1) for j in range(nv + 1)])
+    top = grid_faces(nu + 1, nv + 1, closed=False)
+    count = len(rings[0])
+    rim = [j for j in range(nv + 1)] + [i * (nv + 1) + nv for i in range(1, nu + 1)] + \
+        [nu * (nv + 1) + j for j in range(nv - 1, -1, -1)] + [i * (nv + 1) for i in range(nu - 1, 0, -1)]
+    faces = [tuple(q + count for q in f) for f in top] + top
+    faces += [(a, b, b + count, a + count) for a, b in zip(rim, rim[1:] + rim[:1])]
+    parts.append((rings[0] + rings[1], faces, "liner"))
+    for points, wide, paint in lines:
+        dense = []
+        for (u0, v0), (u1, v1) in zip(points, points[1:]):
+            k = max(1, int(max(abs(u1 - u0) * n, abs(v1 - v0) * m)))
+            dense += [(u0 + (u1 - u0) * q / k, v0 + (v1 - v0) * q / k) for q in range(k)]
+        dense.append(points[-1])
+        rings = []
+        for k, (u, v) in enumerate(dense):
+            a, b = dense[max(k - 1, 0)], dense[min(k + 1, len(dense) - 1)]
+            du, dv = (b[0] - a[0]) * length, (b[1] - a[1]) * width
+            q = math.hypot(du, dv)
+            su, sv = -dv / q * wide / 2 / length, du / q * wide / 2 / width
+            rings.append([spot(u + su, v + sv, panel - 0.01), spot(u + su, v + sv, frame), spot(u - su, v - sv, frame), spot(u - su, v - sv, panel - 0.01)])
+        parts.append((*loft(rings), paint))
+    for u, v, su, sv, h, paint in extra:  # fittings: boxes on the lining
+        c = [spot(u + a * su / length / 2, v + b * sv / width / 2, z) for z in (panel - 0.01, h) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        parts.append(([*c], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], paint))
+    return parts, spot
+
+
+def build_main_door(root, side, sign):
+    """The main gear's door. It hangs from goosenecks on a hinge line outboard of its edge and above it."""
+    gap = 0.012
+    (x0, x1), (y0, y1) = S.MAIN_WELL["x"], S.MAIN_WELL["y"]
+    rows = []
+    for k in range(21):
+        x = x0 + gap + (x1 - x0 - 2 * gap) * k / 20
+        ys = [y1 - gap - (y1 - y0 - 2 * gap) * j / 10 for j in range(11)]
+        rows.append([L(x, sign * y, wing_surface_at(x, y)[1]) for y in ys])
+    out, up = S.MAIN_DOOR_HINGE
+    off = Vector((0, sign * out, up))
+    door, to_mount = hung_door(root, f"Gear_Door_Main_{side}", f"Gear_Door_Main_Mount_{side}", rows,
+                               (rows[0][0] + off, rows[-1][0] + off), 0.05)
+    v0, v1 = 0.035, 0.965
+    lines = [([(0.014, v0), (0.986, v0), (0.986, v1), (0.014, v1), (0.014, v0)], 0.035, "green")]
+    lines += [([(u, v0), (u, v1)], 0.028, "green") for u in (0.17, 0.44, 0.71, 0.88)]
+    lines += [([(0.17, 0.5), (0.44, 0.5)], 0.024, "green"), ([(0.17, 0.32), (0.27, 0.46), (0.36, 0.46), (0.44, 0.30)], 0.022, "green")]
+    fittings = [(u, 0.978, 0.05, 0.05, 0.105, "dark") for u in (0.03, 0.25, 0.5, 0.75, 0.97)]  # latches along the free edge
+    rod_x, _, rod_in = S.MAIN_DOOR_ROD
+    ru, rv = (rod_x - x0) / (x1 - x0), rod_in / (y1 - y0)
+    fittings.append((ru, rv, 0.09, 0.08, 0.13, "light"))
+    parts, spot = door_lining(door, to_mount, rows, 0.02, 0.065, 0.085, lines, fittings)
+    for u in (0.125, 0.46, 0.83):  # goosenecks from the lining around the well's edge to the hinge line
+        x = x0 + (x1 - x0) * u
+        hinge = to_mount @ (rows[0][0].lerp(rows[-1][0], u) + off)
+        p = [spot(u, 0.13, 0.07), spot(u, 0.05, 0.12), spot(u, 0.02, 0.20)]
+        p.append((p[2] + hinge) / 2 + Vector((0, 0, 0.05)))
+        p.append(hinge)
+        for a, b in zip(p, p[1:]):
+            parts.append(bar(a, b, (1, 0, 0), 0.06, 0.045, "green"))
+        parts.append(rod(hinge - Vector((0.05, 0, 0)), hinge + Vector((0.05, 0, 0)), 0.03, "grey", 12))
+    painted_object(f"Gear_Door_Main_Lining_{side}", parts, door)
+    # the rod that pulls the door shut: a cylinder in the well and a rod on the door, which animate.py aims at each other
+    ry, rz = S.MAIN_DOOR_ROD[1]
+    inside = L(rod_x, sign * ry, rz)
+    on_door = to_mount.inverted() @ spot(ru, rv, 0.13)
+    way = (on_door - inside).normalized()
+    painted_object(f"Gear_Door_Main_Cylinder_{side}", [rod(inside, inside + way * 0.42, 0.030), rod(inside - way * 0.03, inside + way * 0.04, 0.042, "grey", 12)],
+                   root, origin=inside)
+    e = bpy.data.objects.new(f"Gear_Door_Main_Rod_End_{side}", None)  # where the rod holds the door
+    e.empty_display_size = 0.05
+    bpy.data.collections["Orbiter"].objects.link(e)
+    e.parent, e.location = door, spot(ru, rv, 0.13)
+    painted_object(f"Gear_Door_Main_Rod_{side}", [rod(on_door, on_door - way * 0.58, 0.018, METAL, 12), rod(on_door, on_door - way * 0.05, 0.030, "grey", 12)],
+                   root, origin=on_door)
+
+
+def build_main_well(root, side, sign):
+    """The well: walls and a ceiling, open at the bottom, with frames, pipes and the brace's brackets."""
+    (x0, x1), (y0, y1) = S.MAIN_WELL["x"], S.MAIN_WELL["y"]
+    top_z = S.MAIN_WELL["top_z"]
+    floor = lambda x, y: wing_surface_at(x, y)[1]
+    lid = lambda x, y: min(top_z, wing_surface_at(x, y)[0] - 0.08)  # under the wing's top
+    at = lambda x, y, z: L(x, sign * y, z)
+    low, _ = main_well(sign, 2.0, top_z)
+    rim = [a.lerp(b, t) for a, b in zip(low, low[1:] + low[:1]) for t in [k / 8 for k in range(8)]]
+    levels = []
+    for t in (0.0, 0.12, 0.35, 0.65, 1.0):
+        ring = []
+        for p in rim:
+            x, y = NOSE_X - p.x, abs(p.y)
+            z0 = floor(x, y) + 0.005
+            ring.append(Vector((p.x, p.y, z0 + (lid(x, y) - z0) * t)))
+        levels.append(ring)
+    parts = [(*loft(levels, cap_start=False, cap_end=False), "well")]
+    grid = [(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * j / 8) for i in range(9) for j in range(9)]
+    parts.append(([at(x, y, lid(x, y)) for x, y in grid], grid_faces(9, 9, closed=False), "well"))
+    # the opening's frame, in green primer
+    e = 0.022
+    corners = [(x0 + e, y0 + e), (x1 - e, y0 + e), (x1 - e, y1 - e), (x0 + e, y1 - e)]
+    for (xa, ya), (xb, yb) in zip(corners, corners[1:] + corners[:1]):
+        for k in range(6):
+            xs, ys = [xa + (xb - xa) * q / 6 for q in (k, k + 1)], [ya + (yb - ya) * q / 6 for q in (k, k + 1)]
+            parts.append(bar(at(xs[0], ys[0], floor(xs[0], ys[0]) + 0.05), at(xs[1], ys[1], floor(xs[1], ys[1]) + 0.05), (0, 0, 1), 0.07, 0.03, "green"))
+    # upright frames on both side walls, and their beams across the ceiling
+    for k in range(1, 8):
+        x = x0 + (x1 - x0) * k / 8
+        for y in (y0 + 0.02, y1 - 0.02):
+            parts.append(bar(at(x, y, floor(x, y) + 0.08), at(x, y, lid(x, y) - 0.02), (1, 0, 0), 0.05, 0.035, "grey"))
+        if k not in (2, 3, 4):  # the stowed wheels fill the height here
+            parts.append(bar(at(x, y0 + 0.02, lid(x, y0) - 0.01), at(x, y1 - 0.02, lid(x, y1) - 0.01), (1, 0, 0), 0.05, 0.02, "grey"))
+    for y, dz, r, paint in ((y0 + 0.055, 0.30, 0.016, "light"), (y0 + 0.055, 0.36, 0.012, "light"), (y0 + 0.055, 0.44, 0.02, "hose"),
+                            (y1 - 0.055, 0.40, 0.014, "light"), (y1 - 0.055, 0.47, 0.02, "hose")):
+        parts.append(hose([at(x, y, floor(x, y) + dz) for x in (x0 + 0.05, x0 + 1.0, x0 + 2.0, x0 + 2.9, x1 - 0.05)], r, paint))
+    for x, y, sx, sy, sz, paint in ((23.2, y0 + 0.10, 0.45, 0.16, 0.25, "grey"), (23.55, y1 - 0.10, 0.30, 0.15, 0.20, "dark"),
+                                    (22.55, y0 + 0.09, 0.30, 0.13, 0.20, "light"), (24.16, 3.1, 0.18, 0.40, 0.22, "dark"), (24.18, 3.85, 0.14, 0.30, 0.3, "grey")):
+        parts.append((*box(NOSE_X - x, sign * y, lid(x, y) - 0.24, sx, sy, sz), paint))
+    g = S.MAIN_GEAR
+    for (px, pz), half in ((g["pivot"], g["half_width"] + 0.09), (g["brace"][0], g["half_width"] + 0.05)):  # what the pins turn in
+        for s in (-1, 1):
+            y = g["y"] + s * half
+            wall = y0 if s < 0 else y1
+            parts.append(bar(at(px, y, pz), at(px, wall, pz), (0, 0, 1), 0.16, 0.16, "light", (0.26, 0.24)))
+    painted_object(f"Fuselage_Main_Wheel_Well_{side}", parts, root)
+
+
+def build_nose_doors(root):
     # The nose doors are the piece of skin that the wheel well's opening leaves out, in two halves.
     xs = well_stations()
     for side, sign in (("Left", 1), ("Right", -1)):
@@ -1481,9 +1912,23 @@ def build_gear(root):
             edge = well_edge(x)
             across = [edge + 0.5 + (179.6 - edge - 0.5) * k / 8 for k in range(9)]
             rows.append([L(*nose_point(x, sign * a)) for a in across])
-        hung_door(root, f"Gear_Door_Nose_{side}", f"Gear_Door_Nose_Mount_{side}", rows, (rows[0][0], rows[-1][0]), 0.045)
-    # The well itself: walls up from the opening's edge to a flat ceiling.
+        door, to_mount = hung_door(root, f"Gear_Door_Nose_{side}", f"Gear_Door_Nose_Mount_{side}", rows, (rows[0][0], rows[-1][0]), 0.045)
+        lines = [([(0.012, 0.05), (0.988, 0.05), (0.988, 0.90), (0.012, 0.90), (0.012, 0.05)], 0.075, "rib")]
+        lines += [([(0.02, 0.42), (0.98, 0.42)], 0.065, "rib")]
+        lines += [([(u, 0.05), (u, 0.90)], 0.035, "rib") for u in (0.17, 0.34, 0.51, 0.68, 0.85)]
+        count = 40  # the striped seal along the edge where the doors meet
+        lines += [([(k / count, 0.965), ((k + 1) / count, 0.965)], 0.03, "stripe" if k % 2 else "rib") for k in range(count)]
+        parts, spot = door_lining(door, to_mount, rows, 0.02, 0.06, 0.085, lines)
+        for u in (0.09, 0.42, 0.72):  # the hinge arms
+            parts.append(bar(spot(u, 0.62, 0.08), spot(u, 0.10, 0.17), (1, 0, 0), 0.05, 0.05, "light", (0.06, 0.07)))
+            parts.append(bar(spot(u, 0.10, 0.17), spot(u, 0.04, 0.07), (1, 0, 0), 0.06, 0.07, "light"))
+        painted_object(f"Gear_Door_Nose_Lining_{side}", parts, door)
+
+
+def build_nose_well(root):
+    """Walls up from the opening's edge to a flat ceiling, with frames, pipes and the brace's brackets."""
     w = S.NOSE_WELL
+    xs = well_stations()
     rim = [(x, nose_point(x, well_edge(x))) for x in xs]
     port = [L(*p) for _, p in rim]
     ends = [[L(*nose_point(x, a)) for a in [well_edge(x) + (180.0 - well_edge(x)) * k / 6 for k in range(1, 7)]]
@@ -1491,8 +1936,83 @@ def build_gear(root):
     flip = lambda p: Vector((p.x, -p.y, p.z))
     ring = port + ends[0] + [flip(p) for p in reversed(ends[0][:-1])] + [flip(p) for p in reversed(port)]
     ring += [flip(p) for p in ends[1]] + list(reversed(ends[1][:-1]))
-    v, f = loft([ring, [Vector((p.x, p.y, w["top_z"])) for p in ring]], cap_start=False)
-    new_object("Fuselage_Nose_Wheel_Well", v, f, ["Gear_Well"], parent=root)
+    levels = [[Vector((p.x, p.y, p.z + (w["top_z"] - p.z) * t)) for p in ring] for t in (0.0, 0.12, 0.35, 0.65, 1.0)]
+    parts = [(*loft(levels, cap_start=False), "well")]
+    x0, x1, half, top = w["x0"], w["x1"], w["y"], w["top_z"]
+    for k in range(1, 9):
+        x = x0 + (x1 - x0) * k / 9
+        low = nose_point(x, well_edge(x)).z
+        for s in (-1, 1):
+            parts.append(bar(L(x, s * (half - 0.02), low + 0.06), L(x, s * (half - 0.02), top - 0.02), (1, 0, 0), 0.045, 0.035, "grey"))
+        parts.append(bar(L(x, -half, top - 0.03), L(x, half, top - 0.03), (1, 0, 0), 0.05, 0.06, "grey"))
+    for a, b in zip(rim, rim[1:]):  # the opening's frame
+        for s in (-1, 1):
+            parts.append(bar(L(a[0], s * (a[1].y - 0.015), a[1].z + 0.035), L(b[0], s * (b[1].y - 0.015), b[1].z + 0.035), (0, 0, 1), 0.05, 0.025, "rib"))
+    for s, y, z, r, paint in ((1, 0.055, 4.55, 0.016, "light"), (1, 0.055, 4.62, 0.012, "light"), (-1, 0.055, 4.50, 0.02, "hose"), (-1, 0.055, 4.58, 0.014, "light")):
+        parts.append(hose([L(x, s * (half - y), z) for x in (x0 + 0.03, 1.8, 2.8, x1 - 0.03)], r, paint))
+    for x, y, z, sx, sy, sz, paint in ((3.0, 0.40, 4.78, 0.5, 0.3, 0.26, "grey"), (3.05, -0.38, 4.80, 0.4, 0.32, 0.22, "dark"), (2.0, 0.0, 4.85, 0.3, 0.5, 0.14, "grey"),
+                                       (1.02, 0.25, 4.55, 0.16, 0.3, 0.35, "dark"), (1.02, -0.22, 4.60, 0.14, 0.34, 0.3, "grey")):
+        parts.append((*box(NOSE_X - x, y, z, sx, sy, sz), paint))
+    g = S.NOSE_GEAR
+    for (px, pz), pin in ((g["pivot"], g["half_width"] + 0.05), (g["brace"][0], g["half_width"] - 0.02)):
+        for s in (-1, 1):
+            parts.append(bar(L(px, s * pin, pz), L(px, s * half, pz), (0, 0, 1), 0.12, 0.12, "light", (0.22, 0.20)))
+    painted_object("Fuselage_Nose_Wheel_Well", parts, root)
+
+
+def shade_gear():
+    """Darken the gear's vertex colors where little of the sky is in view, since the web page casts no soft shade."""
+    bpy.context.view_layer.update()
+    # with the doors hanging open, as they are whenever the gear shows
+    doors = [(bpy.data.objects[f"Gear_Door_{w}_{s}"], a) for w, a in (("Main", 96), ("Nose", 88)) for s in ("Left", "Right")]
+    for door, angle in doors:
+        door.rotation_euler.x = math.radians(angle if door.name.endswith("Left") else -angle)
+    dg = bpy.context.evaluated_depsgraph_get()
+    painted = [o for o in bpy.data.objects if o.type == 'MESH' and any(m and m.name == "Gear_Finish" for m in o.data.materials)]
+    around = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(("Gear_", "Fuselage_", "Wing_"))]
+    verts, faces = [], []
+    for o in around:
+        e = o.evaluated_get(dg)
+        mesh = e.to_mesh()
+        base = len(verts)
+        verts += [e.matrix_world @ v.co for v in mesh.vertices]
+        faces += [tuple(base + i for i in p.vertices) for p in mesh.polygons]
+        e.to_mesh_clear()
+    tree = BVHTree.FromPolygons(verts, faces)
+    ways = []
+    for k in range(20):  # evenly spread over a dome, more of them near its top
+        z = math.sqrt((k + 0.5) / 20)
+        a = k * 2.399963
+        ways.append(Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)))
+    for o in painted:
+        m = o.matrix_world
+        turn = m.to_3x3().normalized()
+        colors = o.data.color_attributes["Color"].data
+        known = {}
+        for k, loop in enumerate(o.data.loops):
+            n = (turn @ o.data.corner_normals[k].vector).normalized()
+            key = (loop.vertex_index, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+            if key not in known:
+                p = m @ o.data.vertices[loop.vertex_index].co + n * 0.012
+                spin = n.to_track_quat('Z', 'X').to_matrix()
+                seen = sum(1.0 if (hit := tree.ray_cast(p, spin @ w, 1.6)[3]) is None else 0.35 * min(hit / 1.6, 1.0) for w in ways) / len(ways)
+                known[key] = 0.10 + 0.90 * seen ** 0.8
+            c = colors[k].color
+            colors[k].color = (c[0] * known[key], c[1] * known[key], c[2] * known[key], 1.0)
+    for door, _ in doors:
+        door.rotation_euler.x = 0.0
+
+
+def build_gear(root):
+    """Landing gear, each leg with its pivot at the top so it can swing up into its well."""
+    for side, sign in (("Left", 1), ("Right", -1)):
+        build_main_gear(root, side, sign)
+        build_main_well(root, side, sign)
+        build_main_door(root, side, sign)
+    build_nose_gear(root)
+    build_nose_doors(root)
+    build_nose_well(root)
+    shade_gear()
 
 
 def orient_outward(obj):

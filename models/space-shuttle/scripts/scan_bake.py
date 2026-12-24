@@ -25,6 +25,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shapes as S  # noqa: E402
 import texture  # noqa: E402  (UV unwrapping and the baked-material setup)
 
 MODEL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -251,23 +252,39 @@ def np_matrix(m):
     return np.array([list(row) for row in m])
 
 
-def borrow(maps, zone, good, D, shift):
-    """Cover a zone of the maps with the clean skin found `shift` meters farther from the centerline."""
+def beside_main_doors(P):
+    """How much to cover (0 to 1) of the wing's underside along the main gear doors' hinges, where the scan
+    shows the open wells, and a mask of the clean skin behind it."""
+    import numpy as np
+    to_drawing = np_matrix(bpy.data.objects["Orbiter"].matrix_world.inverted())
+    D = P @ to_drawing[:3, :3].T + to_drawing[:3, 3]
+    x, y = 18.52 - D[..., 0], abs(D[..., 1])
+    (x0, x1), (_, y1), _ = S.MAIN_WELL.values()
+    below = (y > y1 - 0.05) & (y < y1 + 0.45) & (D[..., 2] < 3.4)
+    fade = lambda v, a, b: np.clip((b - v) / (b - a), 0, 1)  # 1 up to a, 0 from b on
+    cover = fade(y, y1 + 0.32, y1 + 0.42) * fade(x, x1 - 0.05, x1 + 0.1) * fade(-x, 0.0 - x0, 0.1 - x0)
+    return cover * below, below & (x > x1 + 0.25) & (x < x1 + 5.0), D
+
+
+def borrow(maps, cover, near, D, out=0.0, aft=0.0):
+    """Cover part of the maps with the clean skin of `near` that lies `out` meters farther from the
+    centerline and `aft` meters behind. `cover` says how much, 0 to 1."""
     import numpy as np
     from mathutils.kdtree import KDTree
-    near = good & ~zone & (D[..., 0] > 14.0) & (D[..., 0] < 18.2) & (D[..., 2] < 5.0)
     rows, cols = np.nonzero(near)
     tree = KDTree(len(rows))
     for k, p in enumerate(D[near].tolist()):
         tree.insert(p, k)
     tree.balance()
+    zone = cover > 0
     at = np.argwhere(zone)
+    share = cover[zone][:, None].astype(np.float32)
     pick = []
     for x, y, z in D[zone].tolist():
         side = 1 if y > 0 else -1
-        pick.append(tree.find((x, y + side * shift, z + shift * 0.5))[1])
+        pick.append(tree.find((x - aft, y + side * out, z + out * 0.5))[1])
     for a in maps:
-        a[at[:, 0], at[:, 1]] = a[rows[pick], cols[pick]]
+        a[at[:, 0], at[:, 1]] += (a[rows[pick], cols[pick]] - a[at[:, 0], at[:, 1]]) * share
 
 
 def door_edge(obj, P):
@@ -414,7 +431,11 @@ def bake_part(obj, scan, size):
     c[miss], n[miss] = pc[miss], pn[miss]
     if obj.name == "Fuselage_Forward":
         zone, D = beside_nose_doors(P)
-        borrow((c, n), zone & (P != 0).any(-1), good, D, 0.42)
+        near = good & ~zone & (D[..., 0] > 14.0) & (D[..., 0] < 18.2) & (D[..., 2] < 5.0)
+        borrow((c, n), zone & (P != 0).any(-1), near, D, out=0.42)
+    if obj.name in ("Wing_Left", "Wing_Right"):
+        cover, near, D = beside_main_doors(P)
+        borrow((c, n), cover * (P != 0).any(-1), near & good, D, aft=BORROWED_FROM + 0.2)
     if obj.name == "Fuselage_Mid":
         within = lambda v, r: (v > r[0]) & (v < r[1])
         for (xs, ys, zs), where in ((WING_ROOT, True), (GLOVE_ROOT, ~hit)):

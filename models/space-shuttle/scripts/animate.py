@@ -138,7 +138,14 @@ def fcurves(obj):
 # Poses
 # ------------------------------------------------------------------------------------------
 
-MAIN_CONTACT = B.L(S.MAIN_GEAR["x"], 0.0, 0.0)  # under the main wheels, in the orbiter's frame
+def contact(gear):
+    """Where a leg's tires meet the runway, in the orbiter's frame, with its weight on them."""
+    lean = math.radians(S.LANDED_PITCH_DEG)
+    r = gear["wheel_r"]
+    return B.L(gear["pivot"][0] - r * math.sin(lean), 0.0, gear["axle_z"] - r * math.cos(lean))
+
+
+MAIN_CONTACT, NOSE_CONTACT = contact(S.MAIN_GEAR), contact(S.NOSE_GEAR)
 LAYOUT = B.stack_layout()
 ORBIT = Matrix.Translation((20.0, 0.0, 150.0))
 
@@ -152,13 +159,111 @@ def ground_pose(cx, cz, pitch_deg):
 LANDED_X = MAIN_CONTACT.x
 LANDING = [(0, (-74.0, 17.0, 4.0)),  # in view of the web page's camera from the first frame
             (39, (-62.0, 12.0, 0.0)), (63, (-25.0, 2.0, -6.0)),
-           (73, (-14.0, 0.0, -7.0)), (81, (-8.5, 0.0, -2.0)), (85, (-6.4, 0.0, S.LANDED_PITCH_DEG)),
+           (73, (-14.0, 0.25, -7.0)), (81, (-8.5, 0.0, -2.0)), (85, (-6.4, 0.0, S.LANDED_PITCH_DEG - 1.0)),
            (89, (LANDED_X, 0.0, S.LANDED_PITCH_DEG))]
 
 
 def landing_pose(df):
     cx, cz, p = track(LANDING, df)
     return ground_pose(cx, cz, p)
+
+
+# ------------------------------------------------------------------------------------------
+# Landing gear (in the orbiter's frame)
+# ------------------------------------------------------------------------------------------
+
+DOOR_OPEN = {"Main": 96.0, "Nose": 88.0}
+GEAR_DOWN, GEAR_UP = 760, 790  # Explore's own copy of the motion, with the orbiter parked
+
+
+def gear_motion(t):
+    """(how far the doors are open, how far the legs are down), each 0 to 1, at `t` from stowed (0) to down (1)."""
+    return min(t / 0.36, 1.0), smooth((t - 0.30) / 0.70)
+
+
+def leg_stretch(gear, at_contact, f):
+    """How far a leg reaches below its loaded length: fully in the air, less once its tires touch the runway."""
+    p = root_matrix(f) @ at_contact
+    down = root_matrix(f).to_3x3() @ Vector((0, 0, -1))
+    return min(max(p.z / -down.z, 0.0), gear["stretch"])
+
+
+def parked_stretch(gear, at_contact, down):
+    """The same for Explore, where the legs fold with the orbiter parked: only as far as the runway allows."""
+    lean = math.radians(S.LANDED_PITCH_DEG)
+    up = Vector((-math.sin(lean), 0, math.cos(lean)))
+    pivot = B.L(gear["pivot"][0], 0.0, gear["pivot"][1])
+    turn = Matrix.Rotation(math.radians(-gear["stowed"] * (1 - down)), 3, 'Y')
+    axle = pivot + turn @ Vector((0, 0, gear["axle_z"] - gear["pivot"][1]))
+    drop = -(turn @ Vector((0, 0, -1))).dot(up)  # how much lower the tires get per meter of stretch
+    clear = (axle - at_contact).dot(up) - gear["wheel_r"]
+    return min(clear / drop, gear["stretch"]) if drop > 0.01 else gear["stretch"]
+
+
+def aim(obj, frame, at, toward, rest_at, rest_toward):
+    """Key a link that was built from rest_at toward rest_toward, so that it runs from `at` toward `toward`."""
+    turn = (rest_toward - rest_at).rotation_difference(toward - at)
+    key_matrix(obj, frame, Matrix.Translation(at) @ turn.to_matrix().to_4x4())
+
+
+def key_leg(name, gear, side, frame, down, stretch):
+    """Pose one leg, its piston, torque link and braces."""
+    up = Vector((0, 0, 1))
+    at = lambda p: B.L(p[0], side * gear["y"], p[1])
+    pivot = at(gear["pivot"])
+    swing = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(-gear["stowed"] * (1 - down)), 4, 'Y')
+    key_matrix(OBJ[name], frame, swing)
+    slide = Vector((0, 0, -stretch))
+    key_matrix(OBJ[f"{name}_Piston"], frame, Matrix.Translation(slide))
+    top, bottom, half = gear["torque"]
+    a, b0 = at(top) - pivot, at(bottom) - pivot
+    aft = Vector((-1, 0, 0))
+    rest, apex = B.fold(a, b0, half, half, aft), B.fold(a, b0 + slide, half, half, aft)
+    aim(OBJ[f"{name}_Torque_Upper"], frame, a, apex, a, rest)
+    aim(OBJ[f"{name}_Torque_Lower"], frame, b0 + slide, apex, b0, rest)
+    # the drag brace: its knee breaks upward as the leg swings forward
+    top, knee0, end0 = (at(p) for p in gear["brace"])
+    end = swing @ (end0 - pivot)
+    knee = B.fold(top, end, (knee0 - top).length, (end0 - knee0).length, up)
+    aim(OBJ[f"{name}_Brace_Upper"], frame, top, knee, top, knee0)
+    aim(OBJ[f"{name}_Brace_Lower"], frame, knee, end, knee0, end0)
+    if "lock" in gear:
+        end0, half = at(gear["lock"][0]), gear["lock"][1]
+        end = swing @ (end0 - pivot)
+        rest, mid = B.fold(knee0, end0, half, half, up), B.fold(knee, end, half, half, up)
+        aim(OBJ[f"{name}_Lock_Front"], frame, knee, mid, knee0, rest)
+        aim(OBJ[f"{name}_Lock_Back"], frame, end, mid, end0, rest)
+
+
+def key_gear_doors(frame, open_share):
+    for where, wide in DOOR_OPEN.items():
+        for side, sign in (("Left", 1), ("Right", -1)):
+            key_euler(OBJ[f"Gear_Door_{where}_{side}"], frame, (sign * wide * open_share, 0, 0))
+    for side, sign in (("Left", 1), ("Right", -1)):
+        door, cylinder, rod = (OBJ[f"Gear_Door_Main_{part}{side}"] for part in ("", "Cylinder_", "Rod_"))
+        on_door = Vector(OBJ[f"Gear_Door_Main_Rod_End_{side}"].location)
+        mount = door.parent.matrix_basis
+        end = lambda share: mount @ Matrix.Translation(door.location) @ Matrix.Rotation(math.radians(sign * DOOR_OPEN["Main"] * share), 4, 'X') @ on_door
+        well = B.L(S.MAIN_DOOR_ROD[0], sign * S.MAIN_DOOR_ROD[1][0], S.MAIN_DOOR_ROD[1][1])
+        aim(cylinder, frame, well, end(open_share), well, end(0.0))
+        aim(rod, frame, end(open_share), well, end(0.0), well)
+
+
+def key_gear():
+    """Down for the rollout, stowed until the landing, then lowered; and once more for Explore's buttons."""
+    legs = [("Gear_Main_Left", S.MAIN_GEAR, 1, MAIN_CONTACT), ("Gear_Main_Right", S.MAIN_GEAR, -1, MAIN_CONTACT),
+            ("Gear_Nose", S.NOSE_GEAR, 0, NOSE_CONTACT)]
+    t_of = {f: (f - 670) / 18 for f in range(670, 689)}  # in the glide, a moment before touchdown
+    t_of |= {f: 1.0 for f in (1, 90, *range(689, 721))}
+    t_of |= {f: (GEAR_UP - f) / (GEAR_UP - GEAR_DOWN) for f in range(GEAR_DOWN, GEAR_UP + 1)}
+    t_of[91] = 0.0
+    for f in sorted(t_of):
+        doors, down = gear_motion(t_of[f])
+        for name, gear, side, touch in legs:
+            in_air = 91 <= f <= 720
+            stretch = leg_stretch(gear, touch, f) if in_air else max(parked_stretch(gear, touch, down), 0.0)
+            key_leg(name, gear, side, f, down, stretch)
+        key_gear_doors(f, doors)
 
 
 MATED = (Matrix.Translation(LAYOUT["orbiter"]) @ Matrix.Rotation(math.radians(-90), 4, 'Y'))
@@ -289,7 +394,7 @@ EXPLORE_MOTIONS = {
 
 def key_explore_motions():
     scene = bpy.context.scene
-    scene.frame_end = 760
+    scene.frame_end = GEAR_UP
     for obj in bpy.data.objects:
         for prefix, (a, b) in EXPLORE_MOTIONS.items():
             if obj.name.startswith(prefix):
@@ -323,18 +428,7 @@ def main():
             key_matrix(OBJ["Booster_Left"], f, booster_matrix(f, 1))
             key_matrix(OBJ["Booster_Right"], f, booster_matrix(f, -1))
 
-    # Landing gear: stowed is swung 88 degrees forward into the wells; doors drop open first.
-    # The gear also shifts as it folds, (forward, up), to lie clear of its well's walls.
-    for name, shift in (("Gear_Main_Left", (-0.27, 0.17)), ("Gear_Main_Right", (-0.27, 0.17)), ("Gear_Nose", (0.0, 0.95))):
-        g = OBJ[name]
-        base = g.location.copy()
-        for frame, angle in ((1, 0), (90, 0), (91, -88), (674, -88), (686, 0)):
-            key_euler(g, frame, (0, angle, 0), loc=base + (Vector((shift[0], 0, shift[1])) if angle else Vector()))
-    for name, wide in (("Gear_Door_Main_Left", 97), ("Gear_Door_Main_Right", -97),
-                       ("Gear_Door_Nose_Left", 88), ("Gear_Door_Nose_Right", -88)):
-        d = OBJ[name]
-        for frame, angle in ((1, wide), (90, wide), (91, 0), (671, 0), (677, wide)):
-            key_euler(d, frame, (angle, 0, 0))
+    key_gear()
 
     # Payload bay doors open in orbit and close before reentry.
     for name, sign in (("Doors_Port", -1), ("Doors_Starboard", 1)):

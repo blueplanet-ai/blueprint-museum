@@ -6,7 +6,9 @@ stay out of sight. Changes nothing; run it after build_model.py and animate.py:
 
 1. Every state of the engines, body flap and rudder in Explore is tested against the body, tail and pods, and
    against every state of the other moving parts.
-2. The orbiter is looked at from thousands of random directions with the gear down, the gear up and the
+2. The landing gear is followed frame by frame as it folds, in the Timeline and in Explore: no leg, brace or wheel
+   may cut the wing, the body, a well or a door.
+3. The orbiter is looked at from thousands of random directions with the gear down, the gear up and the
    controls swung; the robot arm, the payload bay, the tops of the wheel wells and stowed landing gear must not show.
 """
 import itertools
@@ -17,6 +19,9 @@ import sys
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shapes as S  # noqa: E402
 
 MODEL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATES = (730, 740, 750)  # the Explore states' frames: one way, rest, the other way
@@ -71,6 +76,45 @@ def crossings(scene, root):
     return found
 
 
+def tree_away_from(names, root, dg, pins):
+    """Like tree_of, without the faces that turn in a bracket: those close to one of `pins`."""
+    verts, faces = [], []
+    for name in names:
+        e = bpy.data.objects[name].evaluated_get(dg)
+        mesh = e.to_mesh()
+        m = root.matrix_world.inverted() @ e.matrix_world
+        base = len(verts)
+        verts += [m @ v.co for v in mesh.vertices]
+        for p in mesh.polygons:
+            c = m @ p.center
+            if all((c - q).length > 0.24 for q in pins):
+                faces.append(tuple(base + i for i in p.vertices))
+        e.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, faces)
+
+
+def gear_crossings(scene, root):
+    found = {}
+    legs = [("Gear_Main_Left", S.MAIN_GEAR, 1), ("Gear_Main_Right", S.MAIN_GEAR, -1), ("Gear_Nose", S.NOSE_GEAR, 1)]
+    meshes = [o.name for o in bpy.data.objects if o.type == 'MESH']
+    dg = bpy.context.evaluated_depsgraph_get()
+    around = {n: tree_of([n], root, dg) for n in meshes if n.startswith(("Wing_Left", "Wing_Right", "Fuselage_")) and "Elevon" not in n
+              and "Shield" not in n}
+    for frame in (*range(670, 690), *range(760, 791, 2)):
+        scene.frame_set(frame)
+        dg = bpy.context.evaluated_depsgraph_get()
+        doors = {n: tree_of([n], root, dg) for n in meshes if n.startswith("Gear_Door_")}
+        for name, gear, side in legs:
+            pins = [Vector((18.52 - x, side * gear["y"] + s * (gear["half_width"] + 0.05), z))
+                    for x, z in (gear["pivot"], gear["brace"][0]) for s in (-1, 1)]
+            tree = tree_away_from([n for n in meshes if n.startswith(name)], root, dg, pins)
+            for other, t in [*around.items(), *doors.items()]:
+                n = len(tree.overlap(t))
+                if n:
+                    found.setdefault((name, other), []).append((frame, n))
+    return [f"{a} cuts {b} at frames {hits[0][0]} to {hits[-1][0]} (up to {max(n for _, n in hits)} faces)" for (a, b), hits in found.items()]
+
+
 def showing_through(scene, root, rays=60000):
     found = []
     outside = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(("Env_", "Prop_", "Tank_", "Booster_"))]
@@ -97,7 +141,7 @@ def main():
     if not bpy.data.filepath:
         bpy.ops.wm.open_mainfile(filepath=os.path.join(MODEL_DIR, "space_shuttle.blend"))
     scene, root = bpy.context.scene, bpy.data.objects["Orbiter"]
-    problems = crossings(scene, root) + showing_through(scene, root)
+    problems = crossings(scene, root) + gear_crossings(scene, root) + showing_through(scene, root)
     for p in problems:
         print("PROBLEM:", p)
     print(f"{len(problems)} problems" if problems else "All clear")

@@ -21,7 +21,7 @@ ground: [Env_, Prop_Lakebed, Prop_Pad_Surface]
 moving:
   - { name: Payload bay doors, states: [Closed, Open], objects: [Doors_], frames: [360, 400] }
   - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
-  - { name: Landing gear, states: [Down, Up], objects: [Gear_], frames: [690, 668] }
+  - { name: Landing gear, states: [Down, Up], objects: [Gear_], frames: [760, 790] }
   - { name: Drag chute, states: [Packed, Out], objects: [Prop_Drag_Chute], frames: [700, 713], reveal: true }
   - { name: Elevons, states: [Up, Level, Down], rest: 1, objects: [Elevon_Hinge_], frames: [730, 740, 750] }
   - { name: Body flap, states: [Up, Level, Down], rest: 1, objects: [BodyFlap_Hinge], frames: [730, 740, 750] }
@@ -101,6 +101,7 @@ hotspots:
   - label: Main landing gear
     object: Gear_Main_Right
     marker: Marker_Main_Gear
+    view: { position: [-10.6, 1.5, -0.6], target: [-5.3, 1.7, 3.5] }
     text: The orbiter landed as a glider at about 215 mph. It had no engine power for a second try.
   - label: Body flap
     object: BodyFlap
