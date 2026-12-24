@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { categories } from '../../site.config';
-import { getModels, assetPath, assetUrl, pageUrl, base, type Model } from '../../lib/models';
+import { getModels, getHistory, assetPath, assetUrl, pageUrl, base, type Model } from '../../lib/models';
 
 export async function getStaticPaths() {
   const models = await getModels();
@@ -14,6 +14,15 @@ interface Props { model: Model; next?: Model }
 const { model, next } = Astro.props;
 const d = model.data;
 const { Content } = await render(model);
+const history = await getHistory(model);
+const licenses: Record<string, string> = {
+  'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+  'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
+  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
+};
 const category = categories[d.category as keyof typeof categories];
 const config = {
   model: d.model ? assetUrl(model, d.model) : '',
@@ -49,6 +58,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
           <button role="tab" data-mode="explore" aria-selected="true">Explore</button>
           {d.parts.length > 0 && <button role="tab" data-mode="inside" aria-selected="false">Inside</button>}
           {d.timeline && <button role="tab" data-mode="timeline" aria-selected="false">Timeline</button>}
+          {history && <button role="tab" data-mode="history" aria-selected="false">History</button>}
         </div>
       )}
     </div>
@@ -80,6 +90,33 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             <button data-reset aria-label="Back to the starting view (H)" data-tip="Back to the starting view" data-key="H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10" /></svg></button>
           </div>
           <p class="hint" data-hint>Drag to turn · Scroll or pinch to zoom · Right-drag to pan</p>
+          {history && (
+            <div class="history" data-history hidden>
+              {history.milestones.map((m, i) => (
+                <div class="history-pictures" data-history-pictures hidden={i > 0}>
+                  {m.pictures.map((p, j) => (
+                    <figure data-history-picture hidden={j > 0}>
+                      <a class="history-frame" href={assetUrl(model, p.file)} target="_blank" rel="noopener" title="Open full size"><img src={assetUrl(model, p.file)} alt={p.alt} loading="lazy" /></a>
+                      <figcaption>
+                        {p.caption}
+                        <span class="credit">
+                          {p.license && !p.basedOn ? 'Photo' : 'Drawing'}: {p.credit}
+                          {p.license && <>, {licenses[p.license] ? <a href={licenses[p.license]} target="_blank" rel="noopener">{p.license}</a> : p.license.toLowerCase()}</>}{p.basedOn && `, after ${p.basedOn}`}{p.url && <>, <a href={p.url} target="_blank" rel="noopener">source</a></>}.{p.changes && ` ${p.changes}`}
+                        </span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                  {m.pictures.length > 1 && (
+                    <div class="seg history-views" role="group" aria-label="Pictures">
+                      {m.pictures.map((p, j) => <button data-history-view aria-pressed={j === 0 ? 'true' : 'false'}>{p.label}</button>)}
+                    </div>
+                  )}
+                </div>
+              ))}
+              <button class="history-step previous" data-history-previous aria-label="Previous milestone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+              <button class="history-step next" data-history-next aria-label="Next milestone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+            </div>
+          )}
         </div>
 
         <aside class="panel">
@@ -150,6 +187,19 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
               </dialog>
             </div>
           )}
+
+          {history && (
+            <div data-panel="history" aria-live="polite" hidden>
+              {history.milestones.map((m, i) => (
+                <div data-history-story hidden={i > 0}>
+                  <div class="phase-date">{m.date}</div>
+                  <h2 class="phase-title">{i + 1}. {m.title}</h2>
+                  <p class="phase-desc">{m.text}</p>
+                  {m.points.length > 0 && <ul class="phase-bullets">{m.points.map(t => <li>{t}</li>)}</ul>}
+                </div>
+              ))}
+            </div>
+          )}
         </aside>
         {d.timeline && (
           <div class="timeline-bar" data-panel="timeline" hidden>
@@ -157,6 +207,15 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             <div class="tl-controls">
               <button class="btn btn-primary small" data-autoplay aria-pressed="false">Play all phases</button>
               <button class="chip" data-labels-toggle aria-pressed="true">Labels</button>
+            </div>
+          </div>
+        )}
+        {history && (
+          <div class="timeline-bar" data-panel="history" hidden>
+            <div class="milestones history-strip" style={`--count: ${history.milestones.length}`}>
+              {history.milestones.map((m, i) => (
+                <button class="milestone" data-history-go aria-pressed={i === 0 ? 'true' : 'false'}><span class="yr">{m.when}</span><span class="nm">{m.short}</span></button>
+              ))}
             </div>
           </div>
         )}
@@ -209,8 +268,10 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
 
 <script>
   import { createViewer } from '../../scripts/viewer/viewer';
+  import { createHistory } from '../../scripts/viewer/history';
   const root = document.querySelector<HTMLElement>('[data-viewer]');
   if (root) {
+    createHistory(document.querySelector('main')!);
     const status = root.querySelector<HTMLElement>('[data-status]')!;
     const webgl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
     // The mode tabs sit above the viewer section, so the viewer works on the whole page.
@@ -330,6 +391,32 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .tl-controls { display: flex; gap: 10px; flex-wrap: wrap; }
   .small { padding: 10px 18px; font-size: 14px; }
 
+  /* History: pictures cover the stage, so the 3D view and its buttons step aside. */
+  .stage:global(.history-on) > :not(.history):not(.stage-tools) { visibility: hidden; }
+  .history { position: absolute; inset: 0; padding-top: 60px; background: #0a0c10; } /* the buttons sit above the picture, not on it */
+  .stage:global(.history-on) .stage-tools { z-index: 1; }
+  .history[hidden], .history [hidden] { display: none; }
+  .history-pictures, .history figure { height: 100%; margin: 0; }
+  .history figure { display: flex; flex-direction: column; }
+  .history-frame { display: block; flex: 1; min-height: 0; }
+  .history-frame img { width: 100%; height: 100%; object-fit: contain; }
+  .history figcaption { padding: 9px 16px 11px; font-size: 13px; line-height: 1.45; color: #d6d2c8; background: var(--surface-2); border-top: 1px solid var(--line); }
+  .history .credit { display: block; margin-top: 2px; font-size: 12px; color: var(--faint); }
+  .history .credit a { color: inherit; text-decoration: underline; }
+  .history-views { position: absolute; left: 12px; top: 10px; max-width: calc(100% - 170px); margin: 0; overflow-x: auto; }
+  .history-views button { flex: none; padding: 8px 12px; font-size: 13px; }
+  .history-step { position: absolute; top: 12px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: rgba(13,15,20,.8); color: #fff; cursor: pointer; display: grid; place-items: center; }
+  .history-step:hover:not(:disabled) { border-color: #6a6f7d; }
+  .history-step:disabled { opacity: .3; cursor: default; }
+  .history-step.previous { right: 104px; }
+  .history-step.next { right: 60px; }
+  .history-step svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .history-strip { position: relative; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+  @media (max-width: 1100px) {
+    .history-strip { display: flex; overflow-x: auto; padding-bottom: 6px; }
+    .history-strip .milestone { flex: 0 0 104px; }
+  }
+
   .block { padding-top: 56px; }
   .block h2 { font-size: 30px; margin-bottom: 18px; }
   .specs { display: flex; flex-wrap: wrap; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin: 0; }
@@ -350,6 +437,8 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   @media (max-width: 760px) {
     .shell { gap: 12px; }
     .stage { flex: 1 1 100%; position: sticky; top: 8px; z-index: 4; height: clamp(300px, 52svh, 460px); box-shadow: 0 0 0 9px var(--bg); }
+    .history-step { display: none; } /* the milestone strip is right below */
+    .history-views { max-width: calc(100% - 70px); }
     .panel { order: 3; flex: 1 1 100%; max-height: none; overflow: visible; }
     .timeline-bar { order: 2; }
     .milestones { display: flex; overflow-x: auto; padding-bottom: 6px; }

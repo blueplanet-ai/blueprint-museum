@@ -10,7 +10,7 @@ A growing digital museum of famous structures and machines, built in Blender and
 | :--- | :--- | :--- |
 | [Golden Gate Bridge](https://blueplanet-ai.github.io/blueprint-museum/models/golden-gate-bridge/) | Open: Explore, Inside, Timeline | [`models/golden-gate-bridge`](./models/golden-gate-bridge/) |
 | [Space Shuttle Discovery](https://blueplanet-ai.github.io/blueprint-museum/models/space-shuttle/) | Open: Explore, Inside, Timeline | [`models/space-shuttle`](./models/space-shuttle/) |
-| [McLaren MP4/4](https://blueplanet-ai.github.io/blueprint-museum/models/mclaren-mp4-4/) | Open: Explore, Inside | [`models/mclaren-mp4-4`](./models/mclaren-mp4-4/) |
+| [McLaren MP4/4](https://blueplanet-ai.github.io/blueprint-museum/models/mclaren-mp4-4/) | Open: Explore, Inside, History | [`models/mclaren-mp4-4`](./models/mclaren-mp4-4/) |
 | Boeing 747, Artemis SLS and Orion, Great Pyramid, Eiffel Tower | Planned | [`models/`](./models/) |
 
 ## Working on the site
@@ -25,7 +25,7 @@ npm run build      # build the site into dist/
 
 - `models/<slug>/exhibit.md`: each exhibit's content. See [adding a model](./docs/adding-a-model.md).
 - `src/site.config.ts`: the museum's name, description and categories.
-- `src/scripts/viewer/`: the 3D viewer (Three.js) with its Explore, Inside and Timeline modes.
+- `src/scripts/viewer/`: the 3D viewer (Three.js) with its Explore, Inside, Timeline and History modes.
 - `tools/prepare-assets.mjs`: copies renders and compresses models into `public/models/` before each build.
 
 The site deploys to GitHub Pages from `main` through [GitHub Actions](./.github/workflows/deploy.yml).
@@ -36,4 +36,4 @@ The site deploys to GitHub Pages from `main` through [GitHub Actions](./.github/
 
 - **Code** (the site, viewer and tools): [MIT](./LICENSE).
 - **Models, renders and writing** (`.blend` and `.glb` files, renders, timelines and exhibit text): [CC BY-NC 4.0](./LICENSE-CONTENT). Share and adapt them for non-commercial use with credit to "Chuhee Lee, Blueprint Museum".
-- **Historical photos** in `models/*/photos/`: public domain, credited in each folder's `CREDITS.md`.
+- **Photos** in `models/*/photos/`: public domain or Creative Commons, with the photographer and license in each folder's `CREDITS.md`. The MP4/4 track maps are CC BY-SA 4.0.

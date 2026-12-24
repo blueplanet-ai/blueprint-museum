@@ -1,0 +1,355 @@
+{
+  "milestones": [
+    {
+      "when": "1987",
+      "short": "Honda deal",
+      "date": "September 1987",
+      "title": "Honda picks McLaren",
+      "text": "At the Italian Grand Prix in September 1987, Honda announced it would stop supplying engines to Williams a year early. McLaren's boss, Ron Dennis, then revealed that he had won the Honda engines for 1988, and a new driver to go with them: Ayrton Senna, who would leave Lotus to join Alain Prost.",
+      "points": [
+        "Honda's turbo V6 was the best engine in Formula One",
+        "Prost was already a two-time World Champion with McLaren",
+        "1988 would be the last season for turbo engines"
+      ],
+      "pictures": [
+        {
+          "file": "photos/senna_lotus_1987-07-24.jpg",
+          "label": "Senna",
+          "alt": "Ayrton Senna in Lotus overalls, pulling on his fireproof balaclava",
+          "caption": "Ayrton Senna as a Lotus driver, getting ready at Hockenheim on July 24, 1987, weeks before the news.",
+          "credit": "Mauritz Antin, JOKA archive, Finnish Heritage Agency",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_West_German_Formula_One_Grand_Prix_in_Hockenheim_in_1987_(JOKAMAA2F-2).tif",
+          "changes": "Cropped."
+        },
+        {
+          "file": "photos/dennis_senna_1988-08-05.jpg",
+          "label": "With Dennis",
+          "alt": "Ron Dennis and Ayrton Senna talking in the pits",
+          "caption": "Ron Dennis and Senna a year later, talking over practice times in Hungary on August 5, 1988.",
+          "credit": "Mauritz Antin, JOKA archive, Finnish Heritage Agency",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Hungarian_Formula_One_Grand_Prix_in_Budapest_in_1988_(JOKAMAA2H-4).tif",
+          "changes": "Cropped."
+        }
+      ]
+    },
+    {
+      "when": "Winter 1987",
+      "short": "Design",
+      "date": "Winter 1987–88",
+      "title": "Designing a very low car",
+      "text": "The rules for 1988 cut the fuel for a race from 195 to 150 litres, so the tank could shrink. Honda set the crankshaft 28 mm lower than before. Steve Nichols led the design of a car that used both to sit lower than any McLaren before it, with the driver lying almost flat.",
+      "points": [
+        "Technical director Gordon Murray says the low shape grew from his 1986 Brabham BT55",
+        "Nichols says it came from McLaren's own 1987 car and the new rules",
+        "They still disagree about who deserves the credit"
+      ],
+      "pictures": [
+        {
+          "file": "drawings/low_car.png",
+          "label": "How it got low",
+          "alt": "See-through side view of the MP4/4 marking the reclined seat, the fuel cell and the Honda engine",
+          "caption": "The low engine, the smaller fuel cell and the reclined seat, drawn from this museum's 3D model.",
+          "credit": "Blueprint Museum"
+        },
+        {
+          "file": "photos/brabham_bt55.jpg",
+          "label": "Brabham BT55",
+          "alt": "A white and dark blue Brabham BT55, a very low Formula One car, on display",
+          "caption": "Gordon Murray's low-line Brabham BT55 of 1986, photographed in 2025.",
+          "credit": "Calreyn88",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:1986_Brabham-BMW_BT55.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Mar 23",
+      "short": "First laps",
+      "date": "March 23, 1988",
+      "title": "First laps at Imola",
+      "text": "The MP4/4 was late. It reached the Imola circuit in Italy on the last day of the last test, eleven days before the first race. It was fast at once: Senna lapped about two seconds quicker than the nearest rival, and kept going as the light faded.",
+      "points": [
+        "\"Ayrton didn't want to stop,\" test team manager Indy Lall remembered",
+        "Mechanics were still finishing the cars in Brazil on race weekend"
+      ],
+      "pictures": [
+        {
+          "file": "photos/imola_aerial.jpg",
+          "label": "From the air",
+          "alt": "The Imola circuit winding through green hills beside the town",
+          "caption": "The Imola circuit from the air, in a photo from about 2010. No free photo of the test itself is known.",
+          "credit": "Marpol",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Autodromo_aerea_poster.jpg"
+        },
+        {
+          "file": "drawings/map_imola.png",
+          "label": "Track map",
+          "alt": "Map of the Imola circuit as it was in 1988",
+          "caption": "Imola as it was in 1988, before its fastest corners were slowed down.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Autodromo_Enzo_e_Dino_Ferrari_Pre-1994_Layout.png",
+          "basedOn": "SimGC1"
+        }
+      ]
+    },
+    {
+      "when": "Apr 3",
+      "short": "Brazil",
+      "date": "April 3, 1988",
+      "title": "A win first time out",
+      "text": "Prost won the car's first race, in Rio de Janeiro, by 9.9 seconds. Senna had qualified fastest, but his gear selector broke on the parade lap. He started from the pits in the spare car, climbed through the field, and was then disqualified for changing cars too late.",
+      "points": [
+        "Prost beat Gerhard Berger's Ferrari",
+        "It was Senna's first race for McLaren, at home in Brazil"
+      ],
+      "pictures": [
+        {
+          "file": "photos/prost_1988-08-05.jpg",
+          "label": "Prost",
+          "alt": "Alain Prost sitting in his McLaren behind its small windscreen",
+          "caption": "Alain Prost in his McLaren, photographed later that season in Hungary on August 5, 1988.",
+          "credit": "Mauritz Antin, JOKA archive, Finnish Heritage Agency",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Alain_Prost_at_the_1988_Hungarian_Grand_Prix.tiff",
+          "changes": "Cropped."
+        }
+      ]
+    },
+    {
+      "when": "May 15",
+      "short": "Monaco",
+      "date": "May 15, 1988",
+      "title": "The Monaco that Senna lost",
+      "text": "In qualifying, Senna was 1.4 seconds faster than Prost in the same car, a huge gap on so short a lap. In the race he was leading easily when, on lap 67, he lost concentration and hit the barrier at Portier. Prost drove past to win.",
+      "points": [
+        "Senna's pole lap: 1 minute 23.998 seconds",
+        "He crashed with 11 laps to go"
+      ],
+      "pictures": [
+        {
+          "file": "drawings/map_monaco.png",
+          "label": "Track map",
+          "alt": "Map of the Monaco street circuit in 1988, with Portier marked near the tunnel",
+          "caption": "The Monaco circuit in 1988. Senna hit the barrier at Portier, just before the tunnel.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_1986.png",
+          "basedOn": "Mario30095"
+        },
+        {
+          "file": "photos/monaco_portier_2022.jpg",
+          "label": "Portier today",
+          "alt": "The corner at Portier in Monaco, a city street with barriers being set up",
+          "caption": "Portier in May 2022, being prepared for that year's race.",
+          "credit": "crash71100",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Portier_(54776722436).jpg"
+        }
+      ]
+    },
+    {
+      "when": "Jun 12",
+      "short": "Canada",
+      "date": "June 12, 1988",
+      "title": "Teammates at war",
+      "text": "By June the only car that could beat an MP4/4 was the other MP4/4. In Montreal, Prost led from the start until Senna dived past him at the hairpin on lap 19 as they came up to slower cars. Senna won by 5.9 seconds, with Prost second.",
+      "points": [
+        "Senna started from pole position",
+        "It was the car's fifth win from five races"
+      ],
+      "pictures": [
+        {
+          "file": "photos/senna_canada_1988.jpg",
+          "label": "Senna",
+          "alt": "Ayrton Senna in the white and red number 12 McLaren, turning over a kerb",
+          "caption": "Senna in the MP4/4 at the 1988 Canadian Grand Prix.",
+          "credit": "Paul Lannuier",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ayrton_Senna_1988_Canada.jpg"
+        },
+        {
+          "file": "drawings/map_montreal.png",
+          "label": "Track map",
+          "alt": "Map of the Circuit Gilles Villeneuve in 1988, with the hairpin marked",
+          "caption": "The Circuit Gilles Villeneuve in 1988. Senna passed Prost at the hairpin.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gilles_Villeneuve_Circuit_Montreal_(88-93).svg",
+          "basedOn": "Xander89"
+        }
+      ]
+    },
+    {
+      "when": "Aug 7",
+      "short": "Hungary",
+      "date": "August 7, 1988",
+      "title": "Half a second apart",
+      "text": "Prost caught Senna late in the race. On the main straight he passed two slower cars and his teammate, but arrived at the first turn too fast and ran wide. Senna took the lead straight back and held on to win.",
+      "points": [
+        "Winning gap: 0.529 seconds",
+        "Senna and Prost left level on 66 points",
+        "It was the car's tenth win from ten races"
+      ],
+      "pictures": [
+        {
+          "file": "photos/senna_mansell_1988-08-07.jpg",
+          "label": "The race",
+          "alt": "Senna's McLaren leading Nigel Mansell's Williams through a corner",
+          "caption": "Senna leads Nigel Mansell's Williams soon after the start.",
+          "credit": "Mauritz Antin, JOKA archive, Finnish Heritage Agency",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Hungarian_Formula_One_Grand_Prix_in_Budapest_in_1988_(JOKAMAA2H-6).tif",
+          "changes": "Cropped."
+        },
+        {
+          "file": "drawings/map_hungary.png",
+          "label": "Track map",
+          "alt": "Map of the Hungaroring in 1988, with the first turn marked",
+          "caption": "The Hungaroring in 1988. Prost got ahead on the main straight and ran wide at the first turn.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Hungaroring_circuit_1986-1988.svg",
+          "basedOn": "A ngelus"
+        }
+      ]
+    },
+    {
+      "when": "Sep 11",
+      "short": "Monza",
+      "date": "September 11, 1988",
+      "title": "The one that got away",
+      "text": "McLaren arrived at Monza with eleven wins from eleven races and the constructors' title already won. Then Prost's engine failed. Senna still led with two laps to go, when he tried to lap Jean-Louis Schlesser's Williams at the first chicane and the two cars collided. Gerhard Berger and Michele Alboreto finished first and second for Ferrari.",
+      "points": [
+        "Enzo Ferrari had died four weeks earlier, on August 14",
+        "It was the only race McLaren lost all year"
+      ],
+      "pictures": [
+        {
+          "file": "drawings/map_monza.png",
+          "label": "Track map",
+          "alt": "Map of Monza in 1988, with the first chicane marked",
+          "caption": "Monza in 1988. Senna and Schlesser touched at the first chicane.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Monza_1976-1993.png",
+          "basedOn": "JPDurzel"
+        },
+        {
+          "file": "photos/berger_canada_1988.jpg",
+          "label": "Ferrari",
+          "alt": "Gerhard Berger's red number 28 Ferrari on track",
+          "caption": "Gerhard Berger in the 1988 Ferrari, photographed at the Canadian Grand Prix that June.",
+          "credit": "Paul Lannuier",
+          "license": "CC BY-SA 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Gerhard_Berger_1988_Canada.jpg"
+        },
+        {
+          "file": "photos/monza_chicane_2019.jpg",
+          "label": "Today",
+          "alt": "The first chicane at Monza, with empty grandstands",
+          "caption": "Monza's first chicane in 2019. It has been reshaped since 1988.",
+          "credit": "crash71100",
+          "license": "CC0",
+          "url": "https://commons.wikimedia.org/wiki/File:Autodromo_Nazionale_di_Monza,_first_chicane_-_Flickr_-_crash71100.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Oct 30",
+      "short": "Suzuka",
+      "date": "October 30, 1988",
+      "title": "From 14th to champion",
+      "text": "A win in Japan would make Senna World Champion, and he stalled on the grid. The track there slopes downhill, so he let the car roll and bump-started it, already down in 14th place. He was eighth after one lap and fourth after four. On lap 28 he passed Prost on the main straight and pulled away.",
+      "points": [
+        "Won by 13.4 seconds",
+        "His eighth win of 1988, a record for one season",
+        "The first of his three World Championships"
+      ],
+      "pictures": [
+        {
+          "file": "drawings/suzuka_climb.png",
+          "label": "The climb",
+          "alt": "Chart of Senna's position rising from 14th at the start to first on lap 28",
+          "caption": "Senna's position through the race, from Honda's account of it.",
+          "credit": "Blueprint Museum"
+        },
+        {
+          "file": "drawings/map_suzuka.png",
+          "label": "Track map",
+          "alt": "Map of the Suzuka circuit, a figure of eight, with the start line marked",
+          "caption": "Suzuka, the only figure-of-eight track in Formula One. The outline is from 2005; a few corners were slightly different in 1988.",
+          "credit": "Blueprint Museum",
+          "license": "CC BY-SA 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Suzuka_circuit_map--2005.svg",
+          "basedOn": "Will Pittenger"
+        },
+        {
+          "file": "photos/suzuka_trophy.jpg",
+          "label": "Trophy",
+          "alt": "A tall silver trophy with a red bowl and base in a museum case",
+          "caption": "The winning team's trophy from the 1988 race, at the Honda Collection Hall in Motegi.",
+          "credit": "Morio",
+          "license": "CC BY-SA 3.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Japanese_GP_1988_trophy_Honda_Collection_Hall.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Nov 13",
+      "short": "Adelaide",
+      "date": "November 13, 1988",
+      "title": "The last race",
+      "text": "Prost won in Australia with Senna second, and the MP4/4's career was over after a single season. It had won 15 races out of 16. Turbo engines were now banned, and would not race in Formula One again until 2014. For 1989 McLaren built a new car, the MP4/5, around a Honda V10.",
+      "points": [
+        "15 pole positions from 16 races",
+        "199 points in the constructors' championship; Ferrari came second with 65"
+      ],
+      "pictures": [
+        {
+          "file": "drawings/season_1988.png",
+          "label": "The season",
+          "alt": "Chart of the winner of each 1988 race: Senna eight, Prost seven, Berger one",
+          "caption": "Who won each of the 16 races in 1988.",
+          "credit": "Blueprint Museum"
+        },
+        {
+          "file": "photos/prost_senna_1988-08-07.jpg",
+          "label": "Prost and Senna",
+          "alt": "Alain Prost waving his cap beside Ayrton Senna",
+          "caption": "Prost and Senna after another one-two finish, in Hungary on August 7, 1988.",
+          "credit": "Mauritz Antin, JOKA archive, Finnish Heritage Agency",
+          "license": "CC BY 4.0",
+          "url": "https://commons.wikimedia.org/wiki/File:The_Hungarian_Formula_One_Grand_Prix_in_Budapest_in_1988_(JOKAMAA2H-7).tif",
+          "changes": "Cropped."
+        }
+      ]
+    },
+    {
+      "when": "Today",
+      "short": "Afterlife",
+      "date": "1989 to today",
+      "title": "Life after racing",
+      "text": "All six cars still exist. McLaren and Honda each kept at least one, and others belong to private collectors. They still come out to run, most often at the Goodwood Festival of Speed in England.",
+      "points": [
+        "Bruno Senna, Ayrton's nephew, drove one at Goodwood in 2009",
+        "Sergio Pérez drove one there in 2013",
+        "Prost drove one of his 1988 cars there in 2025"
+      ],
+      "pictures": [
+        {
+          "file": "photos/goodwood_2013.jpg",
+          "label": "Goodwood",
+          "alt": "The number 12 McLaren MP4/4 driving past hay bales at Goodwood",
+          "caption": "Sergio Pérez drives a number 12 MP4/4 at Goodwood on July 13, 2013.",
+          "credit": "f1superracer",
+          "license": "CC BY 2.0",
+          "url": "https://commons.wikimedia.org/wiki/File:Ayrton_Senna_McLaren_MP4_4_Goodwood_Festival_of_Speed_2013_(22904979802).jpg"
+        }
+      ]
+    }
+  ]
+}
