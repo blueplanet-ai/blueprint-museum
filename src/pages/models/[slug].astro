@@ -214,7 +214,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
           <div class="timeline-bar" data-panel="history" hidden>
             <div class="milestones history-strip" style={`--count: ${history.milestones.length}`}>
               {history.milestones.map((m, i) => (
-                <button class="milestone" data-history-go aria-pressed={String(i === 0)}><span class="yr">{m.when}</span><span class="nm">{m.short}</span></button>
+                <button class="milestone" data-history-go aria-pressed={i === 0 ? 'true' : 'false'}><span class="yr">{m.when}</span><span class="nm">{m.short}</span></button>
               ))}
             </div>
           </div>
