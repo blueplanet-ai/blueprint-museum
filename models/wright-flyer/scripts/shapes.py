@@ -68,10 +68,14 @@ class Cutter:
         return top, bottom
 
 
-def cloth(cutter, stations, n=26):
-    """A clean grid laid over a scanned cloth surface: (stations, n, 2) points for each face."""
-    share = (1 - np.cos(np.linspace(0, math.pi, n))) / 2
-    share = 0.55 * share + 0.45 * np.linspace(0, 1, n)
+def cloth(cutter, stations, share=26):
+    """A clean grid laid over a scanned cloth surface: (stations, n, 2) points for each face.
+    share: the chord shares to follow between the edges, or how many to spread over the chord."""
+    if np.ndim(share):
+        share = np.r_[0, share, 1]
+    else:
+        u = np.linspace(0, 1, share)
+        share = 0.55 * (1 - np.cos(math.pi * u)) / 2 + 0.45 * u
     faces = [cutter.profile(s, share) for s in stations]
     return np.array([p[0] for p in faces]), np.array([p[1] for p in faces])
 

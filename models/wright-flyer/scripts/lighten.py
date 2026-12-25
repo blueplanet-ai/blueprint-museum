@@ -19,6 +19,8 @@ CHAINS = {"197", "214", "215", "237", "239"}
 CLOTH = {"192", "193"}
 # Share of the triangles to keep, and the most to keep in one piece
 KEEP = {
+    "048": (1, 45000),                                     # the engine case: big smooth faces that crack if cut too far
+    "070": (0.3, 5000),                                    # the camshaft, with its slotted sprocket
     "Engine_Assy": (0.045, 32000), "Magneto": (0.05, 7000), "Wing_Struts": (0.012, 620),
     "Radiator": (0.3, 9000), "Support_Wires": (0.22, 12000), "Control_Line_Assy": (0.16, 4600),
     "Left_Prop_Assembly": (0.08, 6500), "Right_Prop_Assembly": (0.08, 6500),
@@ -44,7 +46,7 @@ def reduce(work, share, shares):
     out = {}
     for k in keys[share::shares]:
         v, f = parts[k + "V"], parts[k + "F"]
-        ratio, most = KEEP.get(k.split("|")[1], (0.12, 3000))
+        ratio, most = KEEP.get(k.split("|")[0]) or KEEP.get(k.split("|")[1], (0.12, 3000))
         target = max(min(len(f), 90), min(len(f) * ratio, most))
         if len(f) > 20000:
             v, f = weld(v, f)
