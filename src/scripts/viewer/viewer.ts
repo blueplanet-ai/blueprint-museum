@@ -18,25 +18,29 @@ import { createCloseup, type Closeup } from './closeup';
 
 type Vec3 = [number, number, number];
 export interface View { position: Vec3; target: Vec3 }
+interface Section { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } }
 export interface ViewerConfig {
   model: string; // URL of the GLB
   assetBase: string; // URL of the model's asset folder, ending in /
   timeline: boolean;
   environment: 'studio' | 'bay' | 'showroom';
   view?: View;
+  // More than one thing to look at, one at a time: a rocket, and the lander it carried. Hotspots, parts,
+  // tags and moving parts name the scene they belong to.
+  scenes: { name: string; hide: string[]; view?: View; section?: Section; backdrop?: Backdrop }[];
   hide: string[];
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
   groundColor?: string; // the outdoor ground of the studio environment, to match the model's own
-  tags: { label: string; object: string; at: Vec3; main?: boolean }[]; // words pinned to the model in Explore, such as Front and Back
+  tags: { label: string; object: string; at: Vec3; main?: boolean; scene?: string }[]; // words pinned to the model in Explore, such as Front and Back
   moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
-  section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
-  parts: { name: string; note?: string; match: string[]; glass: string[]; view?: View; closeup?: Closeup }[];
+  section?: Section;
+  parts: { name: string; note?: string; match: string[]; glass: string[]; view?: View; closeup?: Closeup; scene?: string }[];
   // marker: an optional point (an empty in Blender, or coordinates) to pin the numbered marker on, instead of
   // the center of the object's bounding box
   // view: the camera for this point; moves: moving parts to set while it is selected
   // arrow and figure: an arrow in the scene and a drawing under the text, both only while it is selected
-  hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string>; arrow?: { from: Vec3; to: Vec3 }; figure?: { file: string; alt: string } }[];
+  hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string>; arrow?: { from: Vec3; to: Vec3 }; figure?: { file: string; alt: string }; scene?: string }[];
 }
 type Mode = 'explore' | 'inside' | 'timeline' | 'history';
 
@@ -132,6 +136,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     setShadows?: (on: boolean) => void;
     setGround?: (show: boolean) => void;
     setGlass?: (on: boolean) => void; // X-ray on or off
+    fitShadows?: (half: number) => void;
     backdrops: Backdrop[];
     backdrop: Backdrop;
     setBackdrop: (name: Backdrop) => void;
@@ -179,10 +184,16 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
 
   const timeline: Timeline | null = config.timeline
-    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant) })
+    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: name => { if (env.backdrops.includes(name)) env.setBackdrop(name); } })
     : null;
 
   const moving = createMovingParts({ root, gltf, parts: config.moving, onTravel: () => moveCamera(homeView()) });
+
+  // --- Scenes ---
+  // What is on show, in an exhibit with more than one thing to look at.
+  let sceneIndex = 0;
+  const current = () => config.scenes[sceneIndex] as ViewerConfig['scenes'][number] | undefined;
+  const inScene = (item: { scene?: string }) => !item.scene || item.scene === current()?.name;
 
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
@@ -221,7 +232,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
 
   // Starting view: the configured one, or the whole model.
-  const visibleModel = () => meshes.filter(m => m.visible && !startsWithAny(nameOf.get(m)!, config.insideHide));
+  const shown = (o: THREE.Object3D) => {
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  };
+  const visibleModel = () => meshes.filter(m => shown(m) && !startsWithAny(nameOf.get(m)!, config.insideHide));
   /** A saved view. On narrow (portrait) screens, step back so what it shows still fits. */
   const fitted = (view: View): View => {
     const t = new THREE.Vector3(...view.target);
@@ -230,7 +245,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     return { position: t.clone().lerp(p, k).toArray() as Vec3, target: view.target };
   };
   const homeView = (): View => {
-    const view = moving.travelView() ?? config.view;
+    const view = moving.travelView() ?? current()?.view ?? config.view;
     if (view) return fitted(view);
     const b = boxOf(visibleModel());
     const c = b.getCenter(new THREE.Vector3());
@@ -254,10 +269,6 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     labelLayer.replaceChildren(...next.map(l => l.el));
     lastOcclusionCheck = -Infinity;
   }
-  const shown = (o: THREE.Object3D) => {
-    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false;
-    return true;
-  };
   function occluded(p: THREE.Vector3, own: Set<THREE.Object3D>) {
     const d = toLabel.subVectors(p, camera.position).length();
     ray.set(camera.position, toLabel.divideScalar(d));
@@ -285,7 +296,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   let mode: Mode = 'explore';
   const finishedState = () => {
     timeline?.showFinished();
-    for (const o of named) if (startsWithAny(o.name, config.hide)) o.visible = false;
+    for (const o of named) if (startsWithAny(o.name, config.hide) || startsWithAny(o.name, current()?.hide ?? [])) o.visible = false;
     moving.applyAll(); // keep the doors, arm and gear where the visitor left them
   };
   const restoreMaterials = () => { for (const m of meshes) m.material = original.get(m)!; };
@@ -372,7 +383,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     finishedState();
     restoreMaterials();
     markerEls = [];
-    const tags = config.tags.flatMap(t => {
+    const tags = config.tags.filter(inScene).flatMap(t => {
       const obj = gltf.scene.getObjectByName(t.object);
       if (!obj) return [];
       const el = document.createElement('div');
@@ -384,11 +395,11 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     });
     setLabels([...tags, ...config.hotspots.flatMap((h, i) => {
       const obj = hotspotObjects[i];
-      if (!obj) return [];
+      if (!obj || !inScene(h)) return [];
       const el = document.createElement('button');
       el.className = 'marker';
       markerEls[i] = el;
-      el.textContent = String(i + 1);
+      el.textContent = String(config.hotspots.slice(0, i + 1).filter(inScene).length);
       el.setAttribute('aria-label', h.label);
       el.addEventListener('click', () => selectHotspot(i));
       const pin = typeof h.marker === 'string' ? gltf.scene.getObjectByName(h.marker) : undefined;
@@ -439,7 +450,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   });
 
   const closeup = createCloseup($('[data-closeup]'));
-  let part = 0;
+  let part = config.parts.findIndex(inScene);
+  const section = () => current()?.section ?? config.section;
   let style: 'xray' | 'section' = 'xray';
   const partButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-part]')];
   const opacityInput = $<HTMLInputElement>('[data-opacity]');
@@ -447,15 +459,16 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const styleButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-style]')];
 
   // The section moves along the model's length: the exhibit's axis, else its longer horizontal axis.
-  let axis: 'x' | 'y' | 'z' = config.section?.axis ?? 'x';
+  let axis: 'x' | 'y' | 'z' = 'x';
   let cutRange: [number, number] = [0, 1];
   let cutAt = 0;
-  if (cutInput && config.section?.start !== undefined) cutInput.value = String(Math.round(config.section.start * 100));
+  const startCut = () => { if (cutInput) cutInput.value = String(Math.round((section()?.start ?? 0.5) * 100)); };
+  startCut();
   function setupCut() {
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && m.visible));
+    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
     if (b.isEmpty()) return;
     const size = b.getSize(new THREE.Vector3());
-    if (!config.section?.axis) axis = size.x >= size.z ? 'x' : 'z';
+    axis = section()?.axis ?? (size.x >= size.z ? 'x' : 'z');
     // Keep a little of the model at each end of the slider.
     const pad = (b.max[axis] - b.min[axis]) * 0.02;
     cutRange = [b.min[axis] + pad, b.max[axis] - pad];
@@ -464,13 +477,14 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function sectionView(at: number) {
     const anchor = new THREE.Vector3();
     anchor[axis] = at;
-    if (config.section?.camera) {
+    const camera = section()?.camera;
+    if (camera) {
       return {
-        position: anchor.clone().add(new THREE.Vector3(...config.section.camera.position)),
-        target: anchor.clone().add(new THREE.Vector3(...config.section.camera.target)),
+        position: anchor.clone().add(new THREE.Vector3(...camera.position)),
+        target: anchor.clone().add(new THREE.Vector3(...camera.target)),
       };
     }
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && m.visible));
+    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
     const c = b.getCenter(new THREE.Vector3());
     const size = b.getSize(new THREE.Vector3());
     const across = axis === 'x' ? 'z' : 'x';
@@ -500,13 +514,13 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
 
   function applyInside() {
-    const section = style === 'section';
+    const cut = style === 'section';
     meshes.forEach((m, i) => {
       const inPart = partOf.get(m) === part;
       const glass = inPart && startsWithAny(nameOf.get(m)!, config.parts[part].glass);
-      m.material = section ? variant(m, inPart, true) : glass ? partGlass : inPart ? variant(m, true, false) : ghost;
+      m.material = cut ? variant(m, inPart, true) : glass ? partGlass : inPart ? variant(m, true, false) : ghost;
       m.renderOrder = inPart && !glass ? 0 : 1;
-      caps[i].visible = section;
+      caps[i].visible = cut;
     });
     ghost.uniforms.opacity.value = Number(opacityInput?.value ?? 35) / 100;
     partButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === part)));
@@ -518,7 +532,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     part = i;
     applyInside();
     closeup.show(config.parts[i].closeup);
-    const objs = meshes.filter(m => partOf.get(m) === i && m.visible);
+    const objs = meshes.filter(m => partOf.get(m) === i && shown(m));
     const p = config.parts[i];
     needGround(objs);
     if (fly && style === 'xray' && p.view) { moving.recall(); moveCamera(fitted(p.view)); }
@@ -566,6 +580,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"][data-mode]')];
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
+    const toured = mode === 'timeline' && next !== 'timeline';
     if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
     if (mode === 'inside' && next !== 'inside') leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
@@ -576,6 +591,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.mode === next)));
     panels.forEach(p => { p.hidden = p.dataset.panel !== next; });
     if (markersButton) markersButton.hidden = next !== 'explore';
+    if (sceneSwitch) sceneSwitch.hidden = next === 'timeline' || next === 'history';
     if (next === 'explore') enterExplore();
     if (next === 'inside') enterInside();
     if (next === 'timeline' && timeline) {
@@ -585,8 +601,38 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       setLabels([]);
       timeline.start(setLabels);
     }
+    // The timeline travels through every scene, so come back to the one that was on show.
+    if (toured && config.scenes.length) showScene(sceneIndex);
   }
   tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode as Mode)));
+
+  // Switching between the exhibit's scenes. Each has its own points, parts, camera and, for the Moon, sky.
+  const sceneSwitch = $('[data-scenes]') as HTMLElement | null;
+  const sceneButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-scene]')];
+  const listed = (b: HTMLElement, show: boolean) => { b.closest('li')!.hidden = !show; };
+  function showScene(i: number, instant?: boolean) {
+    if (mode === 'explore') clearHotspot();
+    sceneIndex = i;
+    const s = config.scenes[i];
+    sceneButtons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+    root.querySelectorAll('[data-scene-name]').forEach(el => { el.textContent = s.name; });
+    hotspotButtons.forEach((b, j) => listed(b, inScene(config.hotspots[j])));
+    partButtons.forEach((b, j) => listed(b, inScene(config.parts[j])));
+    moving.setScene(s.name);
+    part = config.parts.findIndex(inScene);
+    startCut();
+    // The sky that belongs to a scene is offered with it, and gives way to the visitor's own pick elsewhere.
+    backdropButtons.forEach(b => { if (b.dataset.backdrop === 'space') b.hidden = !s.backdrop; });
+    setBackdrop(s.backdrop ?? earthly, false);
+    finishedState();
+    const b = boxOf(visibleModel().filter(m => !startsWithAny(nameOf.get(m)!, config.ground)));
+    const size = b.getSize(new THREE.Vector3());
+    env.fitShadows?.(THREE.MathUtils.clamp(Math.max(size.x, size.y * 0.4, size.z) * 1.1, 8, 40));
+    env.fitScene?.(boxOf(visibleModel()));
+    if (mode === 'inside') enterInside();
+    else { enterExplore(); moveCamera(homeView(), instant); }
+  }
+  sceneButtons.forEach((b, i) => b.addEventListener('click', () => { if (i !== sceneIndex) showScene(i); }));
 
   function goHome() {
     if (mode === 'explore') clearHotspot();
@@ -618,11 +664,13 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   // remembered and used on every exhibit that offers it.
   const backdropButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-backdrop]')];
   let backdrop = env.backdrop;
+  let earthly = env.backdrop; // the last one picked that isn't tied to a scene
   function setBackdrop(name: Backdrop, save = true) {
     backdrop = name;
     env.setBackdrop(name);
     backdropButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.backdrop === name)));
-    if (save) saveBackdrop(name);
+    if (name !== 'space') earthly = name;
+    if (save && name !== 'space') saveBackdrop(name);
   }
   const saved = savedBackdrop();
   setBackdrop(saved && env.backdrops.includes(saved) ? saved : env.backdrop, false);
@@ -745,6 +793,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   enterExplore();
   env.fitScene?.(boxOf(visibleModel()));
   moveCamera(homeView(), true);
+  if (config.scenes.length) showScene(0, true);
   status.hidden = true;
   root.querySelector('.poster')?.remove();
   // A visitor can open another tab while the model loads, where the page has a History tab.

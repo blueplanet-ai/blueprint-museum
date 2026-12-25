@@ -128,7 +128,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
   const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 32), skyMat);
   const outdoor = (name: Backdrop) => name === 'golden' || name === 'sky';
 
-  const looks: Record<Backdrop, Look> = {
+  const looks: Partial<Record<Backdrop, Look>> = {
     studio: {
       background: new THREE.Color('#0c0e13'),
       exposure: 1.0,
@@ -502,6 +502,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
   function apply(name: Backdrop) {
     current = name;
     const look = looks[name];
+    if (!look) return; // the showroom has no black sky
     for (const g of sets.values()) g.visible = false;
     sets.get(name)!.visible = true;
     sky.visible = outdoor(name);

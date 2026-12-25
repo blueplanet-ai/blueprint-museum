@@ -5,7 +5,8 @@ import { BLUE_SKY, GOLDEN_SKY, setSky, skyMaterial, type Backdrop, type SkyPrese
 /**
  * The default setting: a dark studio with soft room reflections and a warm key light, plus the
  * shared outdoor backdrops (Blue sky, Golden hour), which put the model under a sky with the sun as
- * the key light and a ground reaching to the horizon. Models use it unless exhibit.md sets
+ * the key light and a ground reaching to the horizon. Space is a black sky with a hard white sun, for
+ * exhibits and timeline phases that leave the Earth. Models use it unless exhibit.md sets
  * another `environment`.
  */
 export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer, groundColor = '#a39279') {
@@ -25,6 +26,8 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
   key.shadow.radius = 3;
   const fill = new THREE.HemisphereLight(0xdfe8ff, 0x3a342c, 0.35);
   scene.add(key, key.target, fill);
+  const SPACE_BG = new THREE.Color('#020306');
+  const SPACE_SUN = new THREE.Vector3(0.72, 0.5, 0.48).normalize();
   const STUDIO_KEY = new THREE.Vector3(3, 5, 4).normalize();
   let keyDirection = STUDIO_KEY;
 
@@ -63,17 +66,18 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     sky.visible = outdoor;
     ground.visible = outdoor && groundShown;
     if (!outdoor) {
-      scene.background = STUDIO_BG;
+      const space = name === 'space';
+      scene.background = space ? SPACE_BG : STUDIO_BG;
       scene.environment = roomEnv;
-      scene.environmentIntensity = 1;
+      scene.environmentIntensity = space ? 0.3 : 1;
       scene.fog = null;
       renderer.toneMapping = THREE.AgXToneMapping;
-      keyDirection = STUDIO_KEY;
-      key.color.set(0xfff3e2);
-      key.intensity = 2.6;
+      keyDirection = space ? SPACE_SUN : STUDIO_KEY;
+      key.color.set(space ? 0xffffff : 0xfff3e2);
+      key.intensity = space ? 3.1 : 2.6;
       fill.color.set(0xdfe8ff);
       fill.groundColor.set(0x3a342c);
-      fill.intensity = 0.35;
+      fill.intensity = space ? 0.2 : 0.35;
       return;
     }
     const golden = name === 'golden';
@@ -95,7 +99,7 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
   }
 
   return {
-    backdrops: ['studio', 'sky', 'golden'] as Backdrop[],
+    backdrops: ['studio', 'sky', 'golden', 'space'] as Backdrop[],
     setBackdrop,
     get backdrop() {
       return current;
@@ -103,10 +107,16 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     /** Shadows and a shadow box sized to the model (at least 20 m, at most 70 m across). */
     prepareModel(model: THREE.Object3D) {
       model.traverse(o => {
-        if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        m.receiveShadow = true;
+        m.castShadow = ![m.material].flat().some(k => k.transparent && k.opacity < 1); // flames and glass cast none
       });
       const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
-      const half = THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.35, 10, 35);
+      this.fitShadows(THREE.MathUtils.clamp(Math.max(size.x, size.z) * 0.35, 10, 35));
+    },
+    /** The shadow box reaches this far around the point the camera looks at, in meters. */
+    fitShadows(half: number) {
       Object.assign(key.shadow.camera, { left: -half, bottom: -half, right: half, top: half, near: 1, far: half * 6 });
       key.shadow.camera.updateProjectionMatrix();
     },
