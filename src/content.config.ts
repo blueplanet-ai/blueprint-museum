@@ -41,6 +41,7 @@ const models = defineCollection({
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
+    groundColor: z.string().regex(/^#[0-9a-f]{6}$/).optional(), // studio environment: the outdoor backdrops' ground, to match the model's own
     // Parts the visitor can move in Explore. Each replays the model's animation of the named
     // objects to the Blender frame of the chosen state (see src/scripts/viewer/moving.ts).
     moving: z
@@ -54,6 +55,8 @@ const models = defineCollection({
             objects: z.array(z.string()), // object-name prefixes
             loop: z.boolean().optional(), // keeps repeating frames[0] to frames[1] in the second state (rolling wheels)
             reveal: z.boolean().optional(), // hidden in Explore, shown away from rest (e.g. a Prop_ chute)
+            conceal: z.boolean().optional(), // shown at rest, hidden in the other state (e.g. a wing's fabric)
+            view: view.optional(), // the camera away from rest, for a part that travels (a takeoff)
             needs: z.string().optional(), // name of a part that must move out of rest first
           })
           .refine(m => m.states.length === m.frames.length, { message: 'moving: one frame per state' })

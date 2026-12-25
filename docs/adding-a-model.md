@@ -36,7 +36,7 @@ The viewer finds objects by the start of their names, so name objects by part:
 | Prefix | Use | Example |
 | --- | --- | --- |
 | `<Part>_` | One prefix per part in the Inside view | `Cable_Main_West`, `Tower_South_02_Tier1` |
-| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below. Add any Timeline ground (a pad, a lakebed) to the same list | `Env_Marin_Headlands_North` |
+| `Env_` | Scenery (terrain, ground), usually hidden in Inside. List it in `ground: [Env_]` to add a button that hides the ground, so people can look at the model from below. Add any Timeline ground (a pad, a lakebed) to the same list. `groundColor` tints the outdoor backdrops' ground to match | `Env_Marin_Headlands_North` |
 | `Prop_` | Construction props, shown only in Timeline | `Prop_Creeper_Crane_South` |
 
 In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]`) and each hotspot names one object. The numbered marker sits at the center of that object's bounding box; if that point is off the part or crowds another marker, add an empty in Blender and name it in the hotspot's `marker` field, or give `marker` a point `[x, y, z]` in the viewer's axes (Y up: Blender's x, z, -y).
@@ -47,7 +47,7 @@ A model only gets an Inside view if it has real interiors: model the crew cabin,
 
 ## Moving parts
 
-Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute). `loop` is for wheels and rotors: the second state repeats the animation between the two frames until the visitor picks the first, and the part then coasts to a stop. Key exactly one full turn, at an even speed.
+Parts that move (doors, an arm, landing gear, control surfaces) can get buttons in Explore. Each entry in `moving` names the objects it moves, its states and one Blender frame per state; the button replays the animation from where the part is to that state's frame, so linked parts move in the order they were animated. `rest` is the state the finished model shows (default the first). `needs` names a part that must move first, such as the doors before the robot arm. `reveal` shows a hidden `Prop_` only away from rest (a drag chute). `conceal` does the opposite: it hides its objects away from rest, such as a wing's fabric, and needs no animation (use `frames: [1, 2]`). `view` is a camera for a part that travels, such as a takeoff: the viewer goes there when the part leaves its rest state. `loop` is for wheels and rotors: the second state repeats the animation between the two frames until the visitor picks the first, and the part then coasts to a stop. Key exactly one full turn, at an even speed. Shape keys work too, for things that bend: the Wright Flyer's wings warp with one shape key per object.
 
 Motions that the timeline shouldn't show go after its last frame. The shuttle keys them from frame 730 to 750 in `animate.py`, on hinge empties that `build_model.py` puts on each hinge line:
 
