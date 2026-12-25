@@ -2,6 +2,7 @@
 title: Space Shuttle Discovery
 category: spacecraft
 status: published
+added: 2026-12-16
 year: "1984–2011"
 sortYear: 1984
 place: Now at the Smithsonian Udvar-Hazy Center, Virginia

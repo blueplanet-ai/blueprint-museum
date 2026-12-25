@@ -2,6 +2,7 @@
 title: McLaren MP4/4
 category: vehicles
 status: published
+added: 2026-12-18
 year: "1988"
 sortYear: 1988
 place: Woking, England
