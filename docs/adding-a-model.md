@@ -23,11 +23,11 @@ models/<slug>/
 2. **Research.** Collect dates, dimensions, records and reference images, with a source for each fact. Check the licensing notes below.
 3. **Model in Blender**, following the naming convention below, so the site can find parts and hotspots.
 4. **Export** with `scripts/export_web.py`, and render `card.jpg` and `hero.jpg` with the museum's shared golden-hour look: list the two cameras in `thumbnails.json` (copy the MP4/4's or the Shuttle's) and run `python -c "exec(open('tools/render-thumbnails.py').read())" -- <slug>` from the repository root. Keep the model in the right half of the hero (a negative `shift`), clear of the home page headline. Add `fog` for a low fog bank, as the Golden Gate does. In Explore, every model gets the Studio, Blue sky and Golden hour backdrops; it starts in the look its `environment` gives it.
-5. **Write `exhibit.md`**: specs, parts, hotspots, facts, the story and sources. Set `status: published` when it is ready to show.
+5. **Write `exhibit.md`**: specs, parts, hotspots, facts, the story and sources. Set `status: published` and `added` (the day it opens, e.g. `2026-12-24`) when it is ready to show.
 6. **Preview** with `npm run dev` and open the address it prints. Check every mode on a phone-sized window too.
 7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
 
-`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
+`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `added` puts the newest exhibit first on the home page: it holds the top spot as "Latest exhibit" for 30 days, then the open exhibits take weekly turns there as "Featured exhibit". `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
 
 ## Naming convention in Blender
 
@@ -45,7 +45,7 @@ Clicking a hotspot frames its object from wherever the visitor is looking, which
 
 If people can't tell which end is the front, add `tags`: words pinned to the model when Explore opens (`{ label: Front, object: ..., at: [x, y, z], main: true }`). They move with their object, and the Labels button turns them off. A hotspot can also take an `arrow` (`from` and `to`, in the viewer's axes) that lies in the scene while it is selected, and a `figure`, a small drawing under its text. The Wright Flyer uses all three.
 
-If an exhibit holds more than one thing to look at, one at a time (a rocket, and the lander it carried), list them under `scenes`. The viewer then shows a switch at the top left. Each scene has a `name`, a `hide` list of object-name prefixes to leave out, and optionally its own `view`, `section` and `backdrop: space` (a black sky, for the Moon). Give every hotspot, part, tag and moving part a `scene` with that name; anything without one shows in all of them. The Saturn V uses this.
+If an exhibit holds more than one thing to look at, one at a time (a rocket, and the lander it carried), list them under `scenes`. The viewer then shows a switch at the top left. Each scene has a `name`, a `hide` list of object-name prefixes to leave out, and optionally its own `view`, `section` and `backdrop: space` (a black sky, for the Moon). Give every hotspot, part, tag and moving part a `scene` with that name; the build stops if one is missing. The Saturn V uses this.
 
 A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
 
