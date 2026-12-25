@@ -6,7 +6,8 @@ import { categories, site } from '../site.config';
 import { getModels, assetUrl, pageUrl, base } from '../lib/models';
 
 const models = await getModels();
-const featured = models.find(m => m.data.status === 'published' && m.data.hero);
+// The exhibits that take turns in the top spot, newest first.
+const featured = models.filter(m => m.data.status === 'published' && m.data.hero);
 const used = new Set(models.map(m => m.data.category));
 // Exhibits people can open (and any being built) come first; the planned ones fold away below.
 const current = models.filter(m => m.data.status !== 'planned');
@@ -14,21 +15,35 @@ const planned = models.filter(m => m.data.status === 'planned');
 const filters = Object.entries(categories).filter(([key]) => used.has(key));
 ---
 <Base header="overlay">
-  {featured && (
-    <section class="hero">
-      <img src={assetUrl(featured, `renders/${featured.data.hero}`)} alt={`${featured.data.title} model`} />
+  {featured.map((m, i) => (
+    <section class="hero" data-hero data-added={m.data.added?.toISOString()} hidden={i > 0}>
+      <img src={assetUrl(m, `renders/${m.data.hero}`)} alt={`${m.data.title} model`} loading="lazy" />
       <div class="shade"></div>
       <div class="wrap copy">
-        <div class="kicker">Latest exhibit · Live 3D</div>
-        <h1>The {featured.data.title}</h1>
-        <p>{featured.data.summary}</p>
+        <div class="kicker"><span data-hero-label>{i === 0 ? 'Latest' : 'Featured'} exhibit</span> · Live 3D</div>
+        <h1>The {m.data.title}</h1>
+        <p>{m.data.summary}</p>
         <div class="actions">
-          <a class="btn btn-primary" href={pageUrl(featured)}>Explore the model</a>
+          <a class="btn btn-primary" href={pageUrl(m)}>Explore the model</a>
           <a class="btn btn-ghost" href="#collection">Browse the collection</a>
         </div>
       </div>
     </section>
-  )}
+  ))}
+  {/* The newest exhibit holds the top spot for 30 days, then a different one is featured each week. This runs in
+      the visitor's browser, before the first paint, so the spot keeps changing without the site being rebuilt. */}
+  <script is:inline>
+    (() => {
+      const heroes = [...document.querySelectorAll('[data-hero]')]; // newest first
+      if (!heroes.length) return;
+      const days = (Date.now() - Date.parse(heroes[0].dataset.added)) / 86400000;
+      if (!(days >= 30)) return;
+      const week = Math.floor((days - 30) / 7);
+      const pick = (week + 1) % heroes.length; // start with the next newest; the newest takes its turn last
+      heroes.forEach((h, i) => { h.hidden = i !== pick; });
+      heroes[pick].querySelector('[data-hero-label]').textContent = 'Featured exhibit';
+    })();
+  </script>
 
   <section class="wrap section" id="collection">
     <div class="head">

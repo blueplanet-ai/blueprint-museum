@@ -2,6 +2,7 @@
 title: Golden Gate Bridge
 category: landmarks
 status: published
+added: 2026-12-13
 year: "1933–1937"
 sortYear: 1937
 place: San Francisco, California

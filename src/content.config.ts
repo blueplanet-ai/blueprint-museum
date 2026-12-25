@@ -18,6 +18,7 @@ const models = defineCollection({
     category: z.enum(Object.keys(categories) as [string, ...string[]]),
     // published: has a page. workshop: being built. planned: on the list.
     status: z.enum(['published', 'workshop', 'planned']),
+    added: z.coerce.date().optional(), // the day it was published; the home page shows the newest exhibit first
     order: z.number().optional(), // build order for workshop and planned models: 1 is next
     year: z.string(), // shown as written, e.g. "1933–1937" or "c. 2560 BC"
     sortYear: z.number(), // places the model on the Through time line; negative for BC
@@ -114,6 +115,7 @@ const models = defineCollection({
     downloads: z.boolean().default(true),
   })
     .superRefine((d, ctx) => {
+      if (d.status === 'published' && !d.added) ctx.addIssue({ code: 'custom', message: 'a published exhibit needs an `added` date, e.g. added: 2026-12-24' });
       for (const h of d.hotspots) for (const [name, state] of Object.entries(h.moves ?? {})) {
         if (!d.moving.find(m => m.name === name)?.states.includes(state)) {
           ctx.addIssue({ code: 'custom', message: `hotspot "${h.label}": no moving part "${name}" with a state "${state}"` });

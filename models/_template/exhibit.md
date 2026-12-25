@@ -4,6 +4,7 @@
 title: New model
 category: landmarks # landmarks, aircraft, spacecraft, vehicles, robots or scifi (see src/site.config.ts)
 status: planned # planned -> workshop -> published (only published models get a page)
+# added: 2026-01-31 # the day it is published; needed once published. The newest exhibit comes first on the home page
 order: 99 # build order among planned and workshop models: 1 is next
 year: "1900"
 sortYear: 1900 # for the Through time line; negative for BC

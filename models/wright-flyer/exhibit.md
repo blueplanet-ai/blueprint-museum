@@ -2,6 +2,7 @@
 title: Wright Flyer
 category: aircraft
 status: published
+added: 2026-12-24
 year: "1903"
 sortYear: 1903
 place: Kitty Hawk, North Carolina

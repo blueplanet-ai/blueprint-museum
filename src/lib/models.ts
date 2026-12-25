@@ -8,14 +8,15 @@ export const getHistory = async (m: Model): Promise<History | undefined> => (awa
 
 const statusOrder = { published: 0, workshop: 1, planned: 2 } as const;
 
-/** Published exhibits first (newest first), then models in the workshop, then planned ones in build order. */
+/** Published exhibits first (most recently added first), then models in the workshop, then planned ones in build order. */
 export async function getModels(): Promise<Model[]> {
   const all = await getCollection('models');
   const order = (m: Model) => m.data.order ?? Infinity;
+  const added = (m: Model) => m.data.added?.getTime() ?? 0;
   return all.sort(
     (a, b) =>
       statusOrder[a.data.status] - statusOrder[b.data.status] ||
-      (a.data.status === 'published' ? 0 : order(a) - order(b)) ||
+      (a.data.status === 'published' ? added(b) - added(a) : order(a) - order(b)) ||
       b.data.sortYear - a.data.sortYear,
   );
 }
