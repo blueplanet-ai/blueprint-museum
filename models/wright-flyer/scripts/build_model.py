@@ -32,6 +32,9 @@ RIBS = [-5.74, -5.30, -5.00, -4.69, -4.39, -4.08, -3.78, -3.47, -3.17, -2.87, -2
         -1.02, -0.72, -0.42, -0.13, 0.14, 0.42, 0.73, 1.04, 1.35, 1.66, 1.97, 2.27, 2.54, 2.84, 3.15, 3.46, 3.76,
         4.07, 4.36, 4.67, 4.98, 5.28, 5.67]
 ELEVATOR_RIBS = [-1.31, -0.985, -0.655, -0.325, 0.005, 0.335, 0.665, 0.995, 1.325]
+# Chord shares that catch the ridges over the leading rod, the crossbar and the trailing rod
+ELEVATOR_BAR = (0.012, 0.022, 0.033, 0.046, 0.062, 0.085, 0.15, 0.22, 0.29, 0.35, 0.385, 0.40, 0.412, 0.424, 0.436, 0.448, 0.46, 0.475, 0.50, 0.57,
+                0.65, 0.73, 0.81, 0.88, 0.92, 0.945, 0.96, 0.972, 0.984)
 RUDDER_RIBS = [0.54, 0.885, 1.23, 1.575, 1.92]
 WING_JOINT, TIP = 2.44, 6.10
 RUDDER_PIVOT, RUDDER_YAW = (-3.98, 0.04, 0), math.radians(10.55)     # the scan was caught mid-turn
@@ -43,7 +46,9 @@ PROP_L, PROP_R = np.array([-1.285, 1.5768, 1.5673]), np.array([-1.3245, -1.609, 
 PROP_AXIS = np.array([1, 0, -0.0083])
 CYLINDERS = (-0.795, -0.925, -1.055, -1.185)
 THROW, ROD = 0.0508, 0.254
+CRANK_FRONT = np.array([-0.6954, -0.6075, 0.8325])                   # the timing sprocket
 SAND = -0.0915
+PITCH = 0.0254                                                       # one-inch chain, on the timing gear too
 
 
 def crank_at(x):
@@ -275,6 +280,19 @@ def stations(lo, hi, step, tip=0.32, tight=9):
     return np.r_[lo + 0.004 + ends[:-1], np.arange(lo + tip, hi - tip, step), (hi - 0.004 - ends)[::-1]]
 
 
+def ridged(cut, lo, hi, ribs, step, tip=0.32, tight=9):
+    """Stations that follow the ridge over each rib closely and space out over the open cloth."""
+    s = stations(lo, hi, step, tip, tight)
+    for r in ribs:
+        near = np.arange(r - 0.03, r + 0.0301, 0.005)
+        near = near[(near > lo + 0.05) & (near < hi - 0.05)]
+        if len(near):
+            r = near[np.argmax([cut.profile(x, [0, 0.42, 1])[0][1, 1] for x in near])]
+        s = np.r_[s[np.abs(s - r) > 0.034], [q for q in r + np.array([-0.024, -0.012, -0.004, 0.004, 0.012, 0.024]) if lo + 0.01 < q < hi - 0.01]]
+    s = np.sort(s)
+    return s[np.r_[True, np.diff(s) > 0.003]]
+
+
 def inner(top, bottom, inset):
     """The wooden frame's outline, just inside the cloth."""
     mid = (top[:, 1] + bottom[:, 1]) / 2
@@ -286,15 +304,15 @@ def wing(name, key):
     v, f = RAW[key + "V"].astype(float), RAW[key + "F"]
     cut = S.Cutter(v, f)
     lo, hi = v[:, 1].min(), v[:, 1].max()
-    s = stations(lo, hi, 0.04)
-    top, bottom = S.cloth(cut, s)
+    s = ridged(cut, lo, hi, RIBS, 0.06)
+    top, bottom = S.cloth(cut, s, 28)
     gv, gf, uv = S.cloth_mesh(top, bottom, s)
     uv = np.c_[(uv[:, 0] + 6.2) / 12.3, 1 - uv[:, 1]]
-    o = put(f"Wing_Fabric_{name}", gv, gf, "Muslin_Upper", uv, 180)
+    o = put(f"Wing_Fabric_{name}", gv, gf, "Muslin_Upper", uv, 60)
     warpable(o)
 
     # Ribs: two bent ash strips with small blocks between them, from the front spar to the back edge
-    share = np.linspace(0.03, 0.98, 24)
+    share = np.linspace(0.03, 0.93, 24)
     meshes = []
     for r in [x for x in RIBS if lo + 0.2 < x < hi - 0.2]:
         t, b = inner(*cut.profile(r, np.r_[0, share, 1]), 0.0065)
@@ -302,7 +320,7 @@ def wing(name, key):
         for line, sign in ((t, -1), (b, 1)):
             mid = np.c_[line[:, 0], np.full(len(line), r), line[:, 1] + sign * 0.003]
             meshes.append(S.sweep(mid, [(-0.012, -0.003), (0.012, -0.003), (0.012, 0.003), (-0.012, 0.003)]))
-        for k in (4, 7, 10, 13, 17, 19, 21):
+        for k in (4, 7, 10, 13, 17, 19):
             if t[k, 1] - b[k, 1] > 0.016:
                 c = t[k, 0]
                 meshes.append(S.box((c - 0.03, r - 0.006, b[k, 1] + 0.005), (c + 0.03, r + 0.006, t[k, 1] - 0.005)))
@@ -314,14 +332,16 @@ def wing(name, key):
         prof_t, prof_b = cut.profile(y, [0, 0.016, 0.63, 0.985, 1])
         front.append((prof_t[0, 0] - 0.036, y, (prof_t[1, 1] + prof_b[1, 1]) / 2))
         rear.append((prof_t[2, 0], y, (prof_t[2, 1] + prof_b[2, 1]) / 2))
-        wire.append((prof_t[4, 0] + 0.006, y, prof_t[4, 1]))
-    nose = [(0.018, -0.013), (0.018, 0.013), (-0.008, 0.013), (-0.016, 0.008), (-0.020, 0), (-0.016, -0.008), (-0.008, -0.013)]
+    for y in s[(s > lo + 0.45) & (s < hi - 0.45)]:
+        prof_t, prof_b = cut.profile(y, [0, 0.985, 1])
+        wire.append((prof_t[1, 0], y, (prof_t[1, 1] + prof_b[1, 1]) / 2))
+    nose = [(0.018, -0.0088), (0.018, 0.0088), (-0.006, 0.0085), (-0.013, 0.0055), (-0.016, 0), (-0.013, -0.0055), (-0.006, -0.0085)]
     nose = [(-a, b) for a, b in nose][::-1]
     if np.cross([0, 0, 1.0], [0, 1.0, 0])[0] > 0:            # which way the sweep's side axis points
         nose = [(-a, b) for a, b in nose][::-1]
-    spar = [(-0.024, -0.014), (0.024, -0.014), (0.024, 0.014), (-0.024, 0.014)]
+    spar = [(-0.024, -0.012), (0.024, -0.012), (0.024, 0.012), (-0.024, 0.012)]
     warpable(put_wood(f"Wing_Spars_{name}", [S.sweep(front, nose), S.sweep(rear, spar)]))
-    v2, f2 = S.tube(wire, 0.0018, 5)
+    v2, f2 = S.tube(wire, 0.0008, 4)
     warpable(put(f"Wing_Edge_Wire_{name}", v2, f2, "Wire"))
 
 
@@ -330,20 +350,21 @@ def elevator():
         v = S.turn(RAW[key + "V"].astype(float), (0, 1, 0), ELEVATOR_PITCH, HINGE[name])
         cut = S.Cutter(v, RAW[key + "F"])
         lo, hi = v[:, 1].min(), v[:, 1].max()
-        s = stations(lo, hi, 0.055, 0.5, 12)
-        top, bottom = S.cloth(cut, s, 18)
+        s = ridged(cut, lo, hi, ELEVATOR_RIBS, 0.06, 0.5, 12)
+        top, bottom = S.cloth(cut, s, ELEVATOR_BAR)
         gv, gf, uv = S.cloth_mesh(top, bottom, s)
         hinge(f"Hinge_Elevator_{name}", HINGE[name], "Flyer")
-        put(f"Elevator_{name}_Fabric", gv, gf, "Muslin_Tail", np.c_[(uv[:, 0] + 1.83) / 3.66, 1 - uv[:, 1]], 180,
+        put(f"Elevator_{name}_Fabric", gv, gf, "Muslin_Tail", np.c_[(uv[:, 0] + 1.83) / 3.66, 1 - uv[:, 1]], 60,
             f"Hinge_Elevator_{name}")
         meshes = []
         for r in ELEVATOR_RIBS:
-            t, _ = cut.profile(r, np.linspace(0, 1, 14))
-            meshes.append(S.sweep(np.c_[t[1:-1, 0], np.full(12, r), t[1:-1, 1] - 0.004],
-                                  [(-0.009, -0.002), (0.009, -0.002), (0.009, 0.002), (-0.009, 0.002)]))
-        for k, back, r in ((0.02, -0.010, 0.0062), (0.62, 0, 0.0028), (0.985, 0.008, 0.0035)):
+            t, b = cut.profile(r, np.linspace(0, 1, 14))
+            meshes.append(S.sweep(np.c_[t[1:-1, 0], np.full(12, r), (t[1:-1, 1] + b[1:-1, 1]) / 2],
+                                  [(-0.006, -0.001), (0.006, -0.001), (0.006, 0.001), (-0.006, 0.001)]))
+        for k, back, r in ((0.02, -0.010, 0.0062), (0.432, 0, 0.0040), (0.972, 0, 0.0032)):
             line = []
-            for y in np.linspace(lo + 0.3, hi - 0.3, 40):
+            tip = 0.62 if k == 0.432 else 0.3               # the crossbar stops short of the rounded tips
+            for y in np.linspace(lo + tip, hi - tip, 40):
                 t, b = cut.profile(y, [0, k, 1])
                 line.append((t[1, 0] + back, y, (t[1, 1] + b[1, 1]) / 2))
             meshes.append(S.tube(line, r, 7))
@@ -544,7 +565,7 @@ def split(v, f, keep):
 
 def engine():
     put("Engine_Case", *light("048"), "Black_Enamel", smooth=40)
-    used.update(("068", "069", "194", "195"))               # crank, flywheel and cam gear are rebuilt to turn
+    used.update(("068", "069", "072", "075", "077", "194", "195"))    # crank, flywheel and chain are rebuilt to turn
     put("Engine_Case_Bands", *S.join([light("079"), light("080")]), "Black_Enamel")
     put("Engine_Valve_Springs", *S.join([light(f"{i:03d}") for i in range(49, 57)] + [light("062"), light("066")]), "Steel")
     put("Engine_Valve_Boxes", *S.join([light(f"{i:03d}") for i in (*range(57, 62), 63, 64, 65, 67)]), "Black_Iron")
@@ -552,20 +573,16 @@ def engine():
     put("Engine_Hose_Back", *light("045"), "Rubber_Black", smooth=60)
     put("Engine_Hose_Lower", *light("235"), "Rubber_Black", smooth=60)
     put("Engine_Pipe", *light("046"), "Black_Iron", smooth=60)
-    put("Engine_Small_Parts", *S.join([light(f"{i:03d}") for i in (71, 72, 73, 74, 75, 76, 77, 78, 81)]), "Black_Iron")
+    put("Engine_Small_Parts", *S.join([light(f"{i:03d}") for i in (71, 73, 74, 76, 78, 81)]), "Black_Iron")
     v, f = light("220")
     skid = above_wing(v[f].mean(1)) < 0.034
     put_wood("Engine_Magneto_Skids", [split(v, f, skid)])
     put("Engine_Magneto", *S.join([split(v, f, ~skid)] + [light(str(i)) for i in range(221, 228)]), "Black_Iron")
 
     # Camshaft and its sprocket, turned by the thin chain on the front of the engine
-    lo, hi = reach("068")
-    cam = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2])
+    lo, hi = reach("070")
+    cam = np.array([-0.6995, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2])
     hinge("Spin_Cam", cam, "Flyer", math.atan(0.02))
-    cv, cf = light("070")
-    put("Engine_Camshaft", cv, cf, "Steel", parent="Spin_Cam")
-    c2 = np.array([-0.7025, cam[1], cam[2]])
-    put("Engine_Cam_Sprocket", *S.sprocket(18, 0.0335, 0.039, 0.004, 0.008, c2, SHAFT), "Chain_Steel", parent="Spin_Cam")
 
     # Flywheel, a solid disc with a heavy rim; crank, rods and pistons
     hinge("Spin_Crank", CRANK, "Flyer", math.atan(0.02))
@@ -574,7 +591,7 @@ def engine():
           (0.020, 0.034), (0.020, 0.012)]
     put("Engine_Flywheel", *S.lathe(fw[::-1], crank_at(-1.292), SHAFT, 96), "Flywheel_Steel", parent="Spin_Crank", smooth=30)
     crank = []
-    for a, b in ((-1.47, -1.215), (-1.155, -1.085), (-1.025, -0.955), (-0.895, -0.825), (-0.765, -0.690)):
+    for a, b in ((-1.45, -1.215), (-1.155, -1.085), (-1.025, -0.955), (-0.895, -0.825), (-0.765, -0.690)):
         crank.append(S.lathe([(a, 0.0005), (a, 0.0145), (b, 0.0145), (b, 0.0005)][::-1], crank_at(0) * [0, 1, 1], SHAFT, 18))
     for n, x in enumerate(CYLINDERS):
         side = -1 if n in (0, 3) else 1                     # the outer two rise as the inner two fall
@@ -610,28 +627,38 @@ def engine():
         half.append((v, [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]
                      + [[k + i, k + i + 1, k + m - 2 - i, k + m - 1 - i] for k in (0, m) for i in range(20)]))
     put("Engine_Cylinders", *S.join(half), "Black_Iron")
-    return cam, c2
+    return cam
 
 
-def link(pitch, width, height):
-    """One chain link: two side plates that nest with the next link, and a roller on its pin."""
-    n = 5
-    out = []
-    a = np.linspace(-math.pi / 2, math.pi / 2, n)
-    ring = [(pitch / 2 + height / 2 * math.cos(q), height / 2 * math.sin(q)) for q in a]
-    ring += [(-x, -z) for x, z in ring]
-    m = len(ring)
+def link(pitch):
+    """
+    One link of the block chain, measured on the scan: two waisted plates with a hole at each end,
+    and a hollow roller. Each plate steps inwards along its length, so its narrow end sits inside
+    the next link's wide end and every link is the same.
+    """
+    round_, waist, hole, m = 0.0098, 0.0069, 0.0036, 8
+    open_ = math.asin(waist / round_)
+    a = np.linspace(open_, S.TAU - open_, m + 1)
+    rim = np.c_[np.cos(a), np.sin(a)] * round_              # round the end that is behind the pin
+    bore = np.r_[np.c_[np.cos(a), np.sin(a)], [[1, 0]]] * hole
+    n, b = m + 1, m + 2
+    flat = np.concatenate([rim - [pitch / 2, 0], bore - [pitch / 2, 0], [pitch / 2, 0] - rim, [pitch / 2, 0] - bore])
+    far = n + b                                             # where the other end's points start
+    face = []
+    for k in (0, far):
+        face += [[k + i, k + i + 1, k + n + i + 1, k + n + i] for i in range(m)]
+        face += [[k, k + n, k + n + b - 1], [k + m, k + n + b - 1, k + n + m]]
+    face.append([0, n + b - 1, m, far, far + n + b - 1, far + m])
+    walls = [(k + i, k + i + 1) for k in (0, far) for i in range(m)] + [(m, far), (far + m, 0)]
+    walls += [(k + n + i, k + n + (i + 1) % b) for k in (0, far) for i in range(b)]
+    out, c = [], len(flat)
     for side in (-1, 1):
-        inner_, outer_ = side * width * 0.30, side * width * 0.46
-        v = [(x, inner_ + (outer_ - inner_) * (0.5 + 0.35 * np.sign(x)) + o, z) for o in (-0.0011, 0.0011) for x, z in ring]
-        f = [list(range(m))[::-1], list(range(m, 2 * m))] + [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]
+        v = [(x, side * (y + (0.0086 if x < 0 else 0.0058)), z) for y in (0, 0.0024) for x, z in flat]
+        f = face + [[c + i for i in q] for q in face] + [[p, q, c + q, c + p] for p, q in walls]
         out.append((v, f))
-    r = height * 0.31
-    v = [(pitch / 2 + r * math.cos(q), y, r * math.sin(q)) for y in (-width * 0.54, width * 0.54) for q in np.arange(6) * S.TAU / 6]
-    f = [list(range(6)), list(range(6, 12))[::-1]] + [[i, 6 + i, 6 + (i + 1) % 6, (i + 1) % 6] for i in range(6)]
-    out.append((v, f))
-    v, f = S.join(out)
-    return v, f
+    out.append(S.lathe([(-0.0056, 0.0036), (-0.0056, 0.0080), (0.0056, 0.0080), (0.0056, 0.0036)],
+                       (-pitch / 2, 0, 0), (0, 1, 0), 10))
+    return S.join(out)
 
 
 def leave(w, c, r, s):
@@ -652,7 +679,7 @@ def arc(c, r, a, b, s, x):
     return np.c_[np.full(40, x), c[1] + r * np.cos(q), c[2] + r * np.sin(q)]
 
 
-def chain(name, c1, r1, out, c2, r2, sense, back, pitch, width, height, hidden=None, mat="Chain_Steel"):
+def chain(name, c1, r1, out, c2, r2, sense, back, hidden=None):
     """
     A closed chain, running from circle 1 (turning +X) by the points `out` to circle 2 and home by
     `back`. The shape key "Step" moves every link to the next link's place, so running the key from 0
@@ -663,10 +690,10 @@ def chain(name, c1, r1, out, c2, r2, sense, back, pitch, width, height, hidden=N
     path = np.concatenate([arc(c1, r1, a1, b1, 1, c1[0]), out, arc(c2, r2, a2, b2, sense, c2[0]), back])
     path = np.r_[path, path[:1]]
     length = S.along(path, [0])[1]
-    n = round(length / pitch)
+    n = round(length / PITCH)
     p = length / n
     pins, _ = S.along(path, np.arange(n + 2) * p % length)
-    lv, lf = link(pitch, width, height)
+    lv, lf = link(p)
 
     def place(i):
         a, b = pins[i % n], pins[(i + 1) % n]
@@ -683,50 +710,69 @@ def chain(name, c1, r1, out, c2, r2, sense, back, pitch, width, height, hidden=N
         moved.append(place(i + 1))
         faces += [[j + k for j in g] for g in lf]
         k += len(lv)
-    o = put(name, np.concatenate(base), faces, mat, smooth=40)
+    o = put(name, np.concatenate(base), faces, "Chain_Steel", smooth=40)
     o.shape_key_add(name="Basis")
     key = o.shape_key_add(name="Step")
     key.data.foreach_set("co", np.concatenate(moved).ravel())
     print(name, n, "links,", len(base), "in view, pitch", round(p * 1000, 2), "mm")
-    return n
+    return pins
 
 
-def drive(cam, cam_sprocket):
-    r8, r23 = 0.0254 / 2 / math.sin(math.pi / 8), 0.0254 / 2 / math.sin(math.pi / 23)
+def seat(v, center, axis, teeth, pins):
+    """Turn a sprocket so that its teeth sit between the chain's rollers."""
+    def phase(p, share=0.0):
+        q = np.asarray(p) - center
+        r = np.hypot(q[:, 1], q[:, 2])
+        return np.angle(np.exp(1j * teeth * np.arctan2(q[:, 2], q[:, 1])[r > share * r.max()]).mean()) / teeth
+    on = pins[np.argsort(np.linalg.norm(pins - center, axis=1))[:3]]
+    return S.turn(np.asarray(v, float), axis, phase(on) + math.pi / teeth - phase(v, 0.985), center)
+
+
+def drive(cam):
+    r8, r23 = PITCH / 2 / math.sin(math.pi / 8), PITCH / 2 / math.sin(math.pi / 23)
+    pins = {}
+    pins["Left"] = chain(
+        "Drive_Chain_Left", crank_at(-1.340), r8,
+        [(-1.341, -0.30, 0.868), (-1.345, -0.2, 0.896), (-1.346, 0, 0.992), (-1.35, 0.1, 1.035), (-1.313, 0.8, 1.335), (-1.292, 1.2, 1.507)],
+        PROP_L, r23, -1,
+        [(-1.292, 1.4, 1.427), (-1.304, 1.0, 1.319), (-1.315, 0.6, 1.209), (-1.331, 0.0, 1.043), (-1.336, -0.2, 0.987)],
+        lambda q: -0.10 < q[1] < (1.18 if q[2] > 1.22 + 0.34 * (q[1] - 0.4) + 0.02 else 1.34))
+    pins["Right"] = chain(
+        "Drive_Chain_Right", crank_at(-1.363), r8,
+        [(-1.356, -0.75, 1.0), (-1.348, -1.0, 1.189), (-1.334, -1.3, 1.432)], PROP_R, r23, 1,
+        [(-1.329, -1.4, 1.314), (-1.352, -0.9, 0.997)],
+        lambda q: (-1.27 < q[1] < -0.96) if q[2] > 0.9 - 0.70 * (q[1] + 0.75) + 0.02 else (-1.34 < q[1] < -0.93))
     for side, x in (("Left", -1.340), ("Right", -1.363)):
-        put(f"Drive_Engine_Sprocket_{side}", *S.sprocket(8, r8 - 0.007, r8 + 0.004, 0.006, 0.013, crank_at(x), SHAFT),
-            "Chain_Steel", parent="Spin_Crank", smooth=30)
-    e = crank_at(-1.340)
-    chain("Drive_Chain_Left", e, r8,
-          [(-1.341, -0.30, 0.868), (-1.345, -0.2, 0.896), (-1.346, 0, 0.992), (-1.35, 0.1, 1.035), (-1.313, 0.8, 1.335), (-1.292, 1.2, 1.507)],
-          PROP_L, r23, -1,
-          [(-1.292, 1.4, 1.427), (-1.304, 1.0, 1.319), (-1.315, 0.6, 1.209), (-1.331, 0.0, 1.043), (-1.336, -0.2, 0.987)],
-          0.0254, 0.017, 0.0155,
-          lambda q: -0.10 < q[1] < (1.18 if q[2] > 1.22 + 0.34 * (q[1] - 0.4) + 0.02 else 1.34))
-    e = crank_at(-1.363)
-    chain("Drive_Chain_Right", e, r8,
-          [(-1.356, -0.75, 1.0), (-1.348, -1.0, 1.189), (-1.334, -1.3, 1.432)], PROP_R, r23, 1,
-          [(-1.329, -1.4, 1.314), (-1.352, -0.9, 0.997)], 0.0254, 0.017, 0.0155,
-          lambda q: (-1.27 < q[1] < -0.96) if q[2] > 0.9 - 0.70 * (q[1] + 0.75) + 0.02 else (-1.34 < q[1] < -0.93))
-    c1 = crank_at(-0.7025)
-    r9, r18 = 0.0127 / 2 / math.sin(math.pi / 9), 0.0127 / 2 / math.sin(math.pi / 18)
-    put("Engine_Timing_Sprocket", *S.sprocket(9, r9 - 0.0035, r9 + 0.002, 0.004, 0.012, c1, SHAFT), "Chain_Steel", parent="Spin_Crank")
-    d = cam_sprocket[1:] - c1[1:]
+        v, f = S.sprocket(8, r8 - 0.0085, r8 + 0.003, 0.006, 0.013, crank_at(x), SHAFT)
+        put(f"Drive_Engine_Sprocket_{side}", seat(v, crank_at(x), SHAFT, 8, pins[side]), f, "Chain_Steel", parent="Spin_Crank", smooth=30)
+    # The capped bearing that carries the outer end of the crankshaft
+    put("Drive_Crank_Bearing", *S.lathe([(0.001, 0.0005), (0.001, 0.0045), (0, 0.0050), (0, 0.0245), (0.002, 0.0262), (0.096, 0.0262), (0.096, 0.0005)],
+                                        (-1.472, -0.622, 0.8548), SHAFT, 40), "Black_Enamel", smooth=30)
+    # The thin end of the shaft carries the chain that turns the camshaft at half speed
+    hinge("Spin_Crank_Front", CRANK_FRONT, "Flyer", math.atan(0.02))
+    r6, r12 = PITCH / 2 / math.sin(math.pi / 6), PITCH / 2 / math.sin(math.pi / 12)
+    d = cam[1:] - CRANK_FRONT[1:]
     ang = math.atan2(d[1], d[0])
-    off = math.asin((r18 - r9) / np.linalg.norm(d))
-    # outer tangents: leaving circle 1 below, back over the top
+    off = math.asin((r12 - r6) / np.linalg.norm(d))
+
     def tangent(s):
         q = ang + s * (math.pi / 2 + off)
         n = np.array([math.cos(q), math.sin(q)])
-        a, b = c1[1:] + n * r9, cam_sprocket[1:] + n * r18
-        return [(c1[0], *(a + (b - a) * k)) for k in (0.1, 0.9)]
-    chain("Engine_Timing_Chain", c1, r9, tangent(-1), cam_sprocket, r18, 1, tangent(1)[::-1], 0.0127, 0.0075, 0.0085)
+        a, b = CRANK_FRONT[1:] + n * r6, cam[1:] + n * r12
+        return [(CRANK_FRONT[0], *(a + (b - a) * k)) for k in (0.1, 0.9)]
+    loop = chain("Engine_Timing_Chain", CRANK_FRONT, r6, tangent(-1), cam, r12, 1, tangent(1)[::-1])
+    v, f = S.sprocket(6, 0.0195, 0.0262, 0.006, 0.004, CRANK_FRONT, SHAFT)
+    hub = S.lathe([(-0.009, 0.0005), (-0.009, 0.0132), (0.009, 0.0132), (0.009, 0.0005)], CRANK_FRONT, SHAFT, 24)
+    put("Engine_Timing_Sprocket", *S.join([(seat(v, CRANK_FRONT, SHAFT, 6, loop), f), hub]), "Chain_Steel", parent="Spin_Crank_Front", smooth=30)
+    v, f = light("070")
+    put("Engine_Camshaft", seat(v, cam, SHAFT, 12, loop), f, "Steel", parent="Spin_Cam", smooth=30)
 
     for side, first, c, brace in (("Left", 196, PROP_L, range(199, 219)), ("Right", 240, PROP_R, range(240, 254))):
         hinge(f"Spin_Propeller_{side}", c, "Flyer", math.atan(0.0083))
         blade, gear, shaft = ("196", "198", "201") if side == "Left" else ("241", "242", "250")
         put(f"Propeller_{side}", *light(blade), "Propeller_Paint", parent=f"Spin_Propeller_{side}", smooth=60)
-        put(f"Drive_Propeller_Sprocket_{side}", *light(gear), "Chain_Steel", parent=f"Spin_Propeller_{side}", smooth=30)
+        v, f = light(gear)
+        put(f"Drive_Propeller_Sprocket_{side}", seat(v, c, PROP_AXIS, 23, pins[side]), f, "Chain_Steel", parent=f"Spin_Propeller_{side}", smooth=30)
         put(f"Drive_Shaft_{side}", *S.join([light(shaft), light("200" if side == "Left" else "249")]), "Steel",
             parent=f"Spin_Propeller_{side}")
         used.update(("212", "213", "216", "217"))            # loose links of the scanned chains
@@ -827,8 +873,8 @@ def main():
     elevator()
     rudder()
     controls()
-    cam, sprocket_center = engine()
-    drive(cam, sprocket_center)
+    cam = engine()
+    drive(cam)
     services()
     structure()
     launch()

@@ -82,7 +82,7 @@ def main():
         key(ob["Hinge_Elevator_Lever"], frame, rot=(0, r * 1.6, 0))
 
     # Engine: the crank and the right propeller turn one way; the crossed chain turns the left one back
-    for name, turns in (("Spin_Crank", CRANK_TURNS), ("Spin_Cam", CRANK_TURNS / 2), ("Spin_Propeller_Right", TURNS), ("Spin_Propeller_Left", -TURNS)):
+    for name, turns in (("Spin_Crank", CRANK_TURNS), ("Spin_Crank_Front", CRANK_TURNS), ("Spin_Cam", CRANK_TURNS / 2), ("Spin_Propeller_Right", TURNS), ("Spin_Propeller_Left", -TURNS)):
         o = ob[name]
         tilt = o.rotation_euler[1]
         key(o, START, rot=(0, tilt, 0))
@@ -102,7 +102,7 @@ def main():
         smooth(piston, 'LINEAR')
         smooth(rod, 'LINEAR')
     # Each chain steps on by one link, over and over
-    for name, links in (("Drive_Chain_Left", 23 * TURNS), ("Drive_Chain_Right", 23 * TURNS), ("Engine_Timing_Chain", 9 * CRANK_TURNS)):
+    for name, links in (("Drive_Chain_Left", 23 * TURNS), ("Drive_Chain_Right", 23 * TURNS), ("Engine_Timing_Chain", 6 * CRANK_TURNS)):
         step = (END - START) / links
         for i in range(links):
             shape_key(ob[name], "Step", START + i * step, 0)
