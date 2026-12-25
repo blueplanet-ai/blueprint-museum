@@ -43,6 +43,8 @@ In `exhibit.md`, each part lists its prefixes (`match: [Cable_Main, Cable_Bands]
 
 Clicking a hotspot frames its object from wherever the visitor is looking, which can put the camera behind something else. When it does, give the hotspot a `view` (camera `position` and `target`, in the same axes). `moves` sets moving parts while the hotspot is selected, such as `{ Bodywork: "Off" }` for an engine under a cover, and puts them back afterwards. Parts take a `view` too, and `glass` lists the prefixes in a part that X-ray shows as glass, for a shell with something inside it. Click every hotspot and part from the starting view, and again with each moving part moved, before publishing.
 
+If people can't tell which end is the front, add `tags`: words pinned to the model when Explore opens (`{ label: Front, object: ..., at: [x, y, z], main: true }`). They move with their object, and the Labels button turns them off. A hotspot can also take an `arrow` (`from` and `to`, in the viewer's axes) that lies in the scene while it is selected, and a `figure`, a small drawing under its text. The Wright Flyer uses all three.
+
 A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
 
 ## Moving parts
