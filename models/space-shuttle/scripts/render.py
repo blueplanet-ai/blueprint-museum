@@ -70,6 +70,12 @@ def setup_world(space):
         fill.rotation_euler = (math.radians(180), 0, 0)
         fill.data.energy = 0.6
         fill.data.color = (0.6, 0.75, 1.0)
+        # Hubble's solar blankets are so thin that sunlight glows through them from behind
+        cells = bpy.data.materials["Hubble_Cells"].node_tree
+        bsdf = next(n for n in cells.nodes if n.type == 'BSDF_PRINCIPLED')
+        links = cells.links
+        links.new(bsdf.inputs["Base Color"].links[0].from_socket, bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 0.4
     else:
         sky = nodes.new("ShaderNodeTexSky")
         try:

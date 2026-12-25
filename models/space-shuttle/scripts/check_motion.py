@@ -8,7 +8,9 @@ stay out of sight. Changes nothing; run it after build_model.py and animate.py:
    against every state of the other moving parts.
 2. The landing gear is followed frame by frame as it folds, in the Timeline and in Explore: no leg, brace or wheel
    may cut the wing, the body, a well or a door.
-3. The orbiter is looked at from thousands of random directions with the gear down, the gear up and the
+3. Hubble is followed frame by frame as it rides in the bay, is lifted out, opens its wings and is let go: it may
+   touch nothing but the arm's end effector, and its wings and antennas may not cut its body, the arm or each other.
+4. The orbiter is looked at from thousands of random directions with the gear down, the gear up and the
    controls swung; the robot arm, the payload bay, the tops of the wheel wells and stowed landing gear must not show.
 """
 import itertools
@@ -115,6 +117,38 @@ def gear_crossings(scene, root):
     return [f"{a} cuts {b} at frames {hits[0][0]} to {hits[-1][0]} (up to {max(n for _, n in hits)} faces)" for (a, b), hits in found.items()]
 
 
+def hubble_crossings(scene, root, frames=range(361, 541)):
+    found, places, trees, seen = {}, {}, {}, {}
+    meshes = [o.name for o in bpy.data.objects if o.type == 'MESH']
+    scope = [n for n in meshes if n.startswith("Prop_Hubble")]
+    near = [n for n in meshes if n.startswith(("Arm_", "PayloadBay_", "Doors_", "Fuselage_", "Tail_", "OMS_Pod_", "Cabin_", "Wing_"))
+            and n != "PayloadBay_Docking_System"]  # not aboard in 1990
+    # A mast turns in its mount, a blanket hangs on its drum, and the end effector holds the fixture
+    joined = {frozenset(p) for p in [("Prop_Hubble", n) for n in scope if "Blanket" not in n] +
+              [(f"Prop_Hubble_Wing_{s}", f"Prop_Hubble_Blanket_{s}") for s in ("Left", "Right")] + [("Prop_Hubble", "Arm_End_Effector")]}
+    for frame in frames:
+        scene.frame_set(frame)
+        dg = bpy.context.evaluated_depsgraph_get()
+        for n in scope + near:  # only what moved since the last frame is measured again
+            at = root.matrix_world.inverted() @ bpy.data.objects[n].evaluated_get(dg).matrix_world
+            place = tuple(round(v, 6) for row in at for v in row)
+            if places.get(n) != place:
+                places[n], trees[n] = place, tree_of([n], root, dg)
+        pairs = [*itertools.product(scope, near), *itertools.combinations(scope, 2)]
+        if frame > 450:
+            pairs += itertools.product([n for n in near if n.startswith("Arm_") and n != "Arm_Base"], [n for n in near if not n.startswith("Arm_")])
+        for a, b in pairs:
+            if frozenset((a, b)) in joined:
+                continue
+            now = (places[a], places[b])
+            if seen.get((a, b), (None,))[0] != now:
+                seen[a, b] = now, len(trees[a].overlap(trees[b]))
+            n = seen[a, b][1]
+            if n:
+                found.setdefault((a, b), []).append((frame, n))
+    return [f"{a} cuts {b} at frames {hits[0][0]} to {hits[-1][0]} (up to {max(n for _, n in hits)} faces)" for (a, b), hits in found.items()]
+
+
 def showing_through(scene, root, rays=60000):
     found = []
     outside = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith(("Env_", "Prop_", "Tank_", "Booster_"))]
@@ -141,7 +175,7 @@ def main():
     if not bpy.data.filepath:
         bpy.ops.wm.open_mainfile(filepath=os.path.join(MODEL_DIR, "space_shuttle.blend"))
     scene, root = bpy.context.scene, bpy.data.objects["Orbiter"]
-    problems = crossings(scene, root) + gear_crossings(scene, root) + showing_through(scene, root)
+    problems = crossings(scene, root) + gear_crossings(scene, root) + hubble_crossings(scene, root) + showing_through(scene, root)
     for p in problems:
         print("PROBLEM:", p)
     print(f"{len(problems)} problems" if problems else "All clear")
