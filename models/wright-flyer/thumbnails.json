@@ -1,0 +1,11 @@
+{
+  "blend": "wright_flyer.blend",
+  "sun": [7, 250],
+  "scenery": "sand",
+  "exposure": -1.15,
+  "hide": ["Env_", "Hinge_", "Spin_", "Slide_", "Swing_"],
+  "shots": {
+    "card": { "camera": [9.6, -7.4, 2.3], "target": [-0.3, 0.1, 0.95], "lens": 30, "size": [1200, 900], "frame": 1 },
+    "hero": { "camera": [9.8, -8.4, 1.5], "target": [-0.4, 0.0, 1.2], "lens": 32, "shift": -0.22, "size": [2000, 900], "frame": 1 }
+  }
+}

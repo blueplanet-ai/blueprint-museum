@@ -1,0 +1,169 @@
+{
+  "milestones": [
+    {
+      "when": "1903",
+      "short": "Engine",
+      "date": "Early 1903",
+      "title": "An engine in six weeks",
+      "text": "No car maker had an engine light enough for the brothers, so their mechanic, Charlie Taylor, built one in the back of the bicycle shop. It has four cylinders lying on their sides, cast in aluminum to save weight, and no carburetor or spark plugs in the modern sense.",
+      "points": [
+        "About 12 horsepower",
+        "About 180 lb (82 kg)",
+        "The crankcase, crankshaft and flywheel on the aircraft today are later replacements"
+      ],
+      "pictures": [
+        {
+          "file": "photos/engine_section_1928.jpg",
+          "label": "Engine",
+          "alt": "The engine, water tank and instruments seen from the front",
+          "caption": "The engine section in January 1928, with its cover off. Compare it with the model's engine.",
+          "credit": "Orville Wright (attributed)",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903_Wright_Flyer_engine_section_view_2.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Nov 24",
+      "short": "Camp",
+      "date": "November 24, 1903",
+      "title": "Ready at Kill Devil Hills",
+      "text": "The brothers had flown gliders on these sand hills since 1900, which is where they learned to steer. The Flyer was put together in a shed beside the one they lived in. A balky engine and a broken propeller shaft held up the first try.",
+      "points": [
+        "Soft sand to land on and steady wind",
+        "The nearest helpers were at the lifesaving station"
+      ],
+      "pictures": [
+        {
+          "file": "photos/camp_1903-11-24.jpg",
+          "label": "Camp",
+          "alt": "The Flyer on flat sand beside two wooden sheds",
+          "caption": "The Flyer outside its shed at Kill Devil Hills on November 24, 1903. The smaller building was the brothers' workshop and living quarters.",
+          "credit": "Wright brothers",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903_Wright_Flyer_and_buildings_at_Kill_Devil_Hills.jpg"
+        },
+        {
+          "file": "photos/front_1903.jpg",
+          "label": "Front",
+          "alt": "The Flyer seen straight on, its wings drooping towards the tips",
+          "caption": "The Flyer from the front in 1903. The wings droop towards the tips on purpose.",
+          "credit": "Wright brothers",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903_Wright_Flyer_front_view.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Dec 14",
+      "short": "First try",
+      "date": "December 14, 1903",
+      "title": "Three and a half seconds",
+      "text": "Wilbur won a coin toss to go first. The Flyer ran down its rail on the slope of Big Kill Devil Hill and left the ground, but he raised the elevator too far. It climbed, stalled and came down in the sand after 105 feet. The brothers did not count it as a flight.",
+      "points": [
+        "105 ft (32 m) in about 3.5 seconds",
+        "Repairs took three days"
+      ],
+      "pictures": [
+        {
+          "file": "photos/side_1903-12.jpg",
+          "label": "Side",
+          "alt": "The Flyer seen from its right side, with a large sand hill behind",
+          "caption": "The Flyer from the side near Kitty Hawk, December 1903: elevator on the right, twin rudder on the left.",
+          "credit": "Wright brothers",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903-12_Wright-Flyer-side-view.jpg"
+        }
+      ]
+    },
+    {
+      "when": "Dec 17",
+      "short": "First flight",
+      "date": "December 17, 1903, 10:35 a.m.",
+      "title": "Twelve seconds",
+      "text": "In a cold wind of more than 20 mph, Orville lay down in the cradle and let go of the wire that held the Flyer back. It rose from the level rail under its own power, flew 120 feet and landed. John Daniels, from the lifesaving station, took this picture with Orville's camera.",
+      "points": [
+        "120 ft (37 m) in 12 seconds",
+        "Orville at the controls, Wilbur running alongside",
+        "The next two flights went 175 ft and 200 ft"
+      ],
+      "pictures": [
+        {
+          "file": "photos/first_flight_1903-12-17.jpg",
+          "label": "First flight",
+          "alt": "The Flyer a few feet above the sand with Wilbur Wright standing at the right",
+          "caption": "10:35 a.m., December 17, 1903. Orville is flying and Wilbur has just let go of the wing. The launching rail runs across the sand on the left.",
+          "credit": "John T. Daniels",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:Wright_First_Flight_1903Dec17_(full_restore_115).jpg"
+        }
+      ]
+    },
+    {
+      "when": "Noon",
+      "short": "Longest flight",
+      "date": "December 17, 1903, about noon",
+      "title": "852 feet, then a gust of wind",
+      "text": "Wilbur made the fourth flight of the day and stayed up for 59 seconds. The landing broke the elevator's supports. While the brothers talked it over, a gust rolled the Flyer across the sand and wrecked it. It never flew again.",
+      "points": [
+        "852 ft (260 m) in 59 seconds",
+        "All four flights add up to less than two minutes in the air"
+      ],
+      "pictures": [
+        {
+          "file": "photos/after_last_flight_1903-12-17.jpg",
+          "label": "After landing",
+          "alt": "The Flyer sitting on the sand with its front elevator collapsed",
+          "caption": "After the fourth flight. The hard landing broke the supports of the front elevator.",
+          "credit": "Wright brothers",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903_Wright_Flyer_damaged_on_ground_after_final_flight_17_December_1903.jpg"
+        }
+      ]
+    },
+    {
+      "when": "1928",
+      "short": "To London",
+      "date": "January 1928",
+      "title": "Sent overseas in protest",
+      "text": "The Flyer spent years in crates in Dayton, and two weeks under water and mud in the flood of 1913. Orville repaired it for shows from 1916 and sewed new fabric in 1927. Then he lent it to the Science Museum in London, because the Smithsonian was crediting Samuel Langley's aircraft over his.",
+      "points": [
+        "Crankcase, crankshaft, flywheel and propellers replaced in 1916",
+        "Stored underground in England during the Second World War"
+      ],
+      "pictures": [
+        {
+          "file": "photos/seat_and_engine_1928.jpg",
+          "label": "Cradle and engine",
+          "alt": "The empty hip cradle and the engine on the lower wing, seen from behind",
+          "caption": "The pilot's cradle and the engine on January 6, 1928, just before the Flyer left for London.",
+          "credit": "Orville Wright (attributed)",
+          "license": "Public domain",
+          "url": "https://commons.wikimedia.org/wiki/File:1903_Wright_Flyer_pilot_seat_and_engine.jpg"
+        }
+      ]
+    },
+    {
+      "when": "1948",
+      "short": "Home",
+      "date": "December 17, 1948",
+      "title": "Back in Washington",
+      "text": "The Smithsonian changed its account, and the Flyer went on show there 45 years to the day after it flew. The museum cleaned it and sewed new fabric to the 1903 pattern in 1985. The wooden frame is the one that flew at Kitty Hawk.",
+      "points": [
+        "Small pieces of it flew to the Moon on Apollo 11",
+        "A scrap of its fabric flew on Mars in 2021, on the Ingenuity helicopter"
+      ],
+      "pictures": [
+        {
+          "file": "photos/smithsonian_front_right.jpg",
+          "label": "Museum",
+          "alt": "The Flyer in a dim gallery with a mannequin lying at the controls",
+          "caption": "The real Flyer at the National Air and Space Museum. A mannequin lies in the pilot's place.",
+          "credit": "Smithsonian National Air and Space Museum",
+          "license": "CC0",
+          "url": "https://www.si.edu/object/1903-wright-flyer:nasm_A19610048000"
+        }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,9 @@ export interface MovingPart {
   rest?: number; // index of the state the finished model shows (default 0)
   objects: string[]; // object-name prefixes this part moves
   reveal?: boolean; // the objects are hidden in Explore and show only away from rest (a drag chute)
+  conceal?: boolean; // the objects show only at rest: the other state takes them off (a wing's fabric)
   loop?: boolean; // the second state repeats the animation until the first is chosen (rolling wheels)
+  view?: { position: [number, number, number]; target: [number, number, number] }; // the camera away from rest, for a part that travels (a takeoff)
   needs?: string; // another part that must be out of its rest state first (the arm needs the doors open)
 }
 
@@ -21,7 +23,7 @@ const FPS = 30;
 const SPEED = 0.5; // half speed, like the timeline, so the motion is easy to follow
 const RAMP = 0.8; // seconds for a looping part to reach full speed, or to coast to a stop
 
-export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: MovingPart[] }) {
+export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: MovingPart[]; onTravel: () => void }) {
   const { gltf } = o;
   const startsWithAny = (name: string, prefixes: string[]) => prefixes.some(p => name.startsWith(p));
   const parts = o.parts.map(part => {
@@ -36,7 +38,7 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     const action = mixer.clipAction(clip);
     action.play();
     const shown: THREE.Object3D[] = [];
-    if (part.reveal) gltf.scene.traverse(n => { if (startsWithAny(n.name, part.objects)) shown.push(n); });
+    if (part.reveal || part.conceal) gltf.scene.traverse(n => { if (startsWithAny(n.name, part.objects)) shown.push(n); });
     const rest = part.rest ?? 0;
     return { ...part, rest, mixer, action, shown, state: rest, frame: part.frames[rest], pace: 0, buttons: [] as HTMLButtonElement[] };
   });
@@ -48,7 +50,7 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
   function apply(p: Part) {
     p.mixer.setTime(p.frame / FPS);
     const out = p.frame !== p.frames[p.rest];
-    for (const n of p.shown) n.visible = out;
+    for (const n of p.shown) n.visible = p.conceal ? !out : out;
   }
 
   // States a point of interest has changed for the visitor, and what to put back afterwards.
@@ -71,7 +73,12 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     const p = parts[i];
     if (!p) return;
     p.buttons = [...row.querySelectorAll<HTMLButtonElement>('button')];
-    p.buttons.forEach((b, j) => b.addEventListener('click', () => { borrowed.delete(p); set(p, j); }));
+    p.buttons.forEach((b, j) => b.addEventListener('click', () => {
+      const changed = p.state !== j;
+      borrowed.delete(p);
+      set(p, j);
+      if (p.view && changed) o.onTravel();
+    }));
   });
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -101,6 +108,12 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
       }
     },
     giveBack,
+    /** The camera for a part that has travelled away from its rest state, if any. */
+    travelView: () => parts.find(p => p.view && p.state !== p.rest)?.view,
+    /** Bring travelled parts straight back, for views that look at a fixed place. */
+    recall() {
+      for (const p of parts) if (p.view && p.state !== p.rest) { borrowed.delete(p); set(p, p.rest); p.frame = target(p); apply(p); }
+    },
     /** Advance any part that is still moving. */
     tick(dt: number) {
       let any = false;

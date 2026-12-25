@@ -8,7 +8,7 @@ import { BLUE_SKY, GOLDEN_SKY, setSky, skyMaterial, type Backdrop, type SkyPrese
  * the key light and a ground reaching to the horizon. Models use it unless exhibit.md sets
  * another `environment`.
  */
-export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer, groundColor = '#a39279') {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -32,7 +32,7 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
   const skyMat = skyMaterial(GOLDEN_SKY);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 32), skyMat);
   sky.visible = false;
-  const groundMat = new THREE.MeshStandardMaterial({ color: '#a39279', roughness: 1 });
+  const groundMat = new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(2800, 64), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;

@@ -27,6 +27,7 @@ export interface ViewerConfig {
   hide: string[];
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
+  groundColor?: string; // the outdoor ground of the studio environment, to match the model's own
   moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
   parts: { name: string; note?: string; match: string[]; glass: string[]; view?: View; closeup?: Closeup }[];
@@ -51,9 +52,14 @@ function ghostMaterial(tint = '#9ec5ff') {
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       varying vec3 vView;
+      #include <morphtarget_pars_vertex>
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vNormal = normalize(normalMatrix * normal);
+        #include <beginnormal_vertex>
+        #include <morphnormal_vertex>
+        #include <begin_vertex>
+        #include <morphtarget_vertex>
+        vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
+        vNormal = normalize(normalMatrix * objectNormal);
         vView = normalize(-mv.xyz);
         gl_Position = projectionMatrix * mv;
       }`,
@@ -119,7 +125,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     env = addShowroomEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
   } else {
-    env = addStudioEnvironment(scene, renderer);
+    env = addStudioEnvironment(scene, renderer, config.groundColor);
   }
 
   // --- Model ---
@@ -158,7 +164,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant) })
     : null;
 
-  const moving = createMovingParts({ root, gltf, parts: config.moving });
+  const moving = createMovingParts({ root, gltf, parts: config.moving, onTravel: () => moveCamera(homeView()) });
 
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
@@ -206,7 +212,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     return { position: t.clone().lerp(p, k).toArray() as Vec3, target: view.target };
   };
   const homeView = (): View => {
-    if (config.view) return fitted(config.view);
+    const view = moving.travelView() ?? config.view;
+    if (view) return fitted(view);
     const b = boxOf(visibleModel());
     const c = b.getCenter(new THREE.Vector3());
     const r = b.getBoundingSphere(new THREE.Sphere()).radius;
@@ -364,6 +371,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const caps = meshes.map(m => {
     const cap = new THREE.Mesh(m.geometry, capMaterial);
     cap.visible = false;
+    cap.morphTargetInfluences = m.morphTargetInfluences; // bends with its mesh (a warped wing)
     cap.raycast = () => {};
     m.add(cap);
     return cap;
@@ -451,7 +459,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     closeup.show(config.parts[i].closeup);
     const objs = meshes.filter(m => partOf.get(m) === i && m.visible);
     const p = config.parts[i];
-    if (fly && style === 'xray' && p.view) moveCamera(fitted(p.view));
+    if (fly && style === 'xray' && p.view) { moving.recall(); moveCamera(fitted(p.view)); }
     else if (fly && style === 'xray' && objs.length) frame(boxOf(objs), 1.2);
     const el = document.createElement('div');
     el.className = 'tag';

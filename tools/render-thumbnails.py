@@ -12,7 +12,8 @@ Each model lists its shots in models/<slug>/thumbnails.json:
     {
       "blend": "mclaren_mp4_4.blend",
       "sun": [3.2, 252],            # elevation and azimuth in degrees (Blender sky: 0 = +Y)
-      "scenery": "track",           # track (asphalt, kerbs, fence), field (grass only) or none
+      "scenery": "track",           # track (asphalt, kerbs, fence), field (grass only), sand (flats and dunes) or none
+      "exposure": -0.3,             # optional: lower it for a pale subject on pale ground
       "hills": true,                # low distant hills on the horizon
       "fog": {"center": [-75, 0], "size": 330, "height": 9},  # optional low fog bank (Blender units)
       "hide": ["Marker_", "Prop_"], # object-name prefixes left out of the render
@@ -193,10 +194,38 @@ def add_track(road_y=-1.5, road_w=13.0):
     box("Render_Rail", (600, 0.05, 0.05), (0, wy, 4.2), pm)
 
 
-def add_hills(near=350, far=700, count=40):
+def add_sand(level=-0.0915):
+    """Wind-rippled sand flats to the horizon, with low dunes."""
+    def sand(nt, p):
+        pos = world_position(nt)
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 0.6
+        n.inputs["Detail"].default_value = 9
+        nt.links.new(pos, n.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = 0.3, 0.7
+        r.color_ramp.elements[0].color = (0.27, 0.21, 0.14, 1)
+        r.color_ramp.elements[1].color = (0.40, 0.32, 0.22, 1)
+        nt.links.new(n.outputs["Fac"], r.inputs["Fac"])
+        nt.links.new(r.outputs["Color"], p.inputs["Base Color"])
+        p.inputs["Roughness"].default_value = 1.0
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.inputs["Scale"].default_value = 3.2
+        w.inputs["Distortion"].default_value = 6
+        w.inputs["Detail"].default_value = 3
+        nt.links.new(pos, w.inputs["Vector"])
+        b = nt.nodes.new("ShaderNodeBump")
+        b.inputs["Strength"].default_value = 0.35
+        b.inputs["Distance"].default_value = 0.012
+        nt.links.new(w.outputs["Fac"], b.inputs["Height"])
+        nt.links.new(b.outputs["Normal"], p.inputs["Normal"])
+    plane("Render_Sand", (3000, 3000), (0, 0, level), mat("Render_Sand", sand))
+
+
+def add_hills(near=350, far=700, count=40, color=(0.05, 0.06, 0.03)):
     """Low dark hills on the horizon, so it isn't bare."""
     random.seed(7)
-    hm = flat("Render_Hill", (0.05, 0.06, 0.03))
+    hm = flat("Render_Hill", color)
     for _ in range(count):
         a = random.uniform(0, 2 * math.pi)
         r = random.uniform(near, far)
@@ -294,13 +323,16 @@ def main():
             o.hide_render = True
 
     golden_hour(*cfg.get("sun", [3.2, 252]))
+    scene.view_settings.exposure = cfg.get("exposure", -0.3)
     scenery = cfg.get("scenery", "field")
     if scenery in ("track", "field"):
         add_grass()
     if scenery == "track":
         add_track()
+    if scenery == "sand":
+        add_sand()
     if cfg.get("hills", True):
-        add_hills()
+        add_hills(color=(0.24, 0.19, 0.12) if scenery == "sand" else (0.05, 0.06, 0.03))
     if "fog" in cfg:
         add_fog(**cfg["fog"])
 
