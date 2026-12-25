@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import ModelCard from '../components/ModelCard.astro';
 import TimeStrip from '../components/TimeStrip.astro';
 import { categories, site } from '../site.config';
-import { getModels, assetUrl, pageUrl, base } from '../lib/models';
+import { getModels, assetUrl, pageUrl } from '../lib/models';
 
 const models = await getModels();
 // The exhibits that take turns in the top spot, newest first.
@@ -70,7 +70,6 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
   </section>
 
   <section class="wrap section">
-    <div class="head"><h2>Through time</h2><a href={`${base}timeline/`}>See the full timeline →</a></div>
     <TimeStrip models={models} />
   </section>
 </Base>

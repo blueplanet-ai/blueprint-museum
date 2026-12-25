@@ -1,9 +1,19 @@
 ---
-import { type Model, pageUrl } from '../lib/models';
+import { type Model, pageUrl, base } from '../lib/models';
 interface Props { models: Model[] }
 const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.sortYear);
 ---
-<ol class="strip">
+<div class="head">
+  <h2>Through time</h2>
+  <div class="tools">
+    <a href={`${base}timeline/`}>See the full timeline →</a>
+    <div class="arrows" data-strip-arrows hidden>
+      <button type="button" data-dir="-1" aria-label="Earlier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <button type="button" data-dir="1" aria-label="Later"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
+  </div>
+</div>
+<ol class="strip" data-strip>
   {sorted.map(m => {
     const open = m.data.status === 'published';
     return (
@@ -15,13 +25,115 @@ const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.s
     );
   })}
 </ol>
+
+<script>
+  const strip = document.querySelector<HTMLElement>('[data-strip]')!;
+  const arrows = document.querySelector<HTMLElement>('[data-strip-arrows]')!;
+  const buttons = [...arrows.querySelectorAll<HTMLButtonElement>('button')];
+  const items = [...strip.querySelectorAll<HTMLElement>('li')];
+  const fade = () => parseFloat(getComputedStyle(strip).scrollPaddingLeft);
+  const max = () => strip.scrollWidth - strip.clientWidth;
+  const column = () => (items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : strip.clientWidth);
+  /** How many whole entries fit between the two faded edges. */
+  const fits = () => Math.max(1, Math.floor((strip.clientWidth - 2 * fade()) / column()));
+
+  /** Fade only the edges that have more behind them, and dim an arrow that has nowhere to go. */
+  function update() {
+    const before = strip.scrollLeft > 1;
+    const after = strip.scrollLeft < max() - 1;
+    strip.classList.toggle('more-before', before);
+    strip.classList.toggle('more-after', after);
+    strip.classList.toggle('movable', before || after);
+    arrows.hidden = !(before || after);
+    buttons[0].setAttribute('aria-disabled', String(!before));
+    buttons[1].setAttribute('aria-disabled', String(!after));
+  }
+
+  /** Start where the most open exhibits are in view together. */
+  function openOnExhibits() {
+    const n = fits();
+    let best = 0;
+    let most = -1;
+    for (let i = 0; i + n <= items.length; i++) {
+      const count = items.slice(i, i + n).filter(li => li.classList.contains('open')).length;
+      if (count > most) { most = count; best = i; }
+    }
+    strip.scrollLeft = best * column() - fade();
+  }
+
+  let used = false; // once someone has moved the strip, resizing the window leaves it where they put it
+  for (const type of ['pointerdown', 'wheel', 'focusin']) strip.addEventListener(type, () => { used = true; }, { passive: true });
+  strip.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(() => { if (!used) openOnExhibits(); update(); }).observe(strip);
+
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      used = true;
+      const first = Math.round((strip.scrollLeft + fade()) / column()) + Number(b.dataset.dir) * fits();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      strip.scrollTo({ left: first * column() - fade(), behavior: calm ? 'auto' : 'smooth' });
+    });
+  }
+
+  // Grab and pull with a mouse. Fingers and trackpads already scroll the strip themselves.
+  let grab: { id: number; x: number; left: number } | null = null;
+  let dragged = false;
+  strip.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || max() <= 0) return;
+    grab = { id: e.pointerId, x: e.clientX, left: strip.scrollLeft };
+    dragged = false;
+  });
+  strip.addEventListener('pointermove', e => {
+    if (!grab || e.pointerId !== grab.id) return;
+    if (!(e.buttons & 1)) { release(); return; } // let go outside the window
+    const dx = e.clientX - grab.x;
+    if (!dragged) {
+      if (Math.abs(dx) < 5) return; // still a click
+      dragged = true;
+      strip.setPointerCapture(e.pointerId);
+      strip.classList.add('dragging');
+    }
+    strip.scrollLeft = grab.left - dx;
+  });
+  function release() {
+    grab = null;
+    strip.classList.remove('dragging');
+    setTimeout(() => { dragged = false; }); // after the click that follows letting go
+  }
+  strip.addEventListener('pointerup', release);
+  strip.addEventListener('pointercancel', release);
+  strip.addEventListener('dragstart', e => e.preventDefault()); // or the browser drags the link itself
+  strip.addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+</script>
+
 <style>
-  .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 12px; position: relative; overflow-x: auto; padding-bottom: 8px; }
-  .strip::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: #2e313a; }
-  li { position: relative; display: flex; flex-direction: column; gap: 2px; padding-top: 28px; font-size: 15px; color: #d6d2c8; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-bottom: 28px; }
+  .head h2 { font-size: 40px; }
+  .tools { display: flex; align-items: center; gap: 20px; }
+  .arrows { display: flex; gap: 8px; }
+  .arrows[hidden] { display: none; }
+  .arrows button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--text); cursor: pointer; }
+  .arrows button:hover { color: #fff; border-color: #6b6f79; }
+  .arrows button[aria-disabled="true"] { opacity: .35; cursor: default; border-color: var(--line-2); }
+  .arrows svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .strip { --fade: 56px; --before: 0px; --after: 0px; list-style: none; margin: 0; padding: 0 0 8px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 12px; position: relative; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--fade); scrollbar-width: none; mask-image: linear-gradient(90deg, transparent 0, #000 var(--before), #000 calc(100% - var(--after)), transparent 100%); }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip.more-before { --before: var(--fade); }
+  .strip.more-after { --after: var(--fade); }
+  .strip.movable { cursor: grab; user-select: none; -webkit-user-select: none; }
+  .strip.dragging, .strip.dragging a { cursor: grabbing; }
+  li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-top: 28px; font-size: 15px; color: #d6d2c8; }
+  /* Each entry draws its own stretch of the line, so the line moves with the entries. */
+  li::before { content: ''; position: absolute; left: 0; right: -12px; top: 6px; height: 2px; background: #2e313a; }
+  li:last-child::before { right: 0; }
   .dot { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: #3a3d45; }
   .yr { font-size: 13px; color: var(--faint); }
   li.open .dot { background: var(--accent); }
   li.open .yr { color: var(--accent-soft); }
   li.open a { color: #fff; font-weight: 600; }
+  @media (max-width: 700px) {
+    .strip { --fade: 28px; }
+    .tools { flex: 1 0 100%; justify-content: space-between; }
+  }
 </style>
