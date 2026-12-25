@@ -11,8 +11,8 @@ Visibility comes from timeline.json, which the web page reads too; everything el
     91  1984  stacking: the orbiter is lowered onto the tank between the boosters
     181 1984  first launch (STS-41-D)
     271 1988  return to flight (STS-26): boosters, then the tank, fall away; the orbiter turns level in orbit
-    361 1990  STS-31: payload bay doors open and the robot arm unberths
-    451 1990  the arm lifts the Hubble Space Telescope out and lets it go
+    361 1990  STS-31: payload bay doors open over the folded Hubble and the robot arm unberths
+    451 1990  the arm lifts the Hubble Space Telescope out, holds it while its wings and antennas open, and lets it go
     541 2011  the orbiter docks with the space station (STS-133)
     631 2011  reentry glide, touchdown and the drag chute
 """
@@ -27,6 +27,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hubble  # noqa: E402
 import shapes as S  # noqa: E402
 import build_model as B  # noqa: E402
 
@@ -338,35 +339,35 @@ def booster_matrix(f, sign):
 SHOULDER = B.L(*S.ARM_SHOULDER)
 
 
-def arm_ik(tip):
-    """Joint angles (yaw, shoulder pitch, elbow, wrist) that put the end effector's tip at `tip`,
-    pointing straight down into the bay."""
-    wrist = Vector(tip) + Vector((0, 0, S.ARM_WRIST))
+def arm_ik(tip, out=(0.0, 0.0, 1.0)):
+    """Joint angles (yaw, shoulder pitch, elbow, and the wrist's three) that put the end effector's tip at `tip`.
+    `out` points from the tip back along the end effector: straight up when it reaches down into the bay."""
+    out = Vector(out).normalized()
+    wrist = Vector(tip) + out * S.ARM_WRIST
     d = wrist - SHOULDER
     yaw = math.atan2(-d.y, -d.x)
     h = math.hypot(d.x, d.y)
     v = d.z
     l1, l2 = S.ARM_UPPER, S.ARM_LOWER
     c2 = (h * h + v * v - l1 * l1 - l2 * l2) / (2 * l1 * l2)
-    c2 = max(-1.0, min(1.0, c2))
-    a2 = -math.acos(c2)  # elbow up
+    if c2 > 1.0:
+        raise ValueError(f"The arm can't reach {tuple(tip)}")
+    a2 = -math.acos(max(-1.0, c2))  # elbow up
     a1 = math.atan2(v, h) - math.atan2(l2 * math.sin(a2), l1 + l2 * math.cos(a2))
-    a3 = -math.pi / 2 - a1 - a2
-    return (math.degrees(yaw), math.degrees(a1), math.degrees(a2), math.degrees(a3))
+    boom = Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(a1 + a2, 3, 'Y')
+    turn = Vector((-1, 0, 0)).rotation_difference(boom.inverted() @ -out).to_euler('XYZ')
+    return tuple(math.degrees(a) for a in (yaw, a1, a2, *turn))
 
 
 def key_arm(frame, angles):
-    yaw, a1, a2, a3 = angles
+    yaw, a1, a2, *wrist = angles
     key_euler(OBJ["Arm_Upper_Boom"], frame, (0, a1, yaw))
     key_euler(OBJ["Arm_Lower_Boom"], frame, (0, a2, 0))
-    key_euler(OBJ["Arm_Wrist"], frame, (0, a3, 0))
+    key_euler(OBJ["Arm_Wrist"], frame, wrist)
 
 
-STOWED = (0.0, 0.0, 0.0, 0.0)
-HUBBLE_CENTER = B.L(18.0, 0.0, 6.35)
-GRAB = HUBBLE_CENTER + Vector((-1.5, 0.0, 1.6))  # grapple fixture on the side of the telescope
+STOWED = (0.0,) * 6
 RAISED = Vector((B.NOSE_X - 15.5, 0.6, 11.8))
-LIFTED = GRAB + Vector((0.6, 0.0, 6.8))
 
 
 def lerp_angles(a, b, t):
@@ -374,6 +375,66 @@ def lerp_angles(a, b, t):
 
 
 # ------------------------------------------------------------------------------------------
+# Hubble's release (in the orbiter's frame)
+# ------------------------------------------------------------------------------------------
+
+HUBBLE_BAY = B.L(17.65, -0.05, 6.39)
+HUBBLE_HELD = Vector((1.8, -3.4, 16.0))  # where the arm holds it while its wings open
+GRAB, LIFT, OPEN, RELEASE = 461, 464, 486, 514  # arm on the fixture; out of the bay; wings start; let go
+
+
+def hubble_pose(frame):
+    """Up out of the bay, then a roll that brings the arm to its port side,
+    clear of the wings, and after the release a slow drift away."""
+    t = min(max((frame - LIFT) / (OPEN - LIFT), 0.0), 1.0)
+    rise, turn = smooth(t / 0.8), smooth(t)
+    at = Vector([a + (b - a) * w for a, b, w in zip(HUBBLE_BAY, HUBBLE_HELD, (turn, turn, rise))])
+    m = (Matrix.Translation(at) @ Matrix.Rotation(math.radians(-8 * turn), 4, 'Y') @
+         Matrix.Rotation(math.radians(-130 * turn), 4, 'X'))
+    k = max(frame - RELEASE, 0)
+    drift = k * k / (k + 8) if k else 0.0  # eases away
+    return Matrix.Translation(Vector((-0.04, -0.06, 0.08)) * drift) @ m
+
+
+def fixture(frame, gap=0.0):
+    """Where the end effector goes to hold the telescope, `gap` metres off the fixture, and its direction."""
+    m = hubble_pose(frame)
+    out = m.to_3x3() @ hubble.GRAPPLE_OUT
+    return m @ hubble.GRAPPLE + out * gap, out
+
+
+def key_hubble_release():
+    """Step 6: grapple, lift, open the wings and antennas on the arm, let go, back off and stow."""
+    up = arm_ik(RAISED)
+    hover = arm_ik(*fixture(GRAB, 0.9))
+    for f in range(451, GRAB - 3):
+        key_arm(f, lerp_angles(up, hover, smooth((f - 451) / (GRAB - 4 - 451))))
+    for f in range(GRAB - 4, GRAB + 1):
+        key_arm(f, arm_ik(*fixture(GRAB, 0.9 * (1 - smooth((f - GRAB + 4) / 4)))))
+    for f in range(GRAB + 1, RELEASE + 1):
+        key_arm(f, arm_ik(*fixture(f)))
+    for f in range(RELEASE + 1, 541):  # straight back off the fixture
+        key_arm(f, arm_ik(*fixture(RELEASE, 1.6 * smooth((f - RELEASE) / 16))))
+    back = arm_ik(*fixture(RELEASE, 1.6))
+    for k in range(0, 25):
+        key_arm(541 + k, lerp_angles(back, STOWED, smooth(k / 24)))
+
+    scope = OBJ["Prop_Hubble"]
+    for f in (1, *range(LIFT, 541)):
+        key_matrix(scope, f, hubble_pose(f))
+    for name, side in (("Left", 1), ("Right", -1)):
+        for f in range(OPEN, OPEN + 10):
+            key_euler(OBJ[f"Prop_Hubble_Wing_{name}"], f, (0, 0, side * 90 * smooth((f - OPEN) / 9)))
+        for f in range(OPEN + 9, OPEN + 25):
+            key_euler(OBJ[f"Prop_Hubble_Blanket_{name}"], f, scale=(1, 1, 0.03 + 0.97 * smooth((f - OPEN - 9) / 15)))
+    for name, side in (("Top", 1), ("Bottom", -1)):
+        for f in range(OPEN + 6, OPEN + 23):
+            a = math.radians(-90 * smooth((f - OPEN - 6) / 16))
+            # the bottom boom is the top one, turned half around the telescope
+            m = Matrix.Rotation(0 if side > 0 else math.pi, 4, 'X') @ Matrix.Rotation(a, 4, 'Y')
+            m.translation = OBJ[f"Prop_Hubble_Antenna_{name}"].location
+            key_matrix(OBJ[f"Prop_Hubble_Antenna_{name}"], f, m)
+
 
 # Motions only for the Explore page's moving-part buttons, after the timeline's last frame (720),
 # so the timeline never shows them. Each hinge empty turns about its local X (see hinge() in
@@ -436,53 +497,15 @@ def main():
         for frame, angle in ((1, 0), (368, 0), (396, 175.5), (630, 175.5), (631, 0)):  # shut in the cut to the landing
             key_euler(d, frame, (sign * angle, 0, 0))
 
-    # Robot arm: unberth (1983), lift Hubble out (1990), stow again (1998).
+    # Robot arm: unberth, lift Hubble out and let it go (1990), stow again before the space station (2011).
     key_arm(1, STOWED)
     key_arm(400, STOWED)
     up = arm_ik(RAISED)
     for k in range(0, 46, 3):
-        key_arm(400 + k, lerp_angles(STOWED, up, smooth(k / 45)))
-    key_arm(451, up)
-    for k in range(0, 20, 2):
-        t = smooth(k / 19)
-        key_arm(451 + k, arm_ik(RAISED.lerp(GRAB, t)))
-    key_arm(470, arm_ik(GRAB))
-    for k in range(0, 36, 3):
-        t = smooth(k / 35)
-        key_arm(470 + k, arm_ik(GRAB.lerp(LIFTED, t)))
-    key_arm(505, arm_ik(LIFTED))
-    back = LIFTED + Vector((0.4, 0.0, -2.4))
-    for k in range(0, 21, 4):
-        key_arm(510 + k, arm_ik(LIFTED.lerp(back, smooth(k / 20))))
-    key_arm(530, arm_ik(back))
-    key_arm(541, arm_ik(back))
-    for k in range(0, 25, 3):
-        key_arm(541 + k, lerp_angles(arm_ik(back), STOWED, smooth(k / 24)))
-    key_arm(566, STOWED)
+        m = lerp_angles(STOWED, up, smooth(k / 45))
+        key_arm(400 + k, (up[0] * smooth((k - 6) / 39), *m[1:]))  # up first, then across: Hubble is under it
+    key_hubble_release()
     key_arm(720, STOWED)
-
-    # Hubble: one copy sits in the bay, one rides the arm, one is set free.
-    stowed, grappled, free = OBJ["Prop_Hubble_Stowed"], OBJ["Prop_Hubble_Grappled"], OBJ["Prop_Hubble_Free"]
-    stowed.location = HUBBLE_CENTER
-    stowed.keyframe_insert("location", frame=1)
-    scene.frame_set(470)
-    bpy.context.view_layer.update()
-    wrist = OBJ["Arm_Wrist"]
-    target_world = root.matrix_world @ Matrix.Translation(HUBBLE_CENTER)
-    grappled.parent = wrist
-    grappled.matrix_parent_inverse = Matrix.Identity(4)
-    grappled.matrix_basis = wrist.matrix_world.inverted() @ target_world
-    scene.frame_set(505)
-    bpy.context.view_layer.update()
-    release = root.matrix_world.inverted() @ grappled.matrix_world
-    for k in range(0, 36, 5):
-        drift = (Matrix.Translation((0.05 * k, 0.0, 0.11 * k)) @ release @
-                 Matrix.Rotation(math.radians(0.35 * k), 4, 'Z'))
-        key_matrix(free, 505 + k, drift)
-    arrays = OBJ["Prop_Hubble_Arrays"]
-    key_euler(arrays, 1, scale=(1, 0.08, 1))
-    key_euler(arrays, 512, scale=(1, 0.08, 1))
-    key_euler(arrays, 534, scale=(1, 1, 1))
 
     # Space station: approaches and docks onto the docking ring.
     iss = OBJ["Prop_Space_Station"]

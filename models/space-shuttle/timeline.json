@@ -251,14 +251,14 @@
       "short": "In orbit",
       "date": "April 24, 1990",
       "title": "5. Into Orbit with Hubble",
-      "desc": "Discovery launched on STS-31 with the Hubble Space Telescope folded into its payload bay. Once in orbit the crew opened the payload bay doors, whose inner panels are radiators that shed the heat of the electronics, and Steven Hawley unberthed the Canadian-built robot arm to reach for the telescope.",
+      "desc": "Discovery launched on STS-31 with the Hubble Space Telescope folded into its payload bay: solar wings rolled up, antennas flat against its sides and the front door shut. Once in orbit the crew opened the payload bay doors, whose inner panels are radiators that shed the heat of the electronics, and Steven Hawley unberthed the Canadian-built robot arm to reach for the telescope.",
       "bullets": [
         "Payload bay: 60 ft long and 15 ft across",
         "The arm is 50 ft long, with shoulder, elbow and wrist joints",
         "Discovery flew about 380 miles up to place Hubble, unusually high for a Shuttle"
       ],
       "image": "renders/phase5_in_orbit.jpg",
-      "caption": "Render: payload bay doors open and the robot arm raised over the bay.",
+      "caption": "Render: payload bay doors open, Hubble folded in the bay and the robot arm raised over it.",
       "view": {
         "position": [
           52,
@@ -277,8 +277,8 @@
           "object": "Doors_Starboard",
           "at": [
             0,
-            0,
-            0
+            2.4,
+            -1.2
           ]
         },
         {
@@ -287,6 +287,15 @@
           "at": [
             -3.5,
             0.5,
+            0
+          ]
+        },
+        {
+          "text": "Hubble Space Telescope",
+          "object": "Prop_Hubble",
+          "at": [
+            -4.8,
+            2.2,
             0
           ]
         }
@@ -304,38 +313,57 @@
       "marker": "P6_1990_Hubble_Release",
       "start": 451,
       "frames": 90,
-      "still": 515,
+      "still": 512,
       "year": "1990",
       "short": "Hubble",
       "date": "April 25, 1990",
       "title": "6. Releasing the Hubble Space Telescope",
-      "desc": "The next day Hawley used the arm to lift Hubble out of the bay. Its solar arrays unrolled, and the telescope was let go to begin its work. Discovery came back to Hubble twice more, in 1997 and 1999, so astronauts could repair and upgrade it.",
+      "desc": "The next day Hawley used the arm to lift Hubble out of the bay. While the arm still held it, its two antennas swung out and its solar wings unrolled from their drums; one wing stuck partway until engineers on the ground found a fix. Then the telescope was let go. Its front door stayed shut until April 27, to keep the mirror clean. Discovery came back to Hubble twice more, in 1997 and 1999, so astronauts could repair and upgrade it.",
       "bullets": [
         "Hubble: 43 ft long, about 24,500 lb, the size of a school bus",
+        "Each gold solar wing was about 40 ft long and rolled up on a drum for launch",
         "Five servicing missions, 1993 to 2009, were all flown by the Shuttle",
         "Discovery also carried John Glenn back to space in 1998, at age 77"
       ],
       "image": "renders/phase6_hubble.jpg",
-      "caption": "Render: the arm releases the Hubble Space Telescope above the bay.",
+      "caption": "Render: the arm holds the Hubble Space Telescope above the bay, with its solar wings and antennas open.",
       "view": {
         "position": [
-          50,
-          178,
-          34
+          54,
+          180,
+          29
         ],
         "target": [
-          18,
-          160,
+          19,
+          161.5,
           0
         ]
       },
       "callouts": [
         {
-          "text": "Hubble Space Telescope",
-          "object": "Prop_Hubble_Free",
+          "text": "Solar wings",
+          "object": "Prop_Hubble_Blanket_Left",
           "at": [
+            2.6,
+            4.6,
+            0
+          ]
+        },
+        {
+          "text": "Radio antennas",
+          "object": "Prop_Hubble_Antenna_Bottom",
+          "at": [
+            4.6,
             0,
-            2.4,
+            0
+          ]
+        },
+        {
+          "text": "Front door, still shut",
+          "object": "Prop_Hubble",
+          "at": [
+            6.6,
+            1.5,
             0
           ]
         }
@@ -533,18 +561,8 @@
       631
     ],
     [
-      "Prop_Hubble_Stowed",
-      451,
-      471
-    ],
-    [
-      "Prop_Hubble_Grappled",
-      471,
-      506
-    ],
-    [
-      "Prop_Hubble_Free",
-      506,
+      "Prop_Hubble",
+      361,
       541
     ],
     [

@@ -12,6 +12,8 @@ Single dimensions, such as the edges of the tail, the engine bells and the landi
 
 The landing gear is modeled from the scan: the legs, braces, torque links, hoses, wheels, door frames and wells, and the parked stance, 4.45 degrees nose-down. The tire sizes and how far each leg extends in the air are NASA's published figures. The scan shows a dark post under each axle that looks like a museum stand, so the model leaves it out. The legs, braces and doors are linked in `animate.py`: it solves where every joint goes on each frame, extends the legs in flight and lets the runway push them back at touchdown.
 
+The Hubble Space Telescope in the timeline is its 1990 self, built by [`scripts/hubble.py`](./scripts/hubble.py) with its own small textures. The section lengths and widths are NASA's published ones (the servicing mission press kits and media guide), its layout was checked against NASA's own free 3D model, and the colors and small parts follow the photos taken on STS-31. The red NASA logo on its front tube is left out, as on Discovery.
+
 ## Where the surface comes from
 
 The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D scan of Discovery at the Udvar-Hazy Center ([Orbiter Space Shuttle OV-103 Discovery](https://sketchfab.com/3d-models/orbiter-space-shuttle-ov-103-discovery-5f7176a2ae284d6b99fc970c9d265c04), CC0 public domain). Our shape and the scan's agree to within a few centimetres, so [`scripts/scan_bake.py`](./scripts/scan_bake.py) lines the scan up nose-to-tail, straightens it along the body's centerline and bakes its color and surface relief onto each part. Where the scan has nothing nearby (inside the payload bay and wheel wells, hidden faces of moving parts), the procedural tile texture from `texture.py` stays. The NASA insignia are painted out; the flag, "United States" and "Discovery" stay, as on the real orbiter.
@@ -26,8 +28,9 @@ The skin is the real orbiter's, photographed: the Smithsonian Institution's 3D s
 | [`scripts/measure_nose.py`](./scripts/measure_nose.py) | Measures the nose from the scan into [`scripts/nose_scan.json`](./scripts/nose_scan.json), which `build_model.py` reads. Only needed again if the scan's alignment changes |
 | [`scripts/measure_body.py`](./scripts/measure_body.py) | Does the same for the body, wing roots and pods: [`scripts/body_scan.json`](./scripts/body_scan.json) |
 | [`scripts/build_model.py`](./scripts/build_model.py) | Builds every object from `shapes.py` and the measured tables, and saves the `.blend` |
+| [`scripts/hubble.py`](./scripts/hubble.py) | Builds the Hubble Space Telescope and paints its textures. `build_model.py` calls it; run alone, it replaces only the telescope in the saved `.blend` (run `animate.py` after it) |
 | [`scripts/animate.py`](./scripts/animate.py) | Keys the eight phases (rollout, stacking, first launch, return to flight, orbit, Hubble, space station, last landing) |
-| [`scripts/check_motion.py`](./scripts/check_motion.py) | Tests that no moving part, the folding landing gear included, cuts into another and that nothing inside shows through the skin. Run it after changing a shape or a movement |
+| [`scripts/check_motion.py`](./scripts/check_motion.py) | Tests that no moving part, the folding landing gear and Hubble's release included, cuts into another and that nothing inside shows through the skin. Run it after changing a shape or a movement |
 | [`scripts/texture.py`](./scripts/texture.py) | Bakes the heat-shield textures (tile grids, blanket quilting, elevon and rudder panel lines, tile-to-tile shading, weathering) and the runway asphalt into `textures/` |
 | [`scripts/scan_bake.py`](./scripts/scan_bake.py) | Bakes the Smithsonian scan's photo surface onto the parts, over the procedural textures, and paints out the NASA insignia |
 | [`scripts/scenery.py`](./scripts/scenery.py) | Builds the Timeline's launch smoke, space station and Earth |

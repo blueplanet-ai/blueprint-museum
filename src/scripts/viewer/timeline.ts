@@ -70,9 +70,9 @@ export async function createTimeline(o: {
    */
   const takeOver = () => {
     actions.forEach(a => a.stop().play());
-    // Explore hides these objects piece by piece, so show each one's meshes again; showFrame() then
+    // Explore hides these objects piece by piece, so show everything in them again; showFrame() then
     // shows or hides the objects themselves.
-    for (const v of visibility) v.object!.traverse(n => { if ((n as THREE.Mesh).isMesh) n.visible = true; });
+    for (const v of visibility) v.object!.traverse(n => { n.visible = true; });
   };
   const visibility = (data.visibility as [string, number, number | null][])
     .map(([name, show, hide]) => ({

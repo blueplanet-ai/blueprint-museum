@@ -29,6 +29,7 @@ from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hubble  # noqa: E402
 import shapes as S  # noqa: E402
 
 MODEL_DIR = os.path.dirname(HERE)
@@ -182,8 +183,6 @@ def make_materials():
     material("Runway", srgb(92, 92, 90), 0.95)
     material("Runway_Paint", srgb(235, 235, 230), 0.8)
     material("Lakebed", srgb(172, 170, 164), 1.0)  # used as the factory apron at Palmdale
-    material("Foil_Silver", srgb(205, 205, 210), 0.25, 1.0)
-    material("Solar_Blue", srgb(32, 44, 92), 0.25, 0.4)
     material("Solar_Gold", srgb(150, 104, 52), 0.35, 0.5)
     material("ISS_White", srgb(225, 225, 222), 0.6)
     material("Chute", srgb(240, 236, 228), 0.9)
@@ -2383,26 +2382,8 @@ def build_props(layout, root, boosters):
     new_object("Prop_Drag_Chute", [p + origin for p in v], f, ["Chute_Orange", "Chute"], mi, collection="Props",
                parent=root, origin=origin)
 
-    # Hubble Space Telescope (three copies: in the bay, on the arm, set free).
-    hubble_parts = []
-    hv, hf = lathe([(0.0, 0.0), (2.14, 0.0), (2.14, 3.6), (1.56, 4.2), (1.56, 12.6), (1.6, 12.8), (1.6, 13.1),
-                    (0.0, 13.1)], 32, axis=Vector((1, 0, 0)), base=Vector((-6.55, 0, 0)))
-    hubble_parts.append((hv, hf, 0))
-    dv, df = box(-6.55 + 13.15, 0, 1.55, 0.08, 3.1, 3.1)  # aperture door, open
-    hubble_parts.append((dv, df, 0))
-    hubble = combine(hubble_parts)
-    arrays = []
-    for sgn in (1, -1):
-        mv, mf = cylinder_between(Vector((-1.6, sgn * 1.6, 0)), Vector((-1.6, sgn * 3.1, 0)), 0.06, 6)
-        arrays.append((mv, mf, 0))
-        pv, pf = box(-1.6, sgn * 9.2, 0, 2.5, 12.0, 0.03)
-        arrays.append((pv, pf, 1))
-    arrays = combine(arrays)
     out = {}
-    for tag in ("Stowed", "Grappled", "Free"):
-        out[tag] = new_object(f"Prop_Hubble_{tag}", hubble[0], hubble[1], ["Foil_Silver"], collection="Props", parent=root)
-    out["Arrays"] = new_object("Prop_Hubble_Arrays", arrays[0], arrays[1], ["Foil_Silver", "Solar_Blue"], arrays[2],
-                               collection="Props", parent=out["Free"])
+    hubble.build(root)
 
     # A piece of the International Space Station: docking adapter, node, lab, truss and arrays.
     parts = []
