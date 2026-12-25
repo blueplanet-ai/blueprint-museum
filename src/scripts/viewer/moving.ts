@@ -17,6 +17,7 @@ export interface MovingPart {
   loop?: boolean; // the second state repeats the animation until the first is chosen (rolling wheels)
   view?: { position: [number, number, number]; target: [number, number, number] }; // the camera away from rest, for a part that travels (a takeoff)
   needs?: string; // another part that must be out of its rest state first (the arm needs the doors open)
+  scene?: string; // the scene it belongs to, in an exhibit with more than one
 }
 
 const FPS = 30;
@@ -81,8 +82,16 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     }));
   });
 
+  let scene: string | undefined;
+  const here = (p: Part) => !p.scene || p.scene === scene;
+
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
+    /** Offer only the parts of the scene on show. */
+    setScene(name: string) {
+      scene = name;
+      o.root.querySelectorAll<HTMLElement>('[data-moving-part]').forEach((row, i) => { row.hidden = !here(parts[i]); });
+    },
     /** Put every part in its chosen state at once (after the timeline has moved things). */
     applyAll() {
       for (const p of parts) {
@@ -109,7 +118,7 @@ export function createMovingParts(o: { root: HTMLElement; gltf: GLTF; parts: Mov
     },
     giveBack,
     /** The camera for a part that has travelled away from its rest state, if any. */
-    travelView: () => parts.find(p => p.view && p.state !== p.rest)?.view,
+    travelView: () => parts.find(p => p.view && p.state !== p.rest && here(p))?.view,
     /** Bring travelled parts straight back, for views that look at a fixed place. */
     recall() {
       for (const p of parts) if (p.view && p.state !== p.rest) { borrowed.delete(p); set(p, p.rest); p.frame = target(p); apply(p); }

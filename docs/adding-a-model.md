@@ -45,6 +45,8 @@ Clicking a hotspot frames its object from wherever the visitor is looking, which
 
 If people can't tell which end is the front, add `tags`: words pinned to the model when Explore opens (`{ label: Front, object: ..., at: [x, y, z], main: true }`). They move with their object, and the Labels button turns them off. A hotspot can also take an `arrow` (`from` and `to`, in the viewer's axes) that lies in the scene while it is selected, and a `figure`, a small drawing under its text. The Wright Flyer uses all three.
 
+If an exhibit holds more than one thing to look at, one at a time (a rocket, and the lander it carried), list them under `scenes`. The viewer then shows a switch at the top left. Each scene has a `name`, a `hide` list of object-name prefixes to leave out, and optionally its own `view`, `section` and `backdrop: space` (a black sky, for the Moon). Give every hotspot, part, tag and moving part a `scene` with that name; anything without one shows in all of them. The Saturn V uses this.
+
 A model only gets an Inside view if it has real interiors: model the crew cabin, the fuel tanks, the chambers.
 
 ## Moving parts
@@ -67,6 +69,8 @@ The build compresses each GLB with Meshopt (the Golden Gate Bridge, with its tex
 ## Historical photos
 
 A timeline phase can show a real photo next to its render: add a `photo` entry to the phase in `timeline.json` with `file`, `label` (the toggle button, such as "1934 photo"), `caption`, `credit`, `source` and `url`. The page shows the credit and links the source.
+
+A phase can also set `backdrop: "space"` for a black sky. If the story takes the model apart, add `finished` at the top level of `timeline.json`: the frame that shows the whole model, for Explore and Inside. Without it they use the last frame.
 
 Use only photos you can show freely: works of the US federal government (National Archives, Library of Congress items marked "no known restrictions", Army, Navy, National Park Service staff photos) or ones whose copyright has expired. Check the rights on the archive's own page, not only on a copy, and record each photo in `photos/CREDITS.md`.
 

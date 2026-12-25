@@ -5,6 +5,12 @@ import { categories } from './site.config';
 
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
 const view = z.object({ position: vec3, target: vec3 });
+const section = z.object({
+  axis: z.enum(['x', 'y', 'z']).optional(), // default: the model's longer horizontal axis
+  start: z.number().min(0).max(1).optional(), // where the slider starts, 0 to 1
+  camera: view.optional(), // camera relative to the cut: offsets from the point on the axis where the cut is
+});
+const inScene = z.string().optional(); // the name of the scene it belongs to, in an exhibit with `scenes`
 
 // One exhibit per folder: models/<slug>/exhibit.md. The folder name is the page's URL.
 const models = defineCollection({
@@ -30,14 +36,22 @@ const models = defineCollection({
     scale: z.string().optional(),
     environment: z.enum(['studio', 'bay', 'showroom']).default('studio'), // showroom: studio lights and a backdrop picker, for cars
     // Inside > Section: a cross-section that slides along the model's length.
-    section: z
-      .object({
-        axis: z.enum(['x', 'y', 'z']).optional(), // default: the model's longer horizontal axis
-        start: z.number().min(0).max(1).optional(), // where the slider starts, 0 to 1
-        camera: view.optional(), // camera relative to the cut: offsets from the point on the axis where the cut is
-      })
-      .optional(),
+    section: section.optional(),
     view: view.optional(), // starting camera
+    // Two or more objects in one exhibit, such as a rocket and the lander it carried: a switch in Explore and
+    // Inside shows one at a time. Hotspots, parts, tags and moving parts with a `scene` belong to that one.
+    scenes: z
+      .array(
+        z.object({
+          name: z.string(), // the button
+          hide: z.array(z.string()), // object-name prefixes hidden while this scene is chosen
+          view: view.optional(), // its starting camera; default: frame what it shows
+          section: section.optional(), // default: the exhibit's
+          backdrop: z.literal('space').optional(), // opens under a black sky, with a "Space" backdrop to pick again
+        }),
+      )
+      .refine(s => s.length !== 1, { message: 'scenes: list at least two' })
+      .default([]),
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
@@ -50,6 +64,7 @@ const models = defineCollection({
           object: z.string(), // the tag moves with this object
           at: vec3, // where it points, in viewer space with the parts at rest
           main: z.boolean().optional(), // drawn in the accent color
+          scene: inScene,
         }),
       )
       .default([]),
@@ -69,6 +84,7 @@ const models = defineCollection({
             conceal: z.boolean().optional(), // shown at rest, hidden in the other state (e.g. a wing's fabric)
             view: view.optional(), // the camera away from rest, for a part that travels (a takeoff)
             needs: z.string().optional(), // name of a part that must move out of rest first
+            scene: inScene,
           })
           .refine(m => m.states.length === m.frames.length, { message: 'moving: one frame per state' })
           .refine(m => !m.loop || (m.frames.length === 2 && m.frames[1] > m.frames[0] && !m.rest), { message: 'moving: a loop has two states, the still one first' }),
@@ -84,6 +100,7 @@ const models = defineCollection({
           match: z.array(z.string()), // object-name prefixes that make up this part
           glass: z.array(z.string()).default([]), // of those, the ones shown as glass in X-ray, to see what they enclose
           view: view.optional(), // X-ray camera; default: frame the whole part
+          scene: inScene,
           // Optional inset close-up drawn in code, e.g. the cut end of a cable.
           closeup: z
             .object({
@@ -107,6 +124,7 @@ const models = defineCollection({
           moves: z.record(z.string(), z.string()).optional(), // moving parts to set while it is selected, e.g. { Bodywork: "Off" }
           arrow: z.object({ from: vec3, to: vec3 }).optional(), // a flat arrow lying in the scene while this point is selected
           figure: z.object({ file: z.string(), alt: z.string() }).optional(), // a small drawing under the text, e.g. drawings/forward.svg
+          scene: inScene,
         }),
       )
       .default([]),
@@ -114,6 +132,13 @@ const models = defineCollection({
     downloads: z.boolean().default(true),
   })
     .superRefine((d, ctx) => {
+      const names = d.scenes.map(s => s.name);
+      for (const item of [...d.hotspots, ...d.parts, ...d.moving, ...d.tags]) {
+        const label = 'label' in item ? item.label : item.name;
+        if (names.length ? !names.includes(item.scene ?? '') : item.scene) {
+          ctx.addIssue({ code: 'custom', message: `"${label}": scene should be ${names.length ? `one of ${names.join(', ')}` : 'left out, as the exhibit has no scenes'}` });
+        }
+      }
       for (const h of d.hotspots) for (const [name, state] of Object.entries(h.moves ?? {})) {
         if (!d.moving.find(m => m.name === name)?.states.includes(state)) {
           ctx.addIssue({ code: 'custom', message: `hotspot "${h.label}": no moving part "${name}" with a state "${state}"` });

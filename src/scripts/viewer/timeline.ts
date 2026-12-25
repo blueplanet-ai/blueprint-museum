@@ -8,6 +8,7 @@ interface Phase {
   start: number; frames: number; year: string; short: string; date: string; title: string; desc: string;
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
   photo?: Photo;
+  backdrop?: 'space'; // a black sky; default: the studio
   // `at` pins a label to a point on its object, in the object's own axes, so it follows as the object turns.
   // Name an empty or an object the timeline moves: compressing the model re-centers the still ones.
   // `pos` is an offset from the object's origin in the scene's axes.
@@ -34,6 +35,7 @@ export async function createTimeline(o: {
   scene: THREE.Scene;
   assetBase: string;
   moveCamera: (view: { position: Vec3; target: Vec3 }, instant?: boolean) => void;
+  setBackdrop: (name: 'studio' | 'space') => void;
 }) {
   const { root, gltf, assetBase } = o;
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
@@ -56,6 +58,9 @@ export async function createTimeline(o: {
     return Math.round(p.begin + (f - p.start) * p.scale);
   };
   const lastFrame = phases.at(-1)!.end;
+  // The frame that shows the finished model in Explore and Inside. By default the last; a story that takes
+  // the model apart (a rocket dropping its stages) names another, and then nothing is hidden in it.
+  const finished: number | undefined = data.finished;
 
   const mixer = new THREE.AnimationMixer(gltf.scene);
   const actions = gltf.animations.map(clip => {
@@ -126,6 +131,7 @@ export async function createTimeline(o: {
       const place = () => (c.at ? obj.localToWorld(spot.copy(offset)) : obj.getWorldPosition(spot).add(offset));
       return [{ el, at: () => (showLabels && obj.visible ? place() : null) }];
     }));
+    o.setBackdrop(p.backdrop ?? 'studio');
     o.moveCamera(p.view, instant);
   }
 
@@ -190,7 +196,8 @@ export async function createTimeline(o: {
   return {
     showFinished() {
       takeOver();
-      showFrame(lastFrame);
+      showFrame(finished === undefined ? lastFrame : remap(finished));
+      if (finished !== undefined) for (const v of visibility) v.object!.visible = true;
     },
     start(labelSetter: (labels: Label[]) => void) {
       setLabels = labelSetter;

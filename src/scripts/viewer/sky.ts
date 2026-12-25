@@ -11,6 +11,7 @@ export const BACKDROP_LABELS = {
   golden: 'Golden hour',
   garage: 'Garage',
   blueprint: 'Blueprint',
+  space: 'Space', // black sky and a hard sun, for exhibits that leave the Earth
 } as const;
 export type Backdrop = keyof typeof BACKDROP_LABELS;
 export const SHARED_BACKDROPS: Backdrop[] = ['studio', 'sky', 'golden'];
