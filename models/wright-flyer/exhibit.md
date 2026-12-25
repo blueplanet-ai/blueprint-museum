@@ -17,7 +17,7 @@ view:
   target: [-0.4, 1.1, 1.1]
 hide: []
 insideHide: [Env_]
-ground: [Env_]
+ground: [Env_, Launch_]
 groundColor: "#ab9871"
 moving:
   - { name: Wing warping, states: [Roll left, Level, Roll right], rest: 1, objects: [Wing_, Wires_, Slide_Cradle, Hinge_Rudder], frames: [10, 25, 40] }
