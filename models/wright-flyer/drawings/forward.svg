@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" fill="#d6d2c8" text-anchor="middle">
+  <!-- Both planes seen from above, flying up the page. Orange: the small wings that tilt the nose. -->
+  <text x="130" y="14">Forward</text>
+  <path d="M130 84V25M124 33l6-9 6 9" fill="none" stroke="#d6d2c8" stroke-width="1.6"/>
+  <g transform="translate(60 66)">
+    <path d="M-7 0V-22M7 0V-22M-5 17V40M5 17V40" stroke="#9a9792" stroke-width="1.6"/>
+    <rect x="-54" width="108" height="17" rx="5" fill="#dedad2"/>
+    <rect x="-17" y="-29" width="34" height="8" rx="3" fill="#e8603c"/>
+    <path d="M-5 38v13M5 38v13" stroke="#dedad2" stroke-width="2.4"/>
+  </g>
+  <g transform="translate(200 72)">
+    <path d="M6-10 54 14v8L6 12zM-6-10-54 14v8L-6 12z" fill="#dedad2"/>
+    <path d="M4 38 20 47v6L3 49zM-4 38-20 47v6L-3 49z" fill="#e8603c"/>
+    <path d="M0-42c5 0 6 8 6 14V40c0 6-3 12-6 14-3-2-6-8-6-14V-28c0-6 1-14 6-14z" fill="#9a9792"/>
+  </g>
+  <g font-weight="600"><text x="60" y="152">Wright Flyer</text><text x="200" y="152">Most planes now</text></g>
+  <g fill="#f3a184"><text x="60" y="170">small wings first</text><text x="200" y="170">small wings last</text></g>
+</svg>

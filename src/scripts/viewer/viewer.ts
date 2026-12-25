@@ -28,13 +28,15 @@ export interface ViewerConfig {
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
   groundColor?: string; // the outdoor ground of the studio environment, to match the model's own
+  tags: { label: string; object: string; at: Vec3; main?: boolean }[]; // words pinned to the model in Explore, such as Front and Back
   moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
   section?: { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } };
   parts: { name: string; note?: string; match: string[]; glass: string[]; view?: View; closeup?: Closeup }[];
   // marker: an optional point (an empty in Blender, or coordinates) to pin the numbered marker on, instead of
   // the center of the object's bounding box
   // view: the camera for this point; moves: moving parts to set while it is selected
-  hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string> }[];
+  // arrow and figure: an arrow in the scene and a drawing under the text, both only while it is selected
+  hotspots: { label: string; text: string; object: string; marker?: string | Vec3; view?: View; moves?: Record<string, string>; arrow?: { from: Vec3; to: Vec3 }; figure?: { file: string; alt: string } }[];
 }
 type Mode = 'explore' | 'inside' | 'timeline' | 'history';
 
@@ -77,6 +79,22 @@ function ghostMaterial(tint = '#9ec5ff') {
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
   });
+}
+
+/** A flat arrow, lying level in the scene. */
+function flatArrow(from: THREE.Vector3, to: THREE.Vector3) {
+  const length = from.distanceTo(to);
+  const w = length * 0.045; // half the shaft's width
+  const neck = length - w * 7;
+  const shape = new THREE.Shape([[0, -w], [neck, -w], [neck, -w * 3.2], [length, 0], [neck, w * 3.2], [neck, w], [0, w]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const arrow = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#c8421c', side: THREE.DoubleSide, toneMapped: false }),
+  );
+  arrow.position.copy(from);
+  arrow.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+  arrow.visible = false;
+  return arrow;
 }
 
 export async function createViewer(root: HTMLElement, config: ViewerConfig) {
@@ -276,20 +294,27 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const hotspotObjects = config.hotspots.map(h => gltf.scene.getObjectByName(h.object) ?? null);
   const hotspotButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-hotspot]')];
   const hotspotNote = $('[data-hotspot-note]');
+  const arrows = config.hotspots.map(h => h.arrow && flatArrow(toVector(h.arrow.from), toVector(h.arrow.to)));
+  for (const a of arrows) if (a) scene.add(a);
   // Numbered markers start hidden so the model can be seen clean; the Labels button (L) shows them
   // all. Picking a point from the list still shows that one marker.
+  // Tags such as Front and Back show from the start, until the visitor turns the labels off. They
+  // step aside while a point is selected, except one with an arrow, which is about direction.
   const markersButton = $('[data-markers]') as HTMLButtonElement | null;
   let markersShown = false;
+  let tagsShown = true;
   let selectedHotspot = -1;
   let markerEls: HTMLElement[] = [];
   function applyMarkers() {
     labelLayer.classList.toggle('markers-off', !markersShown);
+    labelLayer.classList.toggle('tags-off', selectedHotspot < 0 ? !tagsShown : !arrows[selectedHotspot]);
+    arrows.forEach((a, j) => { if (a) a.visible = j === selectedHotspot; });
     markerEls.forEach((el, j) => el.classList.toggle('selected', j === selectedHotspot));
     markersButton?.setAttribute('aria-pressed', String(markersShown));
     markersButton?.setAttribute('aria-label', `${markersShown ? 'Hide' : 'Show'} the numbered labels (L)`);
   }
   function setMarkers(show: boolean) {
-    markersShown = show;
+    markersShown = tagsShown = show;
     applyMarkers();
   }
   markersButton?.addEventListener('click', () => setMarkers(!markersShown));
@@ -302,6 +327,21 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       hotspotNote.hidden = false;
       hotspotNote.querySelector('h3')!.textContent = config.hotspots[i].label;
       hotspotNote.querySelector('p')!.textContent = config.hotspots[i].text;
+      const img = hotspotNote.querySelector('img')!;
+      const { figure } = config.hotspots[i];
+      img.hidden = !figure;
+      if (figure) { img.src = config.assetBase + figure.file; img.alt = figure.alt; }
+      // Open the note under its own button, and scroll the panel (not the page) if it is cut off.
+      hotspotButtons[i].after(hotspotNote);
+      const panel = hotspotNote.closest('.panel')!;
+      const reveal = () => {
+        const over = hotspotNote.getBoundingClientRect().bottom + 12 - panel.getBoundingClientRect().bottom;
+        const room = hotspotButtons[i].getBoundingClientRect().top - 12 - panel.getBoundingClientRect().top;
+        if (room < 0) panel.scrollTop += room;
+        else if (over > 0) panel.scrollTop += Math.min(over, room);
+      };
+      reveal();
+      if (figure && !img.complete) img.addEventListener('load', reveal, { once: true });
     }
     const { view, moves } = config.hotspots[i];
     moving.lend(moves);
@@ -318,11 +358,31 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   }
   hotspotButtons.forEach((b, i) => b.addEventListener('click', () => selectHotspot(i)));
 
+  // A tag's point on its object, taken once while the parts are at rest, so it rides along later.
+  const tagPoints = new Map<string, THREE.Vector3>();
+  function tagPoint(t: ViewerConfig['tags'][number], obj: THREE.Object3D) {
+    if (!tagPoints.has(t.label)) {
+      obj.updateWorldMatrix(true, false);
+      tagPoints.set(t.label, obj.worldToLocal(toVector(t.at)));
+    }
+    return tagPoints.get(t.label)!;
+  }
+
   function enterExplore() {
     finishedState();
     restoreMaterials();
     markerEls = [];
-    setLabels(config.hotspots.flatMap((h, i) => {
+    const tags = config.tags.flatMap(t => {
+      const obj = gltf.scene.getObjectByName(t.object);
+      if (!obj) return [];
+      const el = document.createElement('div');
+      el.className = `tag pinned${t.main ? ' main' : ''}`;
+      el.textContent = t.label;
+      const local = tagPoint(t, obj);
+      const p = new THREE.Vector3();
+      return [{ el, at: () => obj.localToWorld(p.copy(local)) }];
+    });
+    setLabels([...tags, ...config.hotspots.flatMap((h, i) => {
       const obj = hotspotObjects[i];
       if (!obj) return [];
       const el = document.createElement('button');
@@ -340,7 +400,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       const own = new Set<THREE.Object3D>();
       obj.traverse(o => own.add(o));
       return [{ el, at: () => point, own }];
-    }));
+    })]);
     applyMarkers();
   }
 

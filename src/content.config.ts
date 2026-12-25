@@ -42,6 +42,17 @@ const models = defineCollection({
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
     groundColor: z.string().regex(/^#[0-9a-f]{6}$/).optional(), // studio environment: the outdoor backdrops' ground, to match the model's own
+    // Words pinned to the model in Explore from the start, such as Front and Back when that is not obvious.
+    tags: z
+      .array(
+        z.object({
+          label: z.string(),
+          object: z.string(), // the tag moves with this object
+          at: vec3, // where it points, in viewer space with the parts at rest
+          main: z.boolean().optional(), // drawn in the accent color
+        }),
+      )
+      .default([]),
     // Parts the visitor can move in Explore. Each replays the model's animation of the named
     // objects to the Blender frame of the chosen state (see src/scripts/viewer/moving.ts).
     moving: z
@@ -94,6 +105,8 @@ const models = defineCollection({
           marker: z.union([z.string(), vec3]).optional(), // where to pin the number: an empty in Blender, or a point in viewer space
           view: view.optional(), // camera for this point; default: frame the object from the current direction
           moves: z.record(z.string(), z.string()).optional(), // moving parts to set while it is selected, e.g. { Bodywork: "Off" }
+          arrow: z.object({ from: vec3, to: vec3 }).optional(), // a flat arrow lying in the scene while this point is selected
+          figure: z.object({ file: z.string(), alt: z.string() }).optional(), // a small drawing under the text, e.g. drawings/forward.svg
         }),
       )
       .default([]),

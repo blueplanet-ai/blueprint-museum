@@ -19,6 +19,9 @@ hide: []
 insideHide: [Env_]
 ground: [Env_, Launch_]
 groundColor: "#ab9871"
+tags:
+  - { label: Front, object: Elevator_Upper_Fabric, at: [1.95, 1.2, 0], main: true }
+  - { label: Back, object: Rudder_Left_Fabric, at: [-4, 2.05, 0] }
 moving:
   - { name: Wing warping, states: [Roll left, Level, Roll right], rest: 1, objects: [Wing_, Wires_, Slide_Cradle, Hinge_Rudder], frames: [10, 25, 40] }
   - { name: Elevator, states: [Down, Level, Up], rest: 1, objects: [Hinge_Elevator_, Elevator_Struts_, Elevator_Fittings_], frames: [50, 62, 74] }
@@ -85,6 +88,14 @@ parts:
     match: [Launch_]
     view: { position: [2.6, 1.1, 3.4], target: [-0.7, 0.1, 0] }
 hotspots:
+  - label: Which way is forward?
+    object: Elevator_Upper_Fabric
+    marker: [1.95, 0.62, 1.55]
+    view: { position: [7.5, 7.5, 8.5], target: [-0.6, 0.6, 0.3] }
+    moves: { Takeoff: On the rail }
+    arrow: { from: [2.3, 0.03, 1.75], to: [5.2, 0.03, 1.75] }
+    figure: { file: drawings/forward.svg, alt: "Two planes seen from above, both flying the same way. The Wright Flyer has its small wings in front. Most planes now have them at the back." }
+    text: The small pair of wings goes first. The Flyer looks backward to us because most planes since then carry their small wings at the tail.
   - label: Hip cradle
     object: Controls_Cradle_Pad
     view: { position: [0.55, 1.75, -1.75], target: [-0.87, 0.72, -0.5] }
