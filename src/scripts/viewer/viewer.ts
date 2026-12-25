@@ -305,6 +305,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     }
     const { view, moves } = config.hotspots[i];
     moving.lend(moves);
+    if (obj) needGround([obj]);
     if (view) moveCamera(fitted(view));
     else if (obj) frame(boxOf([obj]), 1.8);
   }
@@ -459,6 +460,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     closeup.show(config.parts[i].closeup);
     const objs = meshes.filter(m => partOf.get(m) === i && m.visible);
     const p = config.parts[i];
+    needGround(objs);
     if (fly && style === 'xray' && p.view) { moving.recall(); moveCamera(fitted(p.view)); }
     else if (fly && style === 'xray' && objs.length) frame(boxOf(objs), 1.2);
     const el = document.createElement('div');
@@ -545,6 +547,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     env.setGround?.(show);
     groundButton?.setAttribute('aria-pressed', String(show));
     groundButton?.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} the ground (G)`);
+  }
+  /** Bring the ground back when what was picked is part of it, such as a launching rail. */
+  function needGround(objects: THREE.Object3D[]) {
+    if (!groundShown && objects.some(o => groundParts.includes(o))) setGround(true);
   }
   groundButton?.addEventListener('click', () => setGround(!groundShown));
 
