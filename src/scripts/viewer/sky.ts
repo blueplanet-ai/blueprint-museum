@@ -55,13 +55,19 @@ export const BLUE_SKY: SkyPreset = {
   disc: c(18, 17, 15),
 };
 
-/** A sky dome material (put it on a large inward-facing sphere centred on the camera). */
-export function skyMaterial(preset: SkyPreset) {
+/**
+ * A sky dome material (put it on a large inward-facing sphere centred on the camera).
+ * `stretch` carries the horizon's colours that many times higher, for a tall model seen against the upper sky.
+ */
+export function skyMaterial(preset: SkyPreset, stretch = 1) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    uniforms: Object.fromEntries(Object.entries(preset).map(([k, val]) => [k, { value: val.clone() }])),
+    uniforms: {
+      ...Object.fromEntries(Object.entries(preset).map(([k, val]) => [k, { value: val.clone() }])),
+      stretch: { value: stretch },
+    },
     vertexShader: /* glsl */ `
       varying vec3 vDirection;
       void main() {
@@ -70,10 +76,11 @@ export function skyMaterial(preset: SkyPreset) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 sun, horizon, low, mid, zenith, ground, glow, disc;
+      uniform float stretch;
       varying vec3 vDirection;
       void main() {
         vec3 d = normalize(vDirection);
-        float h = d.y;
+        float h = d.y > 0.0 ? d.y / stretch : d.y;
         vec3 c = mix(horizon, low, clamp(h / 0.10, 0.0, 1.0));
         c = mix(c, mid, clamp((h - 0.08) / 0.30, 0.0, 1.0));
         c = mix(c, zenith, clamp((h - 0.35) / 0.55, 0.0, 1.0));
@@ -89,8 +96,9 @@ export function skyMaterial(preset: SkyPreset) {
 }
 
 /** Switch a sky material made by skyMaterial to another preset. */
-export function setSky(material: THREE.ShaderMaterial, preset: SkyPreset) {
+export function setSky(material: THREE.ShaderMaterial, preset: SkyPreset, stretch = 1) {
   for (const [k, val] of Object.entries(preset)) (material.uniforms[k].value as THREE.Vector3).copy(val);
+  material.uniforms.stretch.value = stretch;
 }
 
 /** Read the visitor's saved backdrop (older pages saved the MP4/4's own names). */

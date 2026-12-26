@@ -9,7 +9,7 @@ import { BLUE_SKY, GOLDEN_SKY, setSky, skyMaterial, type Backdrop, type SkyPrese
  * exhibits and timeline phases that leave the Earth. Models use it unless exhibit.md sets
  * another `environment`.
  */
-export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer, groundColor = '#a39279') {
+export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRenderer, groundColor = '#a39279', goldenStretch = 1) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -44,11 +44,12 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
   let groundShown = true;
 
   const skyEnv = new Map<SkyPreset, THREE.Texture>();
+  const stretchOf = (preset: SkyPreset) => (preset === GOLDEN_SKY ? goldenStretch : 1);
   function envFor(preset: SkyPreset) {
     let tex = skyEnv.get(preset);
     if (!tex) {
       const s = new THREE.Scene();
-      s.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 32), skyMaterial(preset)));
+      s.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 32), skyMaterial(preset, stretchOf(preset))));
       const g = new THREE.Mesh(new THREE.CircleGeometry(90, 32), new THREE.MeshBasicMaterial({ color: groundMat.color }));
       g.rotation.x = -Math.PI / 2;
       g.position.y = -0.5;
@@ -82,7 +83,7 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     }
     const golden = name === 'golden';
     const preset = golden ? GOLDEN_SKY : BLUE_SKY;
-    setSky(skyMat, preset);
+    setSky(skyMat, preset, stretchOf(preset));
     scene.background = null;
     scene.environment = envFor(preset);
     scene.environmentIntensity = 1;
