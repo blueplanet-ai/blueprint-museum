@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 260 180" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" fill="#d6d2c8" text-anchor="middle">
+  <!-- Eagle from the side, ladder to the left. Orange: a contact probe, hanging before landing and bent after. -->
+  <defs>
+    <g id="eagle">
+      <path d="M-15-62h26l7 9v17h-37v-14z" fill="#9a9792"/>
+      <path d="M-24-36h48v20h-48z" fill="#c98f4a"/>
+      <path d="M-5-16h10l4 9H-9z" fill="#77746f"/>
+      <path d="M-24-34-46-3M24-34 46-3M-24-18l-14 4M24-18l14 4" fill="none" stroke="#dedad2" stroke-width="3"/>
+      <path d="M-31-34-48-10M-28-29l-5-3M-32-23l-5-3M-36-17l-5-3" fill="none" stroke="#dedad2" stroke-width="1.4"/>
+      <path d="M-55-4h18l-4 5h-10zM37-4h18l-4 5H41z" fill="#dedad2"/>
+    </g>
+  </defs>
+  <g transform="translate(65 82)"><use xlink:href="#eagle" href="#eagle"/><path d="M46 1v29" stroke="#e8603c" stroke-width="2.4"/><circle cx="46" cy="31" r="2.6" fill="#e8603c"/></g>
+  <path d="M5 128h120M137 128h118" stroke="#77746f" stroke-width="1.6"/>
+  <g transform="translate(192 126)"><use xlink:href="#eagle" href="#eagle"/><path d="M46 0H22" stroke="#e8603c" stroke-width="2.4"/><circle cx="21" cy="0" r="2.6" fill="#e8603c"/></g>
+  <g font-weight="600"><text x="65" y="150">Coming down</text><text x="196" y="150">Landed</text></g>
+  <g fill="#f3a184"><text x="65" y="168">probe hangs down</text><text x="196" y="168">probe is bent over</text></g>
+</svg>
