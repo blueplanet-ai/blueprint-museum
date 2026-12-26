@@ -107,9 +107,10 @@
     ["Prop_Parachute_1", 1365, 1485],
     ["Prop_Parachute_2", 1365, 1485],
     ["Prop_Parachute_3", 1365, 1485],
-    ["Prop_Float_1", 1477, null],
-    ["Prop_Float_2", 1477, null],
-    ["Prop_Float_3", 1477, null]
+    ["Prop_Float_1", 1471, null],
+    ["Prop_Float_2", 1471, null],
+    ["Prop_Float_3", 1471, null],
+    ["Prop_Collar", 1504, null]
   ],
   "phases": [
     {
@@ -1268,8 +1269,9 @@
       "short": "Reentry",
       "date": "July 24, 1969, 12:35 p.m. Eastern",
       "title": "17. Back into the air at 24,700 mph",
-      "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph. The coating on the heat shield charred and wore away, and carried the heat off with it.",
+      "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph, with only the air to slow them down. The coating on the heat shield charred and wore away, and carried the heat off with it.",
       "bullets": [
+        "Why the blunt end first? A pointed nose would have melted. A blunt one pushes a shock wave out ahead of it, so most of the heat flows around the cone, and its extra drag does the braking",
         "The glowing air blocked the radio for about three minutes",
         "The cone weighed about 12,000 pounds, of a rocket that had weighed 6.2 million",
         "Columbia came down through the last 400,000 feet in about 15 minutes"
@@ -1392,20 +1394,20 @@
     {
       "marker": "P19_Splashdown",
       "start": 1441,
-      "frames": 170,
+      "frames": 210,
       "still": 1519,
       "year": "195:18:35",
       "short": "Splashdown",
       "date": "July 24, 1969, 12:50 p.m. Eastern",
       "title": "19. Splashdown, and home",
-      "desc": "Columbia landed in the Pacific southwest of Hawaii, 15 miles from the aircraft carrier USS Hornet. The waves and the parachutes pulled it upside down, so the crew pumped up three air bags at the nose, and after nearly eight minutes it turned upright. Divers fitted a collar to keep it afloat, and a helicopter carried the crew to the ship about an hour after they landed.",
+      "desc": "Columbia landed in the Pacific southwest of Hawaii, 15 miles from the aircraft carrier USS Hornet. The waves and the parachutes pulled it upside down, so the crew pumped up three air bags at the nose, and after nearly eight minutes it turned upright. Divers then fastened an orange collar around it and filled it with air to keep it steady and afloat. A helicopter carried the crew to the ship about an hour after they landed.",
       "bullets": [
         "The whole flight took 8 days, 3 hours and 18 minutes",
         "The crew spent the next weeks in quarantine, in case they had brought back germs",
         "Columbia is now at the Smithsonian's National Air and Space Museum in Washington"
       ],
       "image": "renders/phase19_splashdown.jpg",
-      "caption": "Render: Columbia floats upright, held by its three air bags.",
+      "caption": "Render: Columbia floats upright, with its three air bags and the divers' collar.",
       "view": {
         "position": [
           4,
@@ -1432,9 +1434,18 @@
           "text": "Columbia",
           "object": "Fly_Cabin",
           "at": [
-            1.7,
-            0.9,
+            1.4,
+            1.5,
             0
+          ]
+        },
+        {
+          "text": "Collar, added by divers",
+          "object": "Prop_Collar",
+          "at": [
+            -1.2,
+            -0.8,
+            1.9
           ]
         }
       ],
