@@ -16,6 +16,7 @@ hide: [Prop_]
 insideHide: [Env_]
 ground: [Env_]
 groundColor: "#7d8266"
+goldenStretch: 2
 scenes:
   - name: Saturn V
     hide: [Eagle, Env_Moon]

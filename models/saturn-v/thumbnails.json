@@ -1,11 +1,12 @@
 {
   "blend": "saturn_v.blend",
-  "sun": [7, 250],
+  "sun": [4.5, 290],
+  "exposure": -0.05,
   "scenery": "field",
   "hills": true,
   "hide": ["Prop_", "Eagle", "Env_Moon"],
   "shots": {
-    "card": { "camera": [92, -150, 14], "target": [0, 0, 63], "fov": 48, "size": [1200, 900], "frame": 1 },
-    "hero": { "camera": [62, -106, 5], "target": [0, 0, 62], "fov": 60, "shift": -0.26, "size": [2000, 900], "frame": 1 }
+    "card": { "camera": [165, -268, 14], "target": [0, 0, 60], "fov": 28, "size": [1200, 900], "frame": 1 },
+    "hero": { "camera": [125, -214, 6], "target": [0, 0, 61], "fov": 33, "shift": -0.26, "size": [2000, 900], "frame": 1 }
   }
 }

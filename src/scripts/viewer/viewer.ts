@@ -33,6 +33,7 @@ export interface ViewerConfig {
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
   groundColor?: string; // the outdoor ground of the studio environment, to match the model's own
+  goldenStretch?: number; // studio environment: carry the Golden hour colors this many times higher, for a tall model
   tags: { label: string; object: string; at: Vec3; main?: boolean; scene?: string }[]; // words pinned to the model in Explore, such as Front and Back
   moving: MovingPart[]; // parts the visitor can move in Explore, such as doors (see moving.ts)
   section?: Section;
@@ -149,7 +150,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     env = addShowroomEnvironment(scene, renderer);
     controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
   } else {
-    env = addStudioEnvironment(scene, renderer, config.groundColor);
+    env = addStudioEnvironment(scene, renderer, config.groundColor, config.goldenStretch);
   }
 
   // --- Model ---

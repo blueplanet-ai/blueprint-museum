@@ -57,6 +57,7 @@ const models = defineCollection({
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
     groundColor: z.string().regex(/^#[0-9a-f]{6}$/).optional(), // studio environment: the outdoor backdrops' ground, to match the model's own
+    goldenStretch: z.number().min(1).max(4).optional(), // studio environment: carry the Golden hour colors this many times higher, for a tall model
     // Words pinned to the model in Explore from the start, such as Front and Back when that is not obvious.
     tags: z
       .array(
