@@ -9,6 +9,7 @@ The 380 ft red launch tower is not modeled; only the platform, hold-down arms an
 - **Rocket:** heights are NASA's vehicle stations from the Saturn V flight manual and drawings; the paint is placed from photos of SA-506.
 - **Eagle:** NASA's dimensioned drawing, Apollo 11 photos, and a scan of the lunar module at the Smithsonian used only as a check (none of its geometry is in the model; it is credited in `exhibit.md`).
 - **Columbia's cabin:** the Smithsonian's CC0 scan of the real spacecraft, simplified (`scan/columbia_cabin.glb`).
+- **Columbia after reentry:** the outside of the same scan, fitted to our cone by `scorched.py` (`scan/columbia_scorched.glb`). It shows the spacecraft as it is in the museum today. The hatch and its window are ours, because the museum shows the hatch separately.
 - **Earth and Moon in the timeline:** NASA's Blue Marble Next Generation map of the Earth (`textures/earth_nasa.jpg`) and its Lunar Reconnaissance Orbiter color map of the Moon (`textures/moon_nasa.jpg`), both public domain. The clouds and the smallest craters are painted on by `space.py`. Both globes are far smaller and closer than they should be, so they fit the scene.
 - **Photos:** see `photos/CREDITS.md`.
 

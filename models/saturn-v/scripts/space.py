@@ -206,7 +206,7 @@ def build(mats, flame):
     first = None
     for k in range(3):
         g = empty(f"Prop_Parachute_{k + 1}", (0, 0, 0), cabin)
-        g.location = (0, 0, 3.05)
+        g.location = (0, 0, 2.7)
         if first is None:
             first = make(parachute(), "Prop_Canopy_1", mats, g, 1.0, smooth=60)
         else:
