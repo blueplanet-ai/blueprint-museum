@@ -142,7 +142,7 @@ def frame(root, mats):
                 m.lathe([(0.75, 0), (0.75, 0.9), (0.001, 0.9), (0.001, 0)][::-1], "Steel_Dark", 6, (P(px, 0)[0], y if y < 9 else DEEP, z), (0, -1 if y < 9 else 1, 0))
     for px in (208, 340, 1722, 1852):                          # holding-down bolts
         for y in (-0.8, DEEP + 0.8):
-            m.lathe([(1.0, 0.9), (1.0, 2.1), (0.001, 2.1), (0.001, 0.9)][::-1], "Steel", 6, (P(px, 0)[0], y, 0))
+            m.lathe([(1.0, 0.0), (1.0, 1.05), (0.001, 1.05), (0.001, 0.0)][::-1], "Steel", 6, (P(px, 0)[0], y, 0))
     # added after the 1976 breakdown: a post under the front girder
     x = P(1290, 0)[0]
     m.box((x, 1.1, -19.4), (6.6, 6.6, 27), "Frame_Gray")
