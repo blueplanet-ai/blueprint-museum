@@ -18,8 +18,8 @@ goldenStretch: 2
 scenes:
   - name: Tower
     hide: []
-    view: { position: [40, 13, 66], target: [0, 27, 0] }
-    section: { axis: z, start: 0.55, camera: { position: [13, 5, 34], target: [0, 18, 0] } }
+    view: { position: [76, -33, 141], target: [0, 1, 0] }
+    section: { axis: z, start: 0.55, camera: { position: [-46, 0, 131], target: [0, 6, 0] } }
   - name: Clockwork
     hide: [Tower_, Dial_, Hand_, Room_, Bell_, Hammer_, Belfry_, Roof_, Lantern_, Wires_, Motion_Front_Beams]
     view: { position: [2.6, 13.5, 8.0], target: [0, 11.4, 0] }
@@ -30,6 +30,7 @@ scenes:
     section: { axis: z, start: 0.5, camera: { position: [4.5, 21.6, 11], target: [0, 20.2, 0] } }
 specs:
   - { label: Tower height, value: "316 ft (96.3 m)" }
+  - { label: Stairs, value: "292 steps to the dials, 334 to the bells" }
   - { label: Dials, value: "Four, each about 23 ft (7 m) across" }
   - { label: Minute hands, value: "14 ft (4.2 m), copper sheet" }
   - { label: Hour hands, value: "9 ft (2.7 m), gunmetal" }
@@ -63,21 +64,41 @@ parts:
     note: The belfry sits right above the clock room, so wires can pull the hammers.
     match: [Bell_, Hammer_, Belfry_, Wires_]
     view: { position: [9, 23, 17], target: [0, 19, 0] }
-  - name: Rooms
+  - name: Clock room
     scene: Tower
-    note: The clock room, and the narrow gap behind the dials where the lamps shine through the glass.
-    match: [Room_]
+    note: The clock's own room, and the narrow gap behind the dials where the lamps shine through the glass.
+    match: [Room_Walls, Room_Floors, Room_Rail]
+    view: { position: [10, 16, 24], target: [0, 13, 0] }
+  - name: Stairs
+    scene: Tower
+    note: A winding stone stair fills one corner. It is 292 steps from the ground to the dials, and tours still climb it.
+    match: [Room_Stairs]
+    view: { position: [-40, -14, 62], target: [-2, -16, 0] }
+  - name: Weight shaft
+    scene: Tower
+    note: The clock's three weights sink down this shaft as they drive it. They are wound back up three times a week.
+    match: [Room_Weight_Shaft]
+    view: { position: [30, -14, 66], target: [0, -16, 0] }
+  - name: Lift in the air shaft
+    scene: Tower
+    note: The shaft was built to draw fresh air down into Parliament. The restoration put a lift in it.
+    match: [Room_Lift]
+    view: { position: [30, -14, 66], target: [0, -16, 0] }
+  - name: Floors and brick walls
+    scene: Tower
+    note: The tower is brick inside, and the stone is its coat. Politicians who broke the rules could be locked in rooms on the lower floors.
+    match: [Room_Levels, Room_Brick]
   - name: Lantern
     scene: Tower
     note: The Ayrton Light in the middle burns after dark when Parliament is sitting.
     match: [Lantern_]
   - name: Roofs and spire
     scene: Tower
-    note: Cast-iron plates, gilded at the edges, up to the cross and orb.
+    note: Cast-iron plates painted a warm gray. Both roofs curve inward, with small gilded leaves up every edge.
     match: [Roof_]
   - name: Stone tower
     scene: Tower
-    note: The clock stage, which leans out over the shaft, and the open belfry. The shaft goes on for another 138 ft (42 m) below.
+    note: The shaft climbs 154 ft (47 m) in five stages. The clock stage leans out over it, and the open belfry stands on top.
     match: [Tower_]
   - name: Hour striking train
     scene: Clockwork
@@ -173,6 +194,18 @@ hotspots:
     object: Lantern_Light
     marker: [0, 33, 2.85]
     view: { position: [7, 34, 15], target: [0, 33, 0] }
+  - label: A brick tower in a stone coat
+    scene: Tower
+    text: "Under the carved stone are about 92,000 cubic feet (2,600 cubic meters) of brick, three times as much as the stone. The builders worked from the inside, and steam winches lifted everything up a shaft in the middle, so they needed no scaffolding outside. The restorers replaced many worn stones."
+    object: Tower_Shaft_East
+    marker: [0, -13.7, 5.6]
+    view: { position: [9, -20, 32], target: [0, -13, 0] }
+  - label: Narrow windows
+    scene: Tower
+    text: "These slits light the rooms and the stairs. Eleven floors are stacked inside. Choose Inside and then Section to see them, along with the stairs and the shaft where the clock's weights hang."
+    object: Tower_Slits_East
+    marker: [1.17, -29, 5.6]
+    view: { position: [-8, -34, 30], target: [0, -28, 0] }
   - label: Three machines in one
     scene: Clockwork
     text: "The clock is three machines on one frame. The left one strikes the hour, the middle one keeps time, and the right one plays the quarters. Each has its own weight, and the outer two stand still until the middle one lets them go. Press Ring the bells to watch them."
@@ -256,6 +289,14 @@ sources:
     url: https://virtualtours-assets.parliament.uk/elizabeth-tower/index.html
   - title: "UK Parliament: Constructing the most accurate clock in the world"
     url: https://webtest.parliament.uk/about/living-heritage/building/palace/big-ben/building-clock-tower/constructing-the-most-accurate-clock-in-the-world
+  - title: "UK Parliament: Building the Elizabeth Tower"
+    url: https://webtest.parliament.uk/about/living-heritage/building/palace/big-ben/building-clock-tower/building-elizabeth-tower
+  - title: "RIBA Journal: The lift in the Elizabeth Tower"
+    url: https://ribaj.com/products/bespoke-lift-big-ben-elizabeth-tower-westminster-london
+  - title: "Big Ben and Westminster Palace, 3D scan by eyesCloud3D (Sketchfab, CC BY 4.0), used to check proportions"
+    url: https://sketchfab.com/3d-models/big-ben-and-westminster-palace-1ef25e52287e4fa19f967809a591e2af
+  - title: "ABC News: Inside Big Ben, the bell ringing in New Year's Day"
+    url: https://www.abc.net.au/news/2025-12-29/inside-big-ben-the-bell-ringing-in-new-years-day/106172402
   - title: "UK Parliament: Turning Big Ben's clock dials blue"
     url: https://webtest.parliament.uk/about/living-heritage/building/palace/big-ben/elizabeth-tower-and-big-ben-conservation-works-2017-/turning-big-bens-clock-dials-blue
   - title: "MoneyWeek: 5 August 1976, Big Ben breaks down for the first time in 117 years"
@@ -284,4 +325,6 @@ Every wheel here turns at its true speed, worked out from the number of its teet
 
 The clock follows its designer's own plan, published in 1860, which has a scale bar and the number of teeth on the wheels. His book from 1883 gave the shape of the escapement, the hammers and many sizes. Parliament's virtual tour was used to check where the hidden parts sit, and photos taken since the restoration for the colors. No scan of the clock is public, so everything was modeled by hand.
 
-The model shows the top 54 m of the tower and leaves out the shaft below. Some things are simplified. The electric winder is a plain version of the real one. The floor around the pendulum is left open so you can see it. The weights are drawn wound up. Two small gears in the time train have no tooth count on the plan, so theirs are a guess that gives the right speed. The gilded beasts in the corners of the dials are only suggested.
+The tower stands at its full height, 316 ft (96 m). Its carved bands, windows and curved roofs were measured on photos after working out where each camera stood, and a public 3D scan of the whole site was used to check the proportions. The palace that joins the south side is left out.
+
+Some things are simplified. The stairs, floors and shafts are in the right parts of the tower as far as Parliament describes them, but their exact places are our guess, and some inner walls are left out so you can see them. The electric winder is a plain version of the real one. The floor around the pendulum is left open so you can see it. The weights are drawn wound up. Two small gears in the time train have no tooth count on the plan, so theirs are a guess that gives the right speed. The gilded beasts in the corners of the dials are only suggested.
