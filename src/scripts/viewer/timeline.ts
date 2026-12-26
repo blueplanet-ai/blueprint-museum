@@ -9,7 +9,7 @@ interface Phase {
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
   phoneView?: { position: Vec3; target: Vec3 }; // for narrow screens, where the wide view would cut the scene off
   photo?: Photo;
-  backdrop?: 'space'; // a black sky; default: the studio
+  backdrop?: 'space' | 'sky'; // a black sky, or a blue one without a ground; default: the studio
   // `at` pins a label to a point on its object, in the object's own axes, so it follows as the object turns.
   // Name an empty or an object the timeline moves: compressing the model re-centers the still ones.
   // `pos` is an offset from the object's origin in the scene's axes.
@@ -36,7 +36,7 @@ export async function createTimeline(o: {
   scene: THREE.Scene;
   assetBase: string;
   moveCamera: (view: { position: Vec3; target: Vec3 }, instant?: boolean) => void;
-  setBackdrop: (name: 'studio' | 'space') => void;
+  setBackdrop: (name: 'studio' | 'space' | 'sky') => void;
 }) {
   const { root, gltf, assetBase } = o;
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
@@ -48,7 +48,7 @@ export async function createTimeline(o: {
   const phases: Phase[] = data.phases;
   let nextBegin = phases[0].start;
   phases.forEach((p, i) => {
-    const authored = (phases[i + 1]?.start ?? 721) - p.start;
+    const authored = (phases[i + 1]?.start ?? data.end ?? 721) - p.start;
     p.begin = nextBegin;
     p.end = p.begin + p.frames - 1;
     p.scale = p.frames / authored;
@@ -78,21 +78,23 @@ export async function createTimeline(o: {
     actions.forEach(a => a.stop().play());
     // Explore hides these objects piece by piece, so show everything in them again; showFrame() then
     // shows or hides the objects themselves.
-    for (const v of visibility) v.object!.traverse(n => { n.visible = true; });
+    for (const v of visibility) v.object!.traverse(n => { if (!n.userData.cutFace) n.visible = true; });
   };
-  const visibility = (data.visibility as [string, number, number | null][])
-    .map(([name, show, hide]) => ({
+  // [name, show, hide], and more pairs for an object that comes back later. A hide of null means never.
+  const visibility = (data.visibility as [string, ...(number | null)[]][])
+    .map(([name, ...times]) => ({
       object: gltf.scene.getObjectByName(name),
-      show: remap(show),
-      hide: hide === null ? Infinity : remap(hide),
+      spans: times.flatMap((t, i) => (i % 2 ? [] : [[remap(t!), times[i + 1] == null ? Infinity : remap(times[i + 1]!)]])),
     }))
     .filter(v => v.object);
 
   function showFrame(frame: number) {
     mixer.setTime(Math.min(frame / fps, lastFrame / fps - 1e-4));
-    for (const v of visibility) v.object!.visible = frame >= v.show && frame < v.hide;
+    for (const v of visibility) v.object!.visible = v.spans.some(([show, hide]) => frame >= show && frame < hide);
     gltf.scene.updateMatrixWorld(true);
   }
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   // --- Panel ---
   let current = 0;
@@ -123,6 +125,10 @@ export async function createTimeline(o: {
     $('[data-phase-bullets]').replaceChildren(...p.bullets.map(t => Object.assign(document.createElement('li'), { textContent: t })));
     showFigure();
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    // Keep the current step in sight where the row of steps scrolls.
+    const row = $('[data-milestones]');
+    const [r, b] = [row.getBoundingClientRect(), buttons[i].getBoundingClientRect()];
+    row.scrollBy({ left: b.left + b.width / 2 - r.left - r.width / 2, behavior: reduced.matches ? 'auto' : 'smooth' });
     setLabels(p.callouts.flatMap(c => {
       const obj = gltf.scene.getObjectByName(c.object);
       if (!obj) return [];
@@ -193,7 +199,6 @@ export async function createTimeline(o: {
     labelsBtn.setAttribute('aria-pressed', String(showLabels));
   });
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return {
     showFinished() {
       takeOver();

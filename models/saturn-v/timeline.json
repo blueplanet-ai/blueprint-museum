@@ -1,6 +1,83 @@
 {
   "fps": 30,
   "finished": 1,
+  "end": 1441,
+  "visibility": [
+    ["Rocket", 1, 721, 1041, null],
+    ["Eagle", 641, 1121],
+    ["Env_Launcher", 1, 81],
+    ["Env_Launcher_Hold_Down_Arms", 1, 81],
+    ["Env_Launcher_Masts", 1, 81],
+    ["Stack_First", 1, 161],
+    ["Stack_Ring", 1, 241],
+    ["Stack_Tower", 1, 241],
+    ["Stack_Second", 1, 321],
+    ["Hinge_Adapter_1", 1, 526],
+    ["Hinge_Adapter_2", 1, 526],
+    ["Hinge_Adapter_3", 1, 526],
+    ["Hinge_Adapter_4", 1, 526],
+    ["Env_Moon_Ground", 801, 1041],
+    ["Env_Moon_Rocks", 801, 1041],
+    ["Env_Moon_TV_Camera", 908, 1041],
+    ["Env_Moon_Flag", 920, 1041],
+    ["Eagle_Walk_Antenna", 908, 1041],
+    ["Env_Moon_Solar_Wind", 914, 1041],
+    ["Env_Moon_Seismometer", 932, 1041],
+    ["Env_Moon_Reflector", 940, 1041],
+    ["Eagle_Probe_Bent_2", 861, 1041],
+    ["Eagle_Probe_Bent_3", 861, 1041],
+    ["Eagle_Probe_Bent_4", 861, 1041],
+    ["Prop_Probe_2", 641, 861],
+    ["Prop_Probe_3", 641, 861],
+    ["Prop_Probe_4", 641, 861],
+    ["Prop_Flame_F1_1", 5, 105],
+    ["Prop_Flame_F1_2", 5, 105],
+    ["Prop_Flame_F1_3", 5, 105],
+    ["Prop_Flame_F1_4", 5, 105],
+    ["Prop_Flame_F1_5", 5, 96],
+    ["Prop_Flame_J2_1", 116, 263],
+    ["Prop_Flame_J2_2", 116, 263],
+    ["Prop_Flame_J2_3", 116, 263],
+    ["Prop_Flame_J2_4", 116, 263],
+    ["Prop_Flame_J2_5", 116, 263],
+    ["Prop_Flame_Tower_1", 204, 232],
+    ["Prop_Flame_Tower_2", 204, 232],
+    ["Prop_Flame_Tower_3", 204, 232],
+    ["Prop_Flame_Tower_4", 204, 232],
+    ["Prop_Flame_Eagle_Landing", 725, 863],
+    ["Prop_Flame_Eagle_Ascent", 972, 1041],
+    ["Stack_Third", 1, 561],
+    ["Stack_Eagle", 1, 641],
+    ["Fly_Service", 1, 1261],
+    ["Eagle_Deflectors", 641, 1041],
+    ["Eagle_Frame", 641, 1041],
+    ["Eagle_Lower_Body", 641, 1041],
+    ["Eagle_Lower_Tanks", 641, 1041],
+    ["Eagle_Porch", 641, 1041],
+    ["Eagle_Side_1", 641, 1041],
+    ["Eagle_Side_2", 641, 1041],
+    ["Eagle_Side_3", 641, 1041],
+    ["Eagle_Side_4", 641, 1041],
+    ["Gimbal_Eagle", 641, 1041],
+    ["Hinge_Tray", 641, 1041],
+    ["Eagle_Braces_1", 659, 1041],
+    ["Eagle_Braces_2", 659, 1041],
+    ["Eagle_Braces_3", 659, 1041],
+    ["Eagle_Braces_4", 659, 1041],
+    ["Prop_Flame_Third", 281, 335, 407, 475],
+    ["Prop_Flame_Columbia", 569, 627, 1129, 1187],
+    ["Prop_Earth", 81, 561, 1201, 1281],
+    ["Prop_Moon", 561, 801, 1041, 1201],
+    ["Prop_Heat", 1247, 1281],
+    ["Prop_Sea", 1281, null],
+    ["Prop_Splash", 1377, 1390],
+    ["Prop_Parachute_1", 1285, 1405],
+    ["Prop_Parachute_2", 1285, 1405],
+    ["Prop_Parachute_3", 1285, 1405],
+    ["Prop_Float_1", 1397, null],
+    ["Prop_Float_2", 1397, null],
+    ["Prop_Float_3", 1397, null]
+  ],
   "phases": [
     {
       "marker": "P1_Liftoff",
@@ -17,7 +94,7 @@
         "It took about 10 seconds to clear the launch tower, which is not modeled here",
         "The lunar module Eagle rode folded up inside the cone below the astronauts"
       ],
-      "image": "renders/phase1_liftoff.jpg",
+      "image": "renders/phase01_liftoff.jpg",
       "caption": "Render: the Saturn V climbs away from its launch platform.",
       "view": {
         "position": [
@@ -73,7 +150,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase1_liftoff_1969-07-16.jpg",
+        "file": "photos/liftoff_1969-07-16.jpg",
         "label": "1969 photo",
         "caption": "July 16, 1969: Apollo 11 lifts off from Launch Complex 39A.",
         "credit": "NASA. Public domain.",
@@ -96,7 +173,7 @@
         "Retro rockets hidden in the four fairings slowed the empty stage",
         "Then the second stage lit five J-2 engines, which burned liquid hydrogen"
       ],
-      "image": "renders/phase2_first_stage.jpg",
+      "image": "renders/phase02_first_stage.jpg",
       "caption": "Render: the empty first stage falls behind as the second stage lights.",
       "view": {
         "position": [
@@ -143,7 +220,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase2_in_flight_1969-07-16.jpg",
+        "file": "photos/in_flight_1969-07-16.jpg",
         "label": "1969 photo",
         "caption": "Apollo 11 in flight on its first stage, photographed from an Air Force aircraft with a long tracking lens.",
         "credit": "NASA. Public domain.",
@@ -167,7 +244,7 @@
         "The escape tower could have pulled the crew clear of a failing rocket",
         "No Apollo crew ever needed it"
       ],
-      "image": "renders/phase3_ring_and_tower.jpg",
+      "image": "renders/phase03_ring_and_tower.jpg",
       "caption": "Render: the ring falls away behind and the escape tower flies off ahead.",
       "view": {
         "position": [
@@ -223,7 +300,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase3_escape_tower_on_the_pad_1969.jpg",
+        "file": "photos/escape_tower_on_the_pad_1969.jpg",
         "label": "1969 photo",
         "caption": "The top of the rocket on the pad: the escape tower above, and the white cover it carried away with it.",
         "credit": "NASA. Public domain.",
@@ -241,13 +318,13 @@
       "short": "Second stage",
       "date": "July 16, 1969, 9 minutes 9 seconds after liftoff",
       "title": "4. The second stage drops away",
-      "desc": "The second stage burned for about six and a half minutes and left the rocket about 116 miles up, going more than 15,000 mph. The third stage then fired its single J-2 engine for two and a half minutes. Less than 12 minutes after liftoff, Apollo 11 was in orbit around the Earth.",
+      "desc": "The second stage burned for about six and a half minutes and left the rocket about 116 miles up, going more than 15,000 mph. The third stage then fired its single J-2 engine for two and a half minutes.",
       "bullets": [
         "The second stage held its two propellants in one tank with a shared wall, which saved several tons",
         "The third stage engine could stop and start again, which the trip to the Moon required",
-        "The crew spent one and a half orbits checking the spacecraft"
+        "Less than 12 minutes after liftoff, Apollo 11 was in orbit"
       ],
-      "image": "renders/phase4_second_stage.jpg",
+      "image": "renders/phase04_second_stage.jpg",
       "caption": "Render: the second stage falls back from the third stage and the spacecraft.",
       "view": {
         "position": [
@@ -294,7 +371,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase4_second_stage_chart.jpg",
+        "file": "photos/second_stage_chart.jpg",
         "label": "NASA chart",
         "caption": "A NASA chart of the second stage, cut open to show the large hydrogen tank above the oxygen tank.",
         "credit": "NASA. Public domain.",
@@ -304,21 +381,80 @@
       "backdrop": "space"
     },
     {
-      "marker": "P5_To_The_Moon",
+      "marker": "P5_Earth_Orbit",
       "start": 321,
+      "frames": 110,
+      "still": 345,
+      "year": "0:11:49",
+      "short": "Earth orbit",
+      "date": "July 16, 1969, 11 minutes 49 seconds after liftoff",
+      "title": "5. Once and a half around the Earth",
+      "desc": "With its engine off, the third stage and the spacecraft circled the Earth about 115 miles up, at more than 17,000 mph. The crew and the controllers in Houston used one and a half orbits to check every system. Then Houston gave the go-ahead for the Moon.",
+      "bullets": [
+        "One trip around the Earth took about 88 minutes",
+        "The third stage kept enough propellant to fire once more",
+        "Only this stage, its computer ring and the spacecraft were left of the 363 foot rocket"
+      ],
+      "image": "renders/phase05_earth_orbit.jpg",
+      "caption": "Render: the third stage and the spacecraft coast around the Earth.",
+      "view": {
+        "position": [
+          14,
+          66,
+          62
+        ],
+        "target": [
+          0,
+          55,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Third stage",
+          "object": "Stack_Third",
+          "at": [
+            3.6,
+            87.7,
+            0
+          ]
+        },
+        {
+          "text": "Columbia",
+          "object": "Stack_Columbia",
+          "at": [
+            1.4,
+            111.1,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/earth_orbit_1969-07-16.jpg",
+        "label": "1969 photo",
+        "caption": "July 16, 1969: Baja California and the Gulf of California, photographed by the crew from Earth orbit.",
+        "credit": "NASA, Apollo 11 crew. Public domain.",
+        "source": "NASA AS11-36-5301, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:AS11-36-5301_-_View_of_Earth_-_El_Aguajito%2C_Santa_Ana%2C_Gulf_of_California.jpg"
+      },
+      "backdrop": "space"
+    },
+    {
+      "marker": "P6_To_The_Moon",
+      "start": 401,
       "frames": 90,
-      "still": 361,
+      "still": 441,
       "year": "2:44:16",
       "short": "To the Moon",
       "date": "July 16, 1969, 2 hours 44 minutes after liftoff",
-      "title": "5. The third stage fires for the Moon",
+      "title": "6. The third stage fires for the Moon",
       "desc": "Over the Pacific, on the second time around the Earth, the third stage lit its engine again and burned for almost six minutes. That raised Apollo 11's speed to about 24,000 mph, enough to coast to the Moon. The computer that steered the whole rocket sat in the ring just above this stage.",
       "bullets": [
         "The burn lasted 5 minutes 47 seconds",
         "The coast to the Moon took about three days",
-        "Only this stage, the ring and the spacecraft were left of the 363 foot rocket"
+        "From the Moon, Armstrong could hide the whole Earth behind his thumb"
       ],
-      "image": "renders/phase5_to_the_moon.jpg",
+      "image": "renders/phase06_to_the_moon.jpg",
       "caption": "Render: the third stage pushes Columbia and Eagle out of Earth orbit.",
       "view": {
         "position": [
@@ -383,7 +519,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase5_third_stage_assembly.jpg",
+        "file": "photos/third_stage_assembly.jpg",
         "label": "Assembly photo",
         "caption": "A Saturn V third stage is lowered into place in the assembly building at Kennedy Space Center.",
         "credit": "NASA. Public domain.",
@@ -393,21 +529,21 @@
       "backdrop": "space"
     },
     {
-      "marker": "P6_Docking",
-      "start": 401,
+      "marker": "P7_Docking",
+      "start": 481,
       "frames": 170,
-      "still": 458,
+      "still": 538,
       "year": "3:24:03",
       "short": "Docking",
       "date": "July 16, 1969, about 3 hours 15 minutes after liftoff",
-      "title": "6. Columbia turns around to fetch Eagle",
+      "title": "7. Columbia turns around to fetch Eagle",
       "desc": "Collins separated Columbia from the rocket, turned it to face backward and flew it nose first into the top of Eagle. The four panels around Eagle had swung open and drifted away. About 50 minutes after docking, springs pushed the joined ships clear of the third stage, and all three men headed for the Moon with their lander on Columbia's nose.",
       "bullets": [
         "Columbia left the third stage at 3 hours 15 minutes and docked nine minutes later",
         "The two ships came free of the third stage at 4 hours 17 minutes",
         "The third stage flew on past the Moon and into orbit around the Sun"
       ],
-      "image": "renders/phase6_docking.jpg",
+      "image": "renders/phase07_docking.jpg",
       "caption": "Render: Columbia docks nose first with Eagle, still in the third stage.",
       "view": {
         "position": [
@@ -463,7 +599,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase6_eagle_in_third_stage_1969-07-16.jpg",
+        "file": "photos/eagle_in_third_stage_1969-07-16.jpg",
         "label": "1969 photo",
         "caption": "Eagle in the top of the third stage, photographed by Michael Collins from Columbia as he moved in to dock.",
         "credit": "NASA, Michael Collins. Public domain.",
@@ -473,21 +609,222 @@
       "backdrop": "space"
     },
     {
-      "marker": "P7_Landing",
-      "start": 481,
+      "marker": "P8_Lunar_Orbit",
+      "start": 561,
+      "frames": 120,
+      "still": 601,
+      "year": "75:49:50",
+      "short": "Lunar orbit",
+      "date": "July 19, 1969, 1:21 p.m. Eastern",
+      "title": "8. Slowing down behind the Moon",
+      "desc": "Three days after leaving Earth, Apollo 11 passed behind the Moon, out of radio contact. Flying backward, Columbia fired its large engine for almost six minutes. That slowed the joined ships just enough for the Moon's gravity to hold them in orbit. Without it they would have swung around and headed back toward the Earth.",
+      "bullets": [
+        "The burn lasted 5 minutes 58 seconds",
+        "Houston could not know that it had worked until the ships came back into view",
+        "A second, short burn then made the orbit nearly round, about 70 miles up"
+      ],
+      "image": "renders/phase08_lunar_orbit.jpg",
+      "caption": "Render: Columbia, with Eagle on its nose, fires its engine forward to slow down.",
+      "view": {
+        "position": [
+          12,
+          67,
+          34
+        ],
+        "target": [
+          1,
+          58,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Columbia, flying engine first",
+          "object": "Fly_Columbia",
+          "at": [
+            -3.4,
+            -2.4,
+            0
+          ]
+        },
+        {
+          "text": "Eagle, legs folded",
+          "object": "In_Eagle",
+          "at": [
+            4.4,
+            3,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/earthrise_1969-07.jpg",
+        "label": "1969 photo",
+        "caption": "The Earth above the Moon's horizon, photographed by the crew from lunar orbit.",
+        "credit": "NASA, Apollo 11 crew. Public domain.",
+        "source": "NASA AS11-44-6550, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:AS11-44-6550_-_Apollo_11_%2846937618302%29.jpg"
+      },
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          17.9,
+          70.2,
+          45.9
+        ],
+        "target": [
+          3,
+          58,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P9_Eagle_Leaves",
+      "start": 641,
+      "frames": 150,
+      "still": 679,
+      "year": "100:12",
+      "short": "Eagle leaves",
+      "date": "July 20, 1969, 1:44 p.m. Eastern",
+      "title": "9. Eagle leaves Columbia",
+      "desc": "On the far side of the Moon, on their 13th orbit, Armstrong and Aldrin let go of Columbia in Eagle. Collins stayed behind, alone in the ship that would take them all home. Eagle's legs were now locked out. It turned slowly in front of Columbia's windows so that Collins could check it for damage.",
+      "bullets": [
+        "\"The Eagle has wings,\" Armstrong told Houston",
+        "Collins looked for all four legs to be down and locked",
+        "The two ships flew along together, about 72 miles above the ground"
+      ],
+      "image": "renders/phase09_eagle_leaves.jpg",
+      "caption": "Render: Eagle, with its legs out, has just let go of Columbia.",
+      "view": {
+        "position": [
+          8,
+          68,
+          30
+        ],
+        "target": [
+          -1,
+          59,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Armstrong and Aldrin",
+          "object": "Eagle",
+          "at": [
+            0,
+            3,
+            0
+          ]
+        },
+        {
+          "text": "Collins",
+          "object": "Fly_Columbia",
+          "at": [
+            -3.4,
+            -1,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/eagle_in_lunar_orbit_1969-07-20.jpg",
+        "label": "1969 photo",
+        "caption": "July 20, 1969: Eagle in lunar orbit just after leaving Columbia, legs out and probes down, photographed by Michael Collins.",
+        "credit": "NASA, Michael Collins. Public domain.",
+        "source": "NASA AS11-44-6581 series, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_Lunar_Module_Eagle_in_landing_configuration_in_lunar_orbit_from_the_Command_and_Service_Module_Columbia.jpg"
+      },
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          14.8,
+          73.8,
+          49.5
+        ],
+        "target": [
+          0,
+          59,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P10_Heading_Down",
+      "start": 721,
+      "frames": 140,
+      "still": 775,
+      "year": "102:33",
+      "short": "Heading down",
+      "date": "July 20, 1969, 4:05 p.m. Eastern",
+      "title": "10. Twelve minutes down to the surface",
+      "desc": "About 50,000 feet up, Eagle turned its engine to face forward and lit it, to lose the speed of its orbit. It burned for 12 and a half minutes. As Eagle slowed, it tipped upright, and the crew could see their landing site ahead of them. The computer raised alarms on the way because it had too much to do, but Houston told them to keep going.",
+      "bullets": [
+        "Flying engine first is the only way to brake where there is no air",
+        "The alarms, numbered 1202 and 1201, meant the computer was skipping less important work",
+        "They landed with less than a minute of fuel left before the call to give up"
+      ],
+      "image": "renders/phase10_heading_down.jpg",
+      "caption": "Render: Eagle brakes with its engine and begins to tip upright.",
+      "view": {
+        "position": [
+          8,
+          64,
+          28
+        ],
+        "target": [
+          1,
+          58,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Landing engine",
+          "object": "Gimbal_Eagle",
+          "at": [
+            0,
+            -1.6,
+            0
+          ]
+        },
+        {
+          "text": "The crew stand in here",
+          "object": "Fly_Ascent",
+          "at": [
+            0,
+            3.6,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/eagle_heading_down_1969-07-20.jpg",
+        "label": "1969 photo",
+        "caption": "July 20, 1969: Eagle just after leaving Columbia, before it headed down, photographed by Michael Collins.",
+        "credit": "NASA, Michael Collins. Public domain.",
+        "source": "NASA AS11-44-6584, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:AS11-44-6584_%2821513399188%29.jpg"
+      },
+      "backdrop": "space"
+    },
+    {
+      "marker": "P11_Landing",
+      "start": 801,
       "frames": 110,
-      "still": 511,
+      "still": 831,
       "year": "102:45",
       "short": "Landing",
       "date": "July 20, 1969, 4:17 p.m. Eastern",
-      "title": "7. Eagle lands",
-      "desc": "Armstrong and Aldrin undocked Eagle and flew it down to the Sea of Tranquility while Collins stayed in orbit in Columbia. The computer was steering toward a crater full of boulders, so Armstrong took over and flew on to smoother ground. Probes hanging from three of the footpads touched first and lit a lamp in the cabin.",
+      "title": "11. Eagle lands",
+      "desc": "Eagle came down over the Sea of Tranquility. The computer was steering toward a crater full of boulders, so Armstrong took over and flew on to smoother ground. Probes hanging from three of the footpads touched first and lit a lamp in the cabin.",
       "bullets": [
         "\"Houston, Tranquility Base here. The Eagle has landed.\"",
         "The engine could be throttled, so Eagle was able to hover",
         "The 67 inch probes bent under the pads and stayed there"
       ],
-      "image": "renders/phase7_landing.jpg",
+      "image": "renders/phase11_landing.jpg",
       "caption": "Render: Eagle comes down on its engine with the contact probes hanging below the footpads.",
       "view": {
         "position": [
@@ -534,31 +871,31 @@
         }
       ],
       "photo": {
-        "file": "photos/phase7_eagle_in_lunar_orbit_1969-07-20.jpg",
+        "file": "photos/footpad_and_probe_1969-07-20.jpg",
         "label": "1969 photo",
-        "caption": "July 20, 1969: Eagle in lunar orbit just after leaving Columbia, legs out and probes down, photographed by Michael Collins.",
-        "credit": "NASA, Michael Collins. Public domain.",
-        "source": "NASA AS11-44-6581 series, on Wikimedia Commons",
-        "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_Lunar_Module_Eagle_in_landing_configuration_in_lunar_orbit_from_the_Command_and_Service_Module_Columbia.jpg"
+        "caption": "One of Eagle's footpads on the Moon, with the contact probe bent beneath it.",
+        "credit": "NASA, Buzz Aldrin. Public domain.",
+        "source": "NASA AS11-40-5917, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:AS11-40-5917_%2822042572636%29.jpg"
       },
       "backdrop": "space"
     },
     {
-      "marker": "P8_First_Steps",
-      "start": 561,
+      "marker": "P12_First_Steps",
+      "start": 881,
       "frames": 110,
-      "still": 621,
+      "still": 941,
       "year": "109:24",
       "short": "First steps",
       "date": "July 20, 1969, 10:56 p.m. Eastern",
-      "title": "8. First steps on the Moon",
+      "title": "12. First steps on the Moon",
       "desc": "Armstrong opened the hatch, backed out onto the porch and pulled a ring that let the equipment tray fold down, with a television camera on it. Hundreds of millions of people watched him step off the footpad. Aldrin followed about 20 minutes later. They set up the flag, a moonquake detector and a laser reflector, and collected 47.5 pounds of rock and soil.",
       "bullets": [
         "\"That's one small step for man, one giant leap for mankind.\"",
         "They worked outside for 2 hours 31 minutes",
         "Observatories still bounce lasers off the reflector to measure the distance to the Moon"
       ],
-      "image": "renders/phase8_first_steps.jpg",
+      "image": "renders/phase12_first_steps.jpg",
       "caption": "Render: the hatch is open, the equipment tray is down and the flag is up.",
       "view": {
         "position": [
@@ -602,7 +939,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase8_aldrin_and_eagle_1969-07-20.jpg",
+        "file": "photos/aldrin_and_eagle_1969-07-20.jpg",
         "label": "1969 photo",
         "caption": "Buzz Aldrin unloads the experiments from the back of Eagle, photographed by Neil Armstrong.",
         "credit": "NASA, Neil Armstrong. Public domain.",
@@ -612,21 +949,21 @@
       "backdrop": "space"
     },
     {
-      "marker": "P9_Leaving",
-      "start": 641,
+      "marker": "P13_Leaving",
+      "start": 961,
       "frames": 110,
-      "still": 695,
+      "still": 1015,
       "year": "124:22",
       "short": "Leaving",
       "date": "July 21, 1969, 1:54 p.m. Eastern",
-      "title": "9. Liftoff from the Moon",
-      "desc": "After 21 and a half hours on the surface, Eagle's upper stage lifted off, using the landing stage as its launch pad. Its engine had no backup, so it was built to be as simple as possible. Aldrin saw the exhaust knock the flag over. Less than four hours later they docked with Columbia, and the crew splashed down in the Pacific on July 24.",
+      "title": "13. Liftoff from the Moon",
+      "desc": "After 21 and a half hours on the surface, Eagle's upper stage lifted off, using the landing stage as its launch pad. Its engine had no backup, so it was built to be as simple as possible. Aldrin saw the exhaust knock the flag over. It burned for a little over seven minutes and put them in orbit, on their way to meet Columbia.",
       "bullets": [
         "The landing stage, its ladder and the plaque are still there",
-        "The upper stage was left behind in lunar orbit",
-        "The whole flight took 8 days, 3 hours and 18 minutes"
+        "The engine burned for 7 minutes 15 seconds",
+        "Eagle's upper stage weighed about 10,800 pounds at liftoff"
       ],
-      "image": "renders/phase9_leaving.jpg",
+      "image": "renders/phase13_leaving.jpg",
       "caption": "Render: the upper stage climbs away and leaves the landing stage behind.",
       "view": {
         "position": [
@@ -673,7 +1010,7 @@
         }
       ],
       "photo": {
-        "file": "photos/phase9_ascent_stage_1969-07-21.jpg",
+        "file": "photos/ascent_stage_1969-07-21.jpg",
         "label": "1969 photo",
         "caption": "July 21, 1969: the upper stage of Eagle on its way back to Columbia, photographed by Michael Collins.",
         "credit": "NASA, Michael Collins. Public domain.",
@@ -681,228 +1018,337 @@
         "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_Lunar_Module_ascent_stage_photographed_from_Command_Module.jpg"
       },
       "backdrop": "space"
+    },
+    {
+      "marker": "P14_Back_Together",
+      "start": 1041,
+      "frames": 140,
+      "still": 1067,
+      "year": "128:03",
+      "short": "Back together",
+      "date": "July 21, 1969, 5:35 p.m. Eastern",
+      "title": "14. Eagle returns to Columbia",
+      "desc": "Less than four hours after leaving the ground, the upper stage caught up with Columbia, and Collins docked the two ships again. They had been apart for almost 28 hours. Armstrong and Aldrin passed the boxes of Moon rock through the tunnel and climbed after them. Then the crew closed the hatch and let Eagle go.",
+      "bullets": [
+        "Only the upper stage came back: the legs stayed on the Moon as its launch pad",
+        "47.5 pounds of rock and soil moved across",
+        "Eagle was left in orbit around the Moon"
+      ],
+      "image": "renders/phase14_back_together.jpg",
+      "caption": "Render: Eagle's upper stage closes in on Columbia's nose.",
+      "view": {
+        "position": [
+          8,
+          67,
+          30
+        ],
+        "target": [
+          -3,
+          59,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Eagle, upper stage only",
+          "object": "Fly_Ascent",
+          "at": [
+            1.6,
+            1.6,
+            0
+          ]
+        },
+        {
+          "text": "Columbia",
+          "object": "Fly_Columbia",
+          "at": [
+            -3.4,
+            -1,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/eagle_returning_1969-07-21.jpg",
+        "label": "1969 photo",
+        "caption": "July 21, 1969: Eagle's upper stage comes back to Columbia, with the Moon below.",
+        "credit": "NASA, Michael Collins. Public domain.",
+        "source": "NASA AS11-44-6626, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_Lunar_Module_returning_to_CSM_%28AS11-44-6626%29.jpg"
+      },
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          13.4,
+          70.2,
+          42.0
+        ],
+        "target": [
+          -2,
+          59,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P15_Heading_Home",
+      "start": 1121,
+      "frames": 120,
+      "still": 1155,
+      "year": "135:24",
+      "short": "Heading home",
+      "date": "July 22, 1969, 12:55 a.m. Eastern",
+      "title": "15. Columbia fires for home",
+      "desc": "Behind the Moon once more, Columbia fired its engine for two and a half minutes to leave lunar orbit. There was only one engine for the job, so it had been made as simple and as sure as possible. The coast back to the Earth took two and a half days.",
+      "bullets": [
+        "The burn lasted 2 minutes 31 seconds",
+        "All three men now rode in Columbia, with the Moon rocks",
+        "The cylinder behind the cabin carried the engine, oxygen, water and electric power"
+      ],
+      "image": "renders/phase15_heading_home.jpg",
+      "caption": "Render: Columbia, alone now, fires its engine and leaves the Moon behind.",
+      "view": {
+        "position": [
+          12,
+          66,
+          26
+        ],
+        "target": [
+          -1,
+          58.5,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "The crew ride in the cone",
+          "object": "Fly_Cabin",
+          "at": [
+            1.2,
+            1.6,
+            0
+          ]
+        },
+        {
+          "text": "Main engine",
+          "object": "SM_Engine",
+          "at": [
+            1,
+            -1.5,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/columbia_over_the_moon_1969-07-20.jpg",
+        "label": "1969 photo",
+        "caption": "Columbia above the Moon, photographed from Eagle. The engine's bell is at the far end.",
+        "credit": "NASA, Apollo 11 crew. Public domain.",
+        "source": "NASA AS11-37-5445, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_CSM_photographed_from_Lunar_Module_%28AS11-37-5445%29.jpg"
+      },
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          14.6,
+          67.5,
+          31.2
+        ],
+        "target": [
+          -1,
+          58.5,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P16_Reentry",
+      "start": 1201,
+      "frames": 140,
+      "still": 1271,
+      "year": "195:03",
+      "short": "Reentry",
+      "date": "July 24, 1969, 12:35 p.m. Eastern",
+      "title": "16. Back into the air at 24,700 mph",
+      "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph. The coating on the heat shield charred and wore away, and carried the heat off with it.",
+      "bullets": [
+        "The glowing air blocked the radio for about three minutes",
+        "The cone weighed about 12,000 pounds, of a rocket that had weighed 6.2 million",
+        "Columbia came down through the last 400,000 feet in about 15 minutes"
+      ],
+      "image": "renders/phase16_reentry.jpg",
+      "caption": "Render: Columbia enters the atmosphere with its heat shield to the front.",
+      "view": {
+        "position": [
+          6,
+          65,
+          19
+        ],
+        "target": [
+          1,
+          59,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Heat shield in front",
+          "object": "Fly_Cabin",
+          "at": [
+            0,
+            -0.3,
+            0
+          ]
+        },
+        {
+          "text": "Service module, left behind",
+          "object": "Fly_Service",
+          "at": [
+            2,
+            -1.5,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/scorched_columbia_1969-07-24.jpg",
+        "label": "1969 photo",
+        "caption": "July 24, 1969: Columbia, scorched by reentry, is lifted aboard the aircraft carrier USS Hornet. The orange collar was added by the divers.",
+        "credit": "NASA. Public domain.",
+        "source": "NASA S69-21783, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Apollo_11_CM_hoisted_aboard_Hornet_%28S69-21783%29.jpg"
+      },
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          6.5,
+          67.8,
+          24.7
+        ],
+        "target": [
+          0,
+          60,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P17_Parachutes",
+      "start": 1281,
+      "frames": 130,
+      "still": 1331,
+      "year": "195:12",
+      "short": "Parachutes",
+      "date": "July 24, 1969, 12:44 p.m. Eastern",
+      "title": "17. Three parachutes over the Pacific",
+      "desc": "About 24,000 feet up, two small parachutes steadied Columbia and slowed it. At about 10,000 feet three large ones took over. They opened in steps, first partly and then fully, so that the pull stayed gentle enough for the lines and the crew. Columbia came down the last stretch at about 20 mph.",
+      "bullets": [
+        "Each main parachute was more than 80 feet across",
+        "Two would have been enough: the third was a spare",
+        "The cone hung at an angle, so that one edge cut into the water first"
+      ],
+      "image": "renders/phase17_parachutes.jpg",
+      "caption": "Render: Columbia comes down under its three main parachutes.",
+      "view": {
+        "position": [
+          8,
+          30,
+          118
+        ],
+        "target": [
+          0,
+          46,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Main parachutes",
+          "object": "Prop_Parachute_1",
+          "at": [
+            0,
+            46,
+            0
+          ]
+        },
+        {
+          "text": "Columbia",
+          "object": "Fly_Cabin",
+          "at": [
+            1.6,
+            1.2,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/apollo_15_parachutes_1971-08-07.jpg",
+        "label": "Apollo 15 photo",
+        "caption": "August 7, 1971: Apollo 15 comes down the same way two years later. One of its three parachutes had failed, and the other two were enough.",
+        "credit": "NASA. Public domain.",
+        "source": "NASA, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Apollo_15_descends_to_splashdown.jpg"
+      },
+      "backdrop": "sky"
+    },
+    {
+      "marker": "P18_Splashdown",
+      "start": 1361,
+      "frames": 170,
+      "still": 1439,
+      "year": "195:18:35",
+      "short": "Splashdown",
+      "date": "July 24, 1969, 12:50 p.m. Eastern",
+      "title": "18. Splashdown, and home",
+      "desc": "Columbia landed in the Pacific southwest of Hawaii, 15 miles from the aircraft carrier USS Hornet. The waves and the parachutes pulled it upside down, so the crew pumped up three air bags at the nose, and after nearly eight minutes it turned upright. Divers fitted a collar to keep it afloat, and a helicopter carried the crew to the ship about an hour after they landed.",
+      "bullets": [
+        "The whole flight took 8 days, 3 hours and 18 minutes",
+        "The crew spent the next weeks in quarantine, in case they had brought back germs",
+        "Columbia is now at the Smithsonian's National Air and Space Museum in Washington"
+      ],
+      "image": "renders/phase18_splashdown.jpg",
+      "caption": "Render: Columbia floats upright, held by its three air bags.",
+      "view": {
+        "position": [
+          4,
+          3.4,
+          12
+        ],
+        "target": [
+          0,
+          1.5,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Air bags",
+          "object": "Prop_Float_1",
+          "at": [
+            0,
+            0.8,
+            0
+          ]
+        },
+        {
+          "text": "Columbia",
+          "object": "Fly_Cabin",
+          "at": [
+            1.7,
+            0.9,
+            0
+          ]
+        }
+      ],
+      "photo": {
+        "file": "photos/columbia_and_raft_1969-07-24.jpg",
+        "label": "1969 photo",
+        "caption": "July 24, 1969: the crew wait in a raft beside Columbia for the helicopter. The white balls are the air bags.",
+        "credit": "NASA. Public domain.",
+        "source": "NASA S69-21698, on Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:S69-21698_%2826284258570%29.jpg"
+      },
+      "backdrop": "sky"
     }
-  ],
-  "visibility": [
-    [
-      "Env_Launcher",
-      1,
-      81
-    ],
-    [
-      "Env_Launcher_Hold_Down_Arms",
-      1,
-      81
-    ],
-    [
-      "Env_Launcher_Masts",
-      1,
-      81
-    ],
-    [
-      "Rocket",
-      1,
-      481
-    ],
-    [
-      "Stack_First",
-      1,
-      161
-    ],
-    [
-      "Stack_Ring",
-      1,
-      241
-    ],
-    [
-      "Stack_Tower",
-      1,
-      241
-    ],
-    [
-      "Stack_Second",
-      1,
-      321
-    ],
-    [
-      "Hinge_Adapter_1",
-      1,
-      446
-    ],
-    [
-      "Hinge_Adapter_2",
-      1,
-      446
-    ],
-    [
-      "Hinge_Adapter_3",
-      1,
-      446
-    ],
-    [
-      "Hinge_Adapter_4",
-      1,
-      446
-    ],
-    [
-      "Eagle",
-      481,
-      null
-    ],
-    [
-      "Env_Moon_Ground",
-      481,
-      null
-    ],
-    [
-      "Env_Moon_Rocks",
-      481,
-      null
-    ],
-    [
-      "Env_Moon_TV_Camera",
-      588,
-      null
-    ],
-    [
-      "Env_Moon_Flag",
-      600,
-      null
-    ],
-    [
-      "Eagle_Walk_Antenna",
-      588,
-      null
-    ],
-    [
-      "Env_Moon_Solar_Wind",
-      594,
-      null
-    ],
-    [
-      "Env_Moon_Seismometer",
-      612,
-      null
-    ],
-    [
-      "Env_Moon_Reflector",
-      620,
-      null
-    ],
-    [
-      "Eagle_Probe_Bent_2",
-      541,
-      null
-    ],
-    [
-      "Eagle_Probe_Bent_3",
-      541,
-      null
-    ],
-    [
-      "Eagle_Probe_Bent_4",
-      541,
-      null
-    ],
-    [
-      "Prop_Probe_2",
-      481,
-      541
-    ],
-    [
-      "Prop_Probe_3",
-      481,
-      541
-    ],
-    [
-      "Prop_Probe_4",
-      481,
-      541
-    ],
-    [
-      "Prop_Flame_F1_1",
-      5,
-      105
-    ],
-    [
-      "Prop_Flame_F1_2",
-      5,
-      105
-    ],
-    [
-      "Prop_Flame_F1_3",
-      5,
-      105
-    ],
-    [
-      "Prop_Flame_F1_4",
-      5,
-      105
-    ],
-    [
-      "Prop_Flame_F1_5",
-      5,
-      96
-    ],
-    [
-      "Prop_Flame_J2_1",
-      116,
-      263
-    ],
-    [
-      "Prop_Flame_J2_2",
-      116,
-      263
-    ],
-    [
-      "Prop_Flame_J2_3",
-      116,
-      263
-    ],
-    [
-      "Prop_Flame_J2_4",
-      116,
-      263
-    ],
-    [
-      "Prop_Flame_J2_5",
-      116,
-      263
-    ],
-    [
-      "Prop_Flame_Third",
-      282,
-      401
-    ],
-    [
-      "Prop_Flame_Tower_1",
-      204,
-      232
-    ],
-    [
-      "Prop_Flame_Tower_2",
-      204,
-      232
-    ],
-    [
-      "Prop_Flame_Tower_3",
-      204,
-      232
-    ],
-    [
-      "Prop_Flame_Tower_4",
-      204,
-      232
-    ],
-    [
-      "Prop_Flame_Eagle_Landing",
-      481,
-      543
-    ],
-    [
-      "Prop_Flame_Eagle_Ascent",
-      652,
-      null
-    ]
   ]
 }

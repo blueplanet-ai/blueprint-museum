@@ -188,7 +188,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
 
   const timeline: Timeline | null = config.timeline
-    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: name => { if (env.backdrops.includes(name)) env.setBackdrop(name); } })
+    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: name => {
+      if (env.backdrops.includes(name)) env.setBackdrop(name);
+      env.setGround?.(name !== 'sky'); // the story brings its own sea or land
+    } })
     : null;
 
   const moving = createMovingParts({ root, gltf, parts: config.moving, onTravel: () => moveCamera(homeView()) });
@@ -449,6 +452,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const caps = meshes.map(m => {
     const cap = new THREE.Mesh(m.geometry, capMaterial);
     cap.visible = false;
+    cap.userData.cutFace = true;
     cap.morphTargetInfluences = m.morphTargetInfluences; // bends with its mesh (a warped wing)
     cap.raycast = () => {};
     m.add(cap);
@@ -591,6 +595,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (mode === 'inside' && next !== 'inside') leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
     env.setBackdrop(backdrop); // the timeline and X-ray may have changed it
+    env.setGround?.(groundShown);
     env.setGlass?.(false);
     mode = next;
     env.setShadows?.(next !== 'inside');

@@ -516,6 +516,7 @@ def spacecraft(mats, root, tower_root):
     """Columbia: the service module, and the command module under its cover."""
     put = helper(root, mats)
     fly = empty("Fly_Columbia", at(3700), root)
+    service, crew = empty("Fly_Service", at(3700), fly), empty("Fly_Cabin", at(3751), fly)    # they part before reentry
     m = Mesh()
     zs = [(RS, 3594.6), (RS, 3749.6)]
     m.rings(np.linspace(-180, 180, 96, endpoint=False), zs, "Skin_Third", vmap("third"), closed=False)
@@ -535,8 +536,8 @@ def spacecraft(mats, root, tower_root):
     m.box(polar(-126, RS + 1.5, 3737), (22, 7, 22), "White", [polar(-36, 1), polar(-126, 1), (0, 0, 1)], 0.8)
     for z in (3612, 3634):
         m.ball(polar(100, RS + 0.5, z), 2.6, "White", 12)
-    put(m, "SM_Skin", fly)
-    g = empty("Hinge_Dish", at(3598, 128, 58), fly)
+    put(m, "SM_Skin", service)
+    g = empty("Hinge_Dish", at(3598, 128, 58), service)
     a = Mesh()
     p0 = polar(128, 58, 3598)
     out = polar(128, 1)
@@ -550,7 +551,7 @@ def spacecraft(mats, root, tower_root):
     a.box(p0 + [0, 0, -49], (30, 2.4, 30), "White", [side, out, (0, 0, 1)])
     put(a, "SM_Dish", g)
     sps = sps_engine()
-    o = make(sps, "SM_Engine", mats, empty("Gimbal_SPS", at(3602), fly), IN)
+    o = make(sps, "SM_Engine", mats, empty("Gimbal_SPS", at(3602), service), IN)
     ins = Mesh()
     for d, r, z0, z1 in ((60, 25.5, 3606, 3740), (240, 25.5, 3606, 3740), (120, 22.5, 3606, 3740), (300, 22.5, 3606, 3740)):
         c = polar(d, 45)
@@ -565,7 +566,7 @@ def spacecraft(mats, root, tower_root):
     for d in range(0, 360, 60):
         a0 = polar(d + 30, 22)
         ins.box((polar(d + 30, 48, 3671)), (52, 1.2, 146), "Structure", [polar(d + 30, 1), polar(d + 120, 1), (0, 0, 1)])
-    put(ins, "SM_Tanks", fly)
+    put(ins, "SM_Tanks", service)
 
     # Command module: silver foil over the heat shield. Widths follow the Smithsonian's scan of Columbia.
     cm = Mesh()
@@ -599,7 +600,7 @@ def spacecraft(mats, root, tower_root):
     for k in range(3):
         cm.rod(polar(k * 120, 14, 3866), polar(k * 120, 3, 3880), 1.0, "Steel", 8)
     cm.lathe([(2.6, 3862), (2.6, 3884), (1.4, 3886), (1.6, 3890), (0.1, 3892)], "Steel", 16, closed=False)
-    put(cm, "CM_Shell", fly)
+    put(cm, "CM_Shell", crew)
 
     # Escape tower with the cover that shielded Columbia on the way up
     tput = helper(tower_root, mats)
