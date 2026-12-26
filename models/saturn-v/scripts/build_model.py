@@ -21,6 +21,7 @@ import eagle          # noqa: E402
 import materials      # noqa: E402
 import moon           # noqa: E402
 import rocket         # noqa: E402
+import space          # noqa: E402
 from shapes import empty, make, world      # noqa: E402
 
 IN = 0.0254
@@ -95,11 +96,12 @@ def main():
     rocket.third_stage(mats, s["Third"], j2)
     rocket.spacecraft(mats, s["Columbia"], s["Tower"])
     rocket.platform(mats)
-    cabin(bpy.data.objects["Fly_Columbia"])
+    cabin(bpy.data.objects["Fly_Cabin"])
     e = eagle.build(mats)
     eagle.twin(e, mats, "In_", s["Eagle"], (0, 0, rocket.height(EAGLE_STATION)))
     flames(mats)
     moon.build(mats)
+    space.build(mats, rocket.flame(420, 40, 120, "Haze"))
     for i, m in list(mats.items()):                           # drop what nothing uses
         if m.users == 0:
             bpy.data.materials.remove(m)

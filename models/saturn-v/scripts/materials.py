@@ -137,7 +137,7 @@ def build(extra=None):
     mats["Flame_Outer"] = glow("Flame_Outer", (255, 122, 32), 2.2, 0.32)
     mats["Flame_Mid"] = glow("Flame_Mid", (255, 178, 78), 3.0, 0.5)
     mats["Flame_Core"] = glow("Flame_Core", (255, 240, 205), 4.0, 0.9)
-    mats["Haze_Outer"] = glow("Haze_Outer", (170, 190, 255), 0.30, 0.05)
-    mats["Haze_Mid"] = glow("Haze_Mid", (205, 216, 255), 0.45, 0.08)
-    mats["Haze_Core"] = glow("Haze_Core", (255, 238, 224), 0.9, 0.18)
+    mats["Haze_Outer"] = glow("Haze_Outer", (170, 190, 255), 0.55, 0.08)
+    mats["Haze_Mid"] = glow("Haze_Mid", (205, 216, 255), 0.85, 0.13)
+    mats["Haze_Core"] = glow("Haze_Core", (255, 238, 224), 1.4, 0.32)
     return mats

@@ -2,7 +2,7 @@
 Render one still per timeline phase with Cycles, from the web page's own camera for that phase.
 (The card and hero come from the museum's shared golden-hour script, tools/render-thumbnails.py.)
 
-    python scripts/render.py                 # all nine, into renders/
+    python scripts/render.py                 # all of them, into renders/
     python scripts/render.py -- --phase 3    # one phase
     python scripts/render.py -- --scale 40 --samples 12 --out /tmp/preview
 
@@ -37,7 +37,7 @@ def three_to_blender(v):
     return Vector((x, -z, y))
 
 
-def light(space):
+def light(space, grass=True):
     scene = bpy.context.scene
     scene.world = world = bpy.data.worlds.new("Render_World")
     world.use_nodes = True
@@ -56,6 +56,8 @@ def light(space):
         links.new(sky.outputs["Color"], nodes["Background"].inputs["Color"])
         nodes["Background"].inputs["Strength"].default_value = 0.1
         sun.data.energy, sun.data.angle = 3.2, math.radians(0.6)
+        if not grass:                                         # over the sea
+            return
         bpy.ops.mesh.primitive_plane_add(size=6000)
         grass = bpy.data.materials.new("Render_Ground")
         grass.use_nodes = True
@@ -90,11 +92,11 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=os.path.join(MODEL_DIR, "saturn_v.blend"))
     scene = bpy.context.scene
     data = json.load(open(os.path.join(MODEL_DIR, "timeline.json")))
-    when = {n: (a, b if b is not None else 10 ** 6) for n, a, b in data["visibility"]}
+    when = {n: [(a, b or 10 ** 6) for a, b in zip(t[::2], t[1::2])] for n, *t in data["visibility"]}
     cam = bpy.data.objects.new("Render_Camera", bpy.data.cameras.new("Render_Camera"))
     scene.collection.objects.link(cam)
     scene.camera = cam
-    cam.data.clip_end = 3000
+    cam.data.clip_end = 4500
     cam.data.sensor_fit = 'VERTICAL'
     cam.data.angle = math.radians(42)
     scene.render.engine = 'CYCLES'
@@ -109,18 +111,18 @@ def main():
     scene.render.image_settings.quality = 88
     begin = 1
     for i, p in enumerate(data["phases"], 1):
-        end = data["phases"][i]["start"] if i < len(data["phases"]) else 721
+        end = data["phases"][i]["start"] if i < len(data["phases"]) else data["end"]
         first, begin = begin, begin + p["frames"]
         if args.phase and i != args.phase:
             continue
-        light(p.get("backdrop") == "space")
+        light(p.get("backdrop") == "space", p.get("backdrop") != "sky")
         f = args.frame or p["still"]
         scene.frame_set(round(first + (f - p["start"]) * p["frames"] / (end - p["start"])))      # as remap() in animate.py
 
         def visible(o):
             while o is not None:
-                a, b = when.get(o.name, (0, 10 ** 6))
-                if not a <= f < b:
+                spans = when.get(o.name, [(0, 10 ** 6)])
+                if not any(a <= f < b for a, b in spans):
                     return False
                 o = o.parent
             return True

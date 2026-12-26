@@ -28,14 +28,14 @@ scenes:
     section: { axis: x, start: 0.5, camera: { position: [12.5, 4.6, 3.4], target: [0, 3.2, 0] } }
     backdrop: space
 moving:
-  - { name: Stages, scene: Saturn V, states: [Together, Apart], objects: [Stack_], frames: [1030, 1060], view: { position: [100, 78, 262], target: [0, 100, 0] } }
+  - { name: Stages, scene: Saturn V, states: [Together, Apart], objects: [Stack_], frames: [2250, 2280], view: { position: [100, 78, 262], target: [0, 100, 0] } }
   - { name: Escape tower, scene: Saturn V, states: ["On", "Off"], objects: [Tower_], frames: [1, 2], conceal: true }
-  - { name: Eagle's cover, scene: Saturn V, states: [Closed, Open], objects: [Hinge_Adapter_], frames: [1030, 1060] }
-  - { name: Outer engines, scene: Saturn V, states: [Left, Straight, Right], rest: 1, objects: [Gimbal_F1_], frames: [1030, 1045, 1060] }
-  - { name: Hatch, scene: Eagle, states: [Closed, Open], objects: [Hinge_Hatch], frames: [1030, 1060] }
-  - { name: Equipment tray, scene: Eagle, states: [Up, Down], objects: [Hinge_Tray], frames: [1030, 1060] }
-  - { name: Radar dish, scene: Eagle, states: [Forward, Up], objects: [Hinge_Radar], frames: [1030, 1060] }
-  - { name: Upper stage, scene: Eagle, states: [Landed, Liftoff], objects: [Fly_Ascent], frames: [1030, 1060], view: { position: [13, 6.5, 20], target: [0, 7, 0] } }
+  - { name: Eagle's cover, scene: Saturn V, states: [Closed, Open], objects: [Hinge_Adapter_], frames: [2250, 2280] }
+  - { name: Outer engines, scene: Saturn V, states: [Left, Straight, Right], rest: 1, objects: [Gimbal_F1_], frames: [2250, 2265, 2280] }
+  - { name: Hatch, scene: Eagle, states: [Closed, Open], objects: [Hinge_Hatch], frames: [2250, 2280] }
+  - { name: Equipment tray, scene: Eagle, states: [Up, Down], objects: [Hinge_Tray], frames: [2250, 2280] }
+  - { name: Radar dish, scene: Eagle, states: [Forward, Up], objects: [Hinge_Radar], frames: [2250, 2280] }
+  - { name: Upper stage, scene: Eagle, states: [Landed, Liftoff], objects: [Fly_Ascent], frames: [2250, 2280], view: { position: [13, 6.5, 20], target: [0, 7, 0] } }
 specs:
   - { label: Rocket height, value: "363 ft (111 m)" }
   - { label: Weight at liftoff, value: "About 6.2 million lb (2.8 million kg)" }
@@ -251,6 +251,8 @@ sources:
   - { title: "NASA: Apollo by the Numbers, Apollo 11 ascent", url: "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm" }
   - { title: "NASA: What Was the Saturn V?", url: "https://www.nasa.gov/learning-resources/what-was-the-saturn-v" }
   - { title: "NASA: Apollo 11 mission overview", url: "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/" }
+  - { title: "NASA: Blue Marble Next Generation, the Earth map used in the timeline", url: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" }
+  - { title: "NASA: CGI Moon Kit, the Moon map used in the timeline", url: "https://svs.gsfc.nasa.gov/4720" }
   - { title: "NASA: dimensioned drawing of the lunar module", url: "https://commons.wikimedia.org/wiki/File:Engineering_schematic_illustrating_the_dimensions_of_an_Apollo_Lunar_Module_(LROC157_-_LM3view).png" }
   - { title: "Smithsonian 3D: command module Columbia (CC0 scan, used for the cabin)", url: "https://3d.si.edu/explore/apollo-11-command-module-columbia" }
   - { title: "Lunar module scan by tushevs (CC BY 4.0, used to check Eagle's shape)", url: "https://sketchfab.com/3d-models/apollo-11-lunar-module-464e8b887cd849e497d96b4c3873c278" }
