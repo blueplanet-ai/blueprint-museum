@@ -269,7 +269,7 @@ sources:
   - { title: "NASA: Apollo 11 Lunar Surface Journal, the landing", url: "https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.landing.html" }
   - { title: "NASA: Apollo lunar module landing gear report (TN D-6850)", url: "https://www.nasa.gov/wp-content/uploads/static/history/alsj/tnD6850LMLandingGearSubsytem.pdf" }
   - { title: "NASA: dimensioned drawing of the lunar module", url: "https://commons.wikimedia.org/wiki/File:Engineering_schematic_illustrating_the_dimensions_of_an_Apollo_Lunar_Module_(LROC157_-_LM3view).png" }
-  - { title: "Smithsonian 3D: command module Columbia (CC0 scan, used for the cabin)", url: "https://3d.si.edu/explore/apollo-11-command-module-columbia" }
+  - { title: "Smithsonian 3D: command module Columbia (CC0 scan, used for the cabin and for the scorched outside)", url: "https://3d.si.edu/explore/apollo-11-command-module-columbia" }
   - { title: "Lunar module scan by tushevs (CC BY 4.0, used to check Eagle's shape)", url: "https://sketchfab.com/3d-models/apollo-11-lunar-module-464e8b887cd849e497d96b4c3873c278" }
 ---
 

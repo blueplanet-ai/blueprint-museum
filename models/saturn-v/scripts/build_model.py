@@ -28,6 +28,7 @@ from shapes import empty, make, world      # noqa: E402
 IN = 0.0254
 MODEL_DIR = os.path.dirname(HERE)
 CABIN = os.path.join(MODEL_DIR, "scan", "columbia_cabin.glb")
+SCORCHED = os.path.join(MODEL_DIR, "scan", "columbia_scorched.glb")
 EAGLE_STATION = 3228.0                                        # rocket station level with Eagle's footpads (legs out)
 
 
@@ -51,6 +52,23 @@ def cabin(parent):
     o.name = o.data.name = "CM_Cabin"
     o.parent = parent
     o.location = np.array(rocket.at(3751)) - world(parent)
+
+
+def scorched(parent):
+    """Columbia after the heat of reentry: the real one, from the Smithsonian's CC0 scan (see scorched.py)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=SCORCHED)
+    new = [o for o in bpy.data.objects if o not in before]
+    bpy.context.view_layer.update()
+    o = next(x for x in new if x.type == 'MESH')
+    o.data.transform(o.matrix_world)
+    o.parent = None
+    o.matrix_world.identity()
+    for x in new:
+        if x != o:
+            bpy.data.objects.remove(x)
+    o.name = o.data.name = "Prop_Columbia_Scorched"
+    o.parent = parent
 
 
 BLAZE = ((1.0, 1.0), (0.88, 0.93), (0.74, 0.84))           # shells of the first stage's fire
@@ -101,6 +119,7 @@ def main():
     rocket.spacecraft(mats, s["Columbia"], s["Tower"])
     rocket.platform(mats)
     cabin(bpy.data.objects["Fly_Cabin"])
+    scorched(bpy.data.objects["Fly_Cabin"])
     e = eagle.build(mats)
     eagle.twin(e, mats, "In_", s["Eagle"], (0, 0, rocket.height(EAGLE_STATION)))
     flames(mats)

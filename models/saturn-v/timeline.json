@@ -110,7 +110,10 @@
     ["Prop_Float_1", 1471, null],
     ["Prop_Float_2", 1471, null],
     ["Prop_Float_3", 1471, null],
-    ["Prop_Collar", 1504, null]
+    ["Prop_Collar", 1504, null],
+    ["CM_Shell", 1, 1338],
+    ["CM_Cabin", 1, 1338],
+    ["Prop_Columbia_Scorched", 1338, null]
   ],
   "phases": [
     {
@@ -1269,7 +1272,7 @@
       "short": "Reentry",
       "date": "July 24, 1969, 12:35 p.m. Eastern",
       "title": "17. Back into the air at 24,700 mph",
-      "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph, with only the air to slow them down. The coating on the heat shield charred and wore away, and carried the heat off with it.",
+      "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph, with only the air to slow them down. The coating on the heat shield charred and wore away, and carried the heat off with it. The sides were scorched too: Columbia left Earth silver and came back brown and streaked.",
       "bullets": [
         "Why the blunt end first? A pointed nose would have melted. A blunt one pushes a shock wave out ahead of it, so most of the heat flows around the cone, and its extra drag does the braking",
         "The glowing air blocked the radio for about three minutes",
@@ -1404,7 +1407,7 @@
       "bullets": [
         "The whole flight took 8 days, 3 hours and 18 minutes",
         "The crew spent the next weeks in quarantine, in case they had brought back germs",
-        "Columbia is now at the Smithsonian's National Air and Space Museum in Washington"
+        "Columbia is now at the Smithsonian's National Air and Space Museum in Washington. The scorched surface here comes from the museum's 3D scan"
       ],
       "image": "renders/phase19_splashdown.jpg",
       "caption": "Render: Columbia floats upright, with its three air bags and the divers' collar.",
