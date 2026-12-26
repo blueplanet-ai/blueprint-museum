@@ -32,6 +32,7 @@ const config = {
   phoneModel: phoneModel && existsSync(`public/${assetPath(model, phoneModel)}`) ? assetUrl(model, phoneModel) : undefined,
   assetBase: assetUrl(model, ''),
   timeline: d.timeline,
+  clockwork: d.clockwork,
   environment: d.environment,
   view: d.view,
   scenes: d.scenes,
@@ -88,6 +89,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             </div>
           )}
           <div class="stage-tools">
+            {d.clockwork && <button data-clock-sound aria-pressed="false" aria-label="Bell sounds" title="Bell sounds: off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /><path class="off" d="M17 9.5l5 5M22 9.5l-5 5" /></svg></button>}
             <button data-fullscreen aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg></button>
           </div>
           <figure class="closeup" data-closeup hidden>
@@ -143,6 +145,26 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
                 {backdrops.map(([key, label]) => <button data-backdrop={key} aria-pressed={String(key === startBackdrop)} hidden={key === 'space'}>{label}</button>)}
               </div>
             </div>
+            {d.clockwork && (
+              <div class="moving clock" data-clock>
+                <h2 class="panel-title">The clock</h2>
+                <p class="clock-time"><span data-clock-label>London time</span> <b data-clock-time>--:--:--</b></p>
+                <div class="moving-row">
+                  <span>Run</span>
+                  <div class="seg" role="group" aria-label="Run the clock">
+                    <button data-clock-run="now" aria-pressed="true">Real time</button>
+                    <button data-clock-run="fast" aria-pressed="false">60× faster</button>
+                  </div>
+                </div>
+                <div class="moving-row">
+                  <span>Ring the bells</span>
+                  <div class="seg" role="group" aria-label="Ring the bells">
+                    <button data-clock-ring="quarter" aria-pressed="false">Quarter</button>
+                    <button data-clock-ring="hour" aria-pressed="false">Hour</button>
+                  </div>
+                </div>
+              </div>
+            )}
             {d.moving.length > 0 && (
               <div class="moving" data-moving>
                 <h2 class="panel-title">Moving parts</h2>
@@ -371,6 +393,10 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .backdrops .seg { flex-wrap: wrap; }
   .backdrops .seg button { flex: 1 0 30%; padding: 8px 2px; font-size: 13px; }
   .moving { margin-bottom: 22px; }
+  .clock-time { margin: -4px 0 12px; font-size: 14px; color: #d6d2c8; }
+  .clock-time b { font: 600 20px var(--sans); font-variant-numeric: tabular-nums; color: #fff; margin-left: 6px; }
+  .stage-tools [aria-pressed="true"] .off, .stage-tools [aria-pressed="false"] .on { display: none; }
+  .stage-tools [data-clock-sound][aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #16100c; }
   .moving-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
   .moving-row > span { flex: 1; font-size: 14px; }
   .moving-row .seg { flex: 0 0 min(186px, 60%); margin-bottom: 0; }
@@ -423,6 +449,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .stage:global(.history-on) > :not(.history):not(.stage-tools) { visibility: hidden; }
   .history { position: absolute; inset: 0; padding-top: 60px; background: #0a0c10; } /* the buttons sit above the picture, not on it */
   .stage:global(.history-on) .stage-tools { z-index: 1; }
+  .stage:global(.history-on) [data-clock-sound] { display: none; }
   .history[hidden], .history [hidden] { display: none; }
   .history-pictures, .history figure { height: 100%; margin: 0; }
   .history figure { display: flex; flex-direction: column; }
@@ -475,7 +502,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
     .nav-rail button { flex: 0 1 auto; width: 42px; min-width: 30px; height: 42px; }
     .nav-rail .sep { display: none; }
     .nav-rail button::after { display: none; }
-    .stage-tools { top: 10px; right: 10px; }
+    .stage-tools { top: 10px; right: 10px; flex-direction: column-reverse; } /* one column, so the scene switch keeps its room */
     .hint { top: 12px; bottom: auto; left: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(13,15,20,.6); text-shadow: none; }
     .scene-switch:not([hidden]) ~ .hint { top: 72px; max-width: 108px; } /* two short lines, beside the model */
     .closeup { width: 38%; top: 34px; }

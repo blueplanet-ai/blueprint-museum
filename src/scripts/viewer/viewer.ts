@@ -16,6 +16,7 @@ import { softenSmoke } from './smoke';
 import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
+import { createClockwork } from './clockwork';
 
 type Vec3 = [number, number, number];
 export interface View { position: Vec3; target: Vec3 }
@@ -25,6 +26,7 @@ export interface ViewerConfig {
   phoneModel?: string; // a copy with smaller textures, for touch screens
   assetBase: string; // URL of the model's asset folder, ending in /
   timeline: boolean;
+  clockwork?: boolean; // a clock that runs, from clockwork.json (see clockwork.ts)
   environment: 'studio' | 'bay' | 'showroom';
   view?: View;
   // More than one thing to look at, one at a time: a rocket, and the lander it carried. Hotspots, parts,
@@ -185,11 +187,12 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   });
   const original = new Map(meshes.map(m => [m, m.material]));
   const nameOf = new Map(meshes.map(m => [m, blenderName(m)]));
-  const partOf = new Map(meshes.map(m => [m, config.parts.findIndex(p => startsWithAny(nameOf.get(m)!, p.match))]));
 
   // Objects named in Blender, for hide lists: hiding a parent hides its meshes.
   const named: THREE.Object3D[] = [];
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
+
+  const clockwork = config.clockwork ? await createClockwork({ root, gltf, assetBase: config.assetBase }) : null;
 
   const timeline: Timeline | null = config.timeline
     ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: (name, onward) => {
@@ -198,7 +201,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (fromSky && onward && name === 'space') env.fadeSky?.(); // out of the air
       if (name === 'sky') env.widenShadows?.();
       env.setGround?.(name !== 'sky'); // the story brings its own sea or land
-    } })
+    }, setClock: clockwork?.story })
     : null;
 
   const moving = createMovingParts({ root, gltf, parts: config.moving, onTravel: () => moveCamera(homeView()) });
@@ -208,6 +211,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   let sceneIndex = 0;
   const current = () => config.scenes[sceneIndex] as ViewerConfig['scenes'][number] | undefined;
   const inScene = (item: { scene?: string }) => !item.scene || item.scene === current()?.name;
+  /** The part of the current scene's guide that a mesh belongs to. Two scenes can group the same meshes differently. */
+  const partCache = new Map<THREE.Mesh, number>();
+  let partCacheScene = -1;
+  const partOf = (m: THREE.Mesh) => {
+    if (partCacheScene !== sceneIndex) { partCache.clear(); partCacheScene = sceneIndex; }
+    let i = partCache.get(m);
+    if (i === undefined) partCache.set(m, i = config.parts.findIndex(p => inScene(p) && startsWithAny(nameOf.get(m)!, p.match)));
+    return i;
+  };
 
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
@@ -482,7 +494,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const startCut = () => { if (cutInput) cutInput.value = String(Math.round((section()?.start ?? 0.5) * 100)); };
   startCut();
   function setupCut() {
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
+    const b = boxOf(meshes.filter(m => partOf(m) >= 0 && shown(m)));
     if (b.isEmpty()) return;
     const size = b.getSize(new THREE.Vector3());
     axis = section()?.axis ?? (size.x >= size.z ? 'x' : 'z');
@@ -501,7 +513,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
         target: anchor.clone().add(new THREE.Vector3(...camera.target)),
       };
     }
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
+    const b = boxOf(meshes.filter(m => partOf(m) >= 0 && shown(m)));
     const c = b.getCenter(new THREE.Vector3());
     const size = b.getSize(new THREE.Vector3());
     const across = axis === 'x' ? 'z' : 'x';
@@ -533,7 +545,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function applyInside() {
     const cut = style === 'section';
     meshes.forEach((m, i) => {
-      const inPart = partOf.get(m) === part;
+      const inPart = partOf(m) === part;
       const glass = inPart && startsWithAny(nameOf.get(m)!, config.parts[part].glass);
       m.material = cut ? variant(m, inPart, true) : glass ? partGlass : inPart ? variant(m, true, false) : ghost;
       m.renderOrder = inPart && !glass ? 0 : 1;
@@ -549,7 +561,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     part = i;
     applyInside();
     closeup.show(config.parts[i].closeup);
-    const objs = meshes.filter(m => partOf.get(m) === i && shown(m));
+    const objs = meshes.filter(m => partOf(m) === i && shown(m));
     const p = config.parts[i];
     needGround(objs);
     if (fly && style === 'xray' && p.view) { moving.recall(); moveCamera(fitted(p.view)); }
@@ -604,7 +616,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
     const toured = mode === 'timeline' && next !== 'timeline';
-    if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
+    if (mode === 'timeline' && next !== 'timeline') { timeline?.stop(); clockwork?.now(); }
     const wasInside = mode === 'inside' && next !== 'inside';
     if (wasInside) leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
@@ -837,6 +849,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   renderer.setAnimationLoop(time => {
     timer.update(time);
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
+    clockwork?.tick(dt); // also out of sight, so bells that are ringing finish
     if (!onScreen || mode === 'history') return;
     if (mode === 'timeline') timeline?.tick(dt);
     else moving.tick(dt);

@@ -5,6 +5,7 @@
 //   models/<slug>/photos/*.jpg -> public/models/<slug>/photos/*.jpg  (historical photos for the timeline or history)
 //   models/<slug>/drawings/*  -> public/models/<slug>/drawings/*  (our own drawings for the history)
 //   models/<slug>/timeline.json -> public/models/<slug>/timeline.json
+//   models/<slug>/clockwork.json -> public/models/<slug>/clockwork.json  (a running clock's wheels)
 //
 // A GLB whose textures need more memory than a phone can spare also gets a lighter copy, <name>-phone.glb,
 // which the viewer loads on touch screens. iPhones draw textures black once they run out of texture memory.
@@ -76,9 +77,9 @@ for (const slug of await readdir(MODELS)) {
   await copyDir(path.join(dir, 'renders'), path.join(out, 'renders'));
   await copyDir(path.join(dir, 'photos'), path.join(out, 'photos'));
   await copyDir(path.join(dir, 'drawings'), path.join(out, 'drawings'));
-  const timeline = path.join(dir, 'timeline.json');
-  if (existsSync(timeline) && await newer(timeline, path.join(out, 'timeline.json'))) {
-    await copyFile(timeline, path.join(out, 'timeline.json'));
+  for (const name of ['timeline.json', 'clockwork.json']) {
+    const file = path.join(dir, name);
+    if (existsSync(file) && await newer(file, path.join(out, name))) await copyFile(file, path.join(out, name));
   }
 
   const web = path.join(dir, 'web');

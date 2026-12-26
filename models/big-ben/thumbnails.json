@@ -1,0 +1,50 @@
+{
+  "blend": "big_ben.blend",
+  "sun": [
+    4.5,
+    290
+  ],
+  "exposure": 0.2,
+  "scenery": "none",
+  "hills": false,
+  "hide": [],
+  "shots": {
+    "card": {
+      "camera": [
+        52,
+        -86,
+        -14
+      ],
+      "target": [
+        0,
+        0,
+        18.5
+      ],
+      "fov": 17,
+      "size": [
+        1200,
+        900
+      ],
+      "frame": 2
+    },
+    "hero": {
+      "camera": [
+        62,
+        -104,
+        -18
+      ],
+      "target": [
+        0,
+        0,
+        33.5
+      ],
+      "fov": 21,
+      "shift": -0.26,
+      "size": [
+        2000,
+        900
+      ],
+      "frame": 2
+    }
+  }
+}
