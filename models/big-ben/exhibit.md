@@ -23,7 +23,7 @@ scenes:
   - name: Clockwork
     hide: [Tower_, Dial_, Hand_, Room_, Bell_, Hammer_, Belfry_, Roof_, Lantern_, Wires_, Motion_Front_Beams]
     view: { position: [2.6, 13.5, 8.0], target: [0, 11.4, 0] }
-    section: { axis: z, start: 0.42, camera: { position: [1.6, 12.4, 7.4], target: [0, 10.8, 0] } }
+    section: { axis: z, start: 0.5, camera: { position: [1.6, 12.4, 7.4], target: [0, 10.8, 0] } }
   - name: Bells
     hide: [Tower_, Dial_, Hand_, Roof_, Lantern_, Room_, Clock_, Motion_]
     view: { position: [5.6, 21.4, 12.4], target: [0, 19.6, 0] }

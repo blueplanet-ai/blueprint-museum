@@ -23,7 +23,7 @@ PHASES = [
          bullets=["The three weights are nearly 2.5 tonnes together", "The time train needs the smallest one, because it only turns the hands", "The two outer machines are standing still, waiting"],
          caption="The clock from the front. The weights hang from their pulleys below the frame.",
          view=([1.8, 11.9, 7.6], [0, 10.3, 0]), phone=([2.2, 12.3, 10.6], [0, 10.1, 0]),
-         callouts=[("Time weight", "Clock", [0.05, -2.4, -0.45]), ("Strikes the hour", "Turn_Strike_Great", [0, 0.45, 0]), ("Plays the quarters", "Turn_Quarter_Great", [0, 0.45, 0])]),
+         callouts=[("Time weight", "Clock", [0.05, -2.4, -0.45]), ("Hours", "Turn_Strike_Great", [0, 0.45, 0]), ("Quarters", "Turn_Quarter_Great", [0, 0.45, 0])]),
     dict(year="11:57:20", short="The tick", at="11:57:20", shows=CLOCK, seconds=14, date="Two and a half minutes to noon", title="2. One leg at a time",
          desc="The escapement holds the time train back. Its wheel has three long legs on each side. A leg rests against a stop on one of two arms. When the pendulum pushes that arm away, the leg slips free, the wheel turns a sixth of a turn, and the next leg is caught by the other arm. That is the tick.",
          bullets=["One tick every two seconds, 43,200 a day", "A small fan on the same shaft softens each stop", "Denison invented this escapement for this clock"],

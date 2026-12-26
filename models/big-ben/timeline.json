@@ -819,7 +819,7 @@
      ]
     },
     {
-     "text": "Strikes the hour",
+     "text": "Hours",
      "object": "Turn_Strike_Great",
      "pos": [
       0,
@@ -828,7 +828,7 @@
      ]
     },
     {
-     "text": "Plays the quarters",
+     "text": "Quarters",
      "object": "Turn_Quarter_Great",
      "pos": [
       0,

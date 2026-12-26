@@ -449,6 +449,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .stage:global(.history-on) > :not(.history):not(.stage-tools) { visibility: hidden; }
   .history { position: absolute; inset: 0; padding-top: 60px; background: #0a0c10; } /* the buttons sit above the picture, not on it */
   .stage:global(.history-on) .stage-tools { z-index: 1; }
+  .stage:global(.history-on) [data-clock-sound] { display: none; }
   .history[hidden], .history [hidden] { display: none; }
   .history-pictures, .history figure { height: 100%; margin: 0; }
   .history figure { display: flex; flex-direction: column; }
@@ -501,7 +502,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
     .nav-rail button { flex: 0 1 auto; width: 42px; min-width: 30px; height: 42px; }
     .nav-rail .sep { display: none; }
     .nav-rail button::after { display: none; }
-    .stage-tools { top: 10px; right: 10px; }
+    .stage-tools { top: 10px; right: 10px; flex-direction: column-reverse; } /* one column, so the scene switch keeps its room */
     .hint { top: 12px; bottom: auto; left: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(13,15,20,.6); text-shadow: none; }
     .scene-switch:not([hidden]) ~ .hint { top: 72px; max-width: 108px; } /* two short lines, beside the model */
     .closeup { width: 38%; top: 34px; }

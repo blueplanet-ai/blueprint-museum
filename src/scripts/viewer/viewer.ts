@@ -187,7 +187,6 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   });
   const original = new Map(meshes.map(m => [m, m.material]));
   const nameOf = new Map(meshes.map(m => [m, blenderName(m)]));
-  const partOf = new Map(meshes.map(m => [m, config.parts.findIndex(p => startsWithAny(nameOf.get(m)!, p.match))]));
 
   // Objects named in Blender, for hide lists: hiding a parent hides its meshes.
   const named: THREE.Object3D[] = [];
@@ -212,6 +211,15 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   let sceneIndex = 0;
   const current = () => config.scenes[sceneIndex] as ViewerConfig['scenes'][number] | undefined;
   const inScene = (item: { scene?: string }) => !item.scene || item.scene === current()?.name;
+  /** The part of the current scene's guide that a mesh belongs to. Two scenes can group the same meshes differently. */
+  const partCache = new Map<THREE.Mesh, number>();
+  let partCacheScene = -1;
+  const partOf = (m: THREE.Mesh) => {
+    if (partCacheScene !== sceneIndex) { partCache.clear(); partCacheScene = sceneIndex; }
+    let i = partCache.get(m);
+    if (i === undefined) partCache.set(m, i = config.parts.findIndex(p => inScene(p) && startsWithAny(nameOf.get(m)!, p.match)));
+    return i;
+  };
 
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
@@ -486,7 +494,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const startCut = () => { if (cutInput) cutInput.value = String(Math.round((section()?.start ?? 0.5) * 100)); };
   startCut();
   function setupCut() {
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
+    const b = boxOf(meshes.filter(m => partOf(m) >= 0 && shown(m)));
     if (b.isEmpty()) return;
     const size = b.getSize(new THREE.Vector3());
     axis = section()?.axis ?? (size.x >= size.z ? 'x' : 'z');
@@ -505,7 +513,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
         target: anchor.clone().add(new THREE.Vector3(...camera.target)),
       };
     }
-    const b = boxOf(meshes.filter(m => partOf.get(m)! >= 0 && shown(m) && inScene(config.parts[partOf.get(m)!])));
+    const b = boxOf(meshes.filter(m => partOf(m) >= 0 && shown(m)));
     const c = b.getCenter(new THREE.Vector3());
     const size = b.getSize(new THREE.Vector3());
     const across = axis === 'x' ? 'z' : 'x';
@@ -537,7 +545,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function applyInside() {
     const cut = style === 'section';
     meshes.forEach((m, i) => {
-      const inPart = partOf.get(m) === part;
+      const inPart = partOf(m) === part;
       const glass = inPart && startsWithAny(nameOf.get(m)!, config.parts[part].glass);
       m.material = cut ? variant(m, inPart, true) : glass ? partGlass : inPart ? variant(m, true, false) : ghost;
       m.renderOrder = inPart && !glass ? 0 : 1;
@@ -553,7 +561,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     part = i;
     applyInside();
     closeup.show(config.parts[i].closeup);
-    const objs = meshes.filter(m => partOf.get(m) === i && shown(m));
+    const objs = meshes.filter(m => partOf(m) === i && shown(m));
     const p = config.parts[i];
     needGround(objs);
     if (fly && style === 'xray' && p.view) { moving.recall(); moveCamera(fitted(p.view)); }
