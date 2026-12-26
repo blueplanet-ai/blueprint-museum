@@ -26,9 +26,11 @@ def P(px, py):
 
 # Centers on the plan
 STRIKE, LOCK, SECOND, THIRD = P(478, 235), P(555, 274), P(692, 237), P(708, 343)
-WIND_S, HAND_S = P(270, 240), P(145, 338)
-QUARTER, LOCK_Q, SECOND_Q, THIRD_Q = P(1580, 234), P(1497, 282), P(1373, 237), P(1360, 343)
-WIND_Q, HAND_Q = P(1785, 235), P(1762, 391)             # the wheel here is bigger today than on the plan
+# The winding wheels stand higher and are smaller today than on the plan, as photos show
+WIND_S, HAND_S = P(270, 204), P(236, 353)
+# After the wreck of 1976 the quarters got a smaller counting wheel, placed beside the great wheel's axle
+QUARTER, LOCK_Q, SECOND_Q, THIRD_Q = P(1580, 234), P(1527, 236), P(1373, 237), P(1360, 343)
+WIND_Q, HAND_Q = P(1785, 201), P(1762, 352)
 GOING, FIFTEEN, MIDDLE, SCAPE, HOUR, DAY = P(1033, 237), P(890, 237), P(808, 243), P(808, 200), P(1202, 237), P(1118, 310)
 PIVOT = P(808, 66)                                             # the pendulum's suspension
 BED = 18.2                                                     # height of the frame
@@ -154,11 +156,14 @@ def frame(root, mats):
     v[:, 0] += P(995, 0)[0] - (v[:, 0].max() + v[:, 0].min()) / 2
     m.add(v + [0, -0.05, 1.2], f, "Lettering")
     xo = P(1010, 0)[0]
-    m.slab(circle(1, 32) * [7.6, 3.1] + [xo, -4.9], -0.6, 0.35, "Frame_Gray")
-    m.bar(circle(1, 32) * [7.3, 2.85] + [xo, -5.0], 0.25, 0.3, 0.5, "Frame_Gray", True)
-    for text, z, h in (("FIXED HERE", -4.4, 1.55), ("1859", -6.55, 1.75)):
-        v, f = words(text, None, h, 0.14)
-        m.add(v + [xo, -0.4, z], f, "Lettering")
+    m.slab(circle(1, 32) * [7.6, 3.6] + [xo, -5.2], -0.6, 0.35, "Frame_Gray")
+    m.bar(circle(1, 32) * [7.3, 3.3] + [xo, -5.2], 0.25, 0.3, 0.5, "Frame_Gray", True)
+    v, f = words("1859", None, 2.0, 0.14)
+    m.add(v + [xo, -0.4, -7.1], f, "Lettering")
+    v, f = words("FIXED HERE", None, 1.55, 0.14, 1.1)
+    bend = 11.0                                                # an arch over the year
+    q, rr = v[:, 0] / bend, bend + v[:, 2]
+    m.add(np.c_[xo + rr * np.sin(q), v[:, 1] - 0.4, rr * np.cos(q) - bend - 4.35], f, "Lettering")
     put(m, "Clock_Lettering", mats, root)
 
 
@@ -313,13 +318,13 @@ def stop_arm(m, y, r):
 
 def fly(root, mats, name, c, y, turns, wide, reach, turn):
     """The air brake: two sheet-iron vanes on an upright shaft, near the ceiling of the clock room."""
-    top = 88.0
+    top = 124.0
     x, z = c[0], c[1] + 3.4
     o = pivot(root, f"Turn_{name}_Fly", (x, z), y, name.lower(), turns, (0, 1, 0))
     m = Mesh()
     m.lathe([(0.8, 0.4), (0.8, top - z), (0.001, top - z), (0.001, 0.4)][::-1], "Steel_Dark", 14)
     m.lathe([(1.35, -0.6), (1.0, 1.2), (0.001, 1.2), (0.001, -0.6)][::-1], "Steel", 20)
-    hz = 66 - z
+    hz = 101 - z
     for s in (-1, 1):
         a, b = sorted((s * (reach - wide), s * reach))
         m.box(((a + b) / 2, 0, hz), (wide, 0.25, 28), "Oxblood_Dark")
@@ -351,6 +356,8 @@ def winding(root, mats, name, great, c, hand, big, wheel, pinion, a0, side):
     m.join(t, lambda v: v + [hand[0], 0, hand[1]])
     bush(m, c, 0.8, 1.9, 2.4)
     bush(m, hand, 0.2, 1.4, 1.8)
+    for y in (0.8, DEEP * 0.6):                                # the pedestals that lift the wheel above the frame
+        m.slab([(c[0] - 6, BED - 0.4), (c[0] + 6, BED - 0.4), (c[0] + 2.6, c[1] - 1.7), (c[0] - 2.6, c[1] - 1.7)], -y - 1.1, -y + 1.1, "Frame_Gray")
     bush(m, c, DEEP * 0.6, 1.8, 2.4)
     m.box((c[0], DEEP * 0.6, BED - 2.4), (7, 2.4, 4.6), "Frame_Gray")
     m.box((hand[0], DEEP * 0.6, hand[1]), (5, 2.0, 5), "Frame_Gray")
@@ -398,7 +405,7 @@ def quarters(root, mats):
         c, s = math.cos(ang), math.sin(ang)
         m.join(t, lambda v: np.c_[v[:, 0] * c - v[:, 2] * s, v[:, 1], v[:, 0] * s + v[:, 2] * c])
     arbor(m, -3.4, DEEP + 2.0, 1.9)
-    m.gear(30, pair(QUARTER, LOCK_Q, 30, 80)[0], -4.9, -3.3, "Bronze_Bush", "Bronze_Bush", 0, at=a0)
+    m.gear(30, pair(QUARTER, LOCK_Q, 30, 40)[0], -4.9, -3.3, "Bronze_Bush", "Bronze_Bush", 0, at=a0)
     put(m, "Clock_Quarter_Great", mats, great)
 
     at = follow(QUARTER, SECOND_Q, 150, 20, a0)
@@ -420,17 +427,17 @@ def quarters(root, mats):
     put(m, "Clock_Quarter_Third", mats, o)
     fly(root, mats, "Quarter", THIRD_Q, 33.2, t3 * 4, 30, 38, 1.1)
 
-    r30, r80 = pair(QUARTER, LOCK_Q, 30, 80)
-    at = follow(QUARTER, LOCK_Q, 30, 80, a0)
-    o = pivot(root, "Turn_Quarter_Locking", LOCK_Q, 0, "quarter", -turn * 30 / 80)
-    m = Mesh().gear(80, r80, -4.8, -3.6, "Oxblood", "Oxblood", 6, 1.3, 1.1, at, 0.8)
+    r30, r40 = pair(QUARTER, LOCK_Q, 30, 40)
+    at = follow(QUARTER, LOCK_Q, 30, 40, a0)
+    o = pivot(root, "Turn_Quarter_Locking", LOCK_Q, 0, "quarter", -turn * 30 / 40)
+    m = Mesh().gear(40, r40, -4.8, -3.6, "Oxblood", "Oxblood", 6, 0.8, 0.8, at, 0.8)
     gaps, n = [], 0
-    for h in range(4):
+    for h in range(2):                                         # one turn in two hours
         for q in (1, 2, 3, 4):
             n += q
-            gaps.append(n / 40 * 360)
-    notched(m, 6.2, 7.6, -6.4, -5.0, gaps, "Oxblood", 4.0)
-    m.drum(1.6, -7.2, -3.0, "Bronze_Bush", 24)
+            gaps.append(n / 20 * 360)
+    notched(m, 3.6, 5.0, -6.4, -5.0, gaps, "Oxblood", 7.0)
+    m.drum(1.3, -7.2, -3.0, "Bronze_Bush", 24)
     m.drum(0.7, -8.0, 2.0, "Steel", 16)
     put(m, "Clock_Quarter_Locking", mats, o)
 
@@ -522,7 +529,7 @@ def going(root, mats):
     r48 = pair(GOING, HOUR, 180, 48)[1]
     o = pivot(root, "Turn_Going_Hour", HOUR, 0, "going", 1.0)
     m = Mesh().gear(48, r48, 46.4, 50.2, "Steel", "Steel", 5, 1.3, 0.6, at)
-    crown(m, 10.4, 20.8, 120, "Oxblood", "Steel", 6)
+    crown(m, 10.4, 12.8, 120, "Oxblood", "Steel", 6)
     for k in (0, 1, 2, 3):                                     # snail that lets off the quarters
         m.slab(snail(1.8, 2.9, 90 * k, 90), -4.2, -3.0, "Oxblood")
     arbor(m, -4.4, DEEP + 1.0, 1.2)
@@ -748,7 +755,7 @@ def leading_off(root, mats, up, centers):
     """The rod from the clock to the four dials, and the beams and gears overhead. `up` is the height of the
     dials' centers in clock inches; centers lists each dial's rod end (x, y) in clock inches."""
     top = np.array([P(1165, 0)[0] - (up - HOUR[1]) * 0.297 + 0.6, 0.0, up])
-    y = 12.5
+    y = 4.5
     a = np.array([HOUR[0] - 1.6, y, HOUR[1] + 10.4])
     top[1] = y
     d = top - a

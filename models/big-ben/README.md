@@ -6,6 +6,8 @@ The top 54 m of the Elizabeth Tower as it looks since the 2017 to 2022 restorati
 
 - **Clock:** Edmund Beckett Denison's plan, published in 1860 (public domain), which has a scale bar and tooth counts. `movement.py` places the wheels in the plan's own coordinates. The build stops if the tooth counts don't give one hour for the minute hands.
 - **Escapement, hammers, pendulum:** Denison's book *A Rudimentary Treatise on Clocks, Watches, and Bells*, 1883 edition (Project Gutenberg 17576), figures 24 and 44 and the chapter on the Westminster clock.
+- **Changes since 1860:** the plan was checked against two photos of the clock by solving for their cameras. The quarters' counting wheel is smaller now, probably since the repair after the wreck of 1976, and the winding wheels are smaller and stand higher.
+- **Big Ben and its hammer:** traced from the Whitechapel foundry's drawing of 1859. Today's hammer is the same kind, but its pin sits farther over than on the drawing.
 - **Tower:** photos taken since the restoration. Two of them were matched by solving for the camera, which gave the width of the clock stage (its dials stand about 6.5 m from the middle) and the curve of the spire. Heights are scaled between the dial centers (55 m) and the tip (96.3 m).
 - **Dials:** traced from a straight-on photo.
 - **What was only looked at:** Parliament's virtual tour showed where hidden parts sit and the colors of the restored clock. It is copyrighted, and none of its pictures or shapes are here.

@@ -22,7 +22,7 @@ scenes:
     section: { axis: z, start: 0.55, camera: { position: [13, 5, 34], target: [0, 18, 0] } }
   - name: Clockwork
     hide: [Tower_, Dial_, Hand_, Room_, Bell_, Hammer_, Belfry_, Roof_, Lantern_, Wires_, Motion_Front_Beams]
-    view: { position: [2.4, 13.1, 7.0], target: [0, 11.0, 0] }
+    view: { position: [2.6, 13.5, 8.0], target: [0, 11.4, 0] }
     section: { axis: z, start: 0.42, camera: { position: [1.6, 12.4, 7.4], target: [0, 10.8, 0] } }
   - name: Bells
     hide: [Tower_, Dial_, Hand_, Roof_, Lantern_, Room_, Clock_, Motion_]
@@ -195,14 +195,14 @@ hotspots:
     scene: Clockwork
     text: "A small stack of old pennies sits on a tray on the pendulum. Each one raises the center of its weight a little, which makes it swing faster. One penny is worth two fifths of a second a day."
     object: Clock_Pendulum_Rod
-    marker: [-0.45, 10.62, -1.2]
+    marker: [-0.5, 10.75, -1.12]
     view: { position: [-0.2, 11.0, -2.3], target: [-0.55, 10.62, -1.1] }
   - label: Flies that slow the bells
     scene: Clockwork
     text: "The big paddles above the clock spin only while the bells ring. They push against the air and keep the falling weights from running away. In 1976 the shaft that drives the right one broke, and the chimes ran wild until the machine tore itself apart."
     object: Clock_Quarter_Fly
-    marker: [0.84, 13.35, -0.39]
-    view: { position: [3.2, 14, 5.4], target: [0.2, 12.7, -0.3] }
+    marker: [0.84, 14.1, -0.39]
+    view: { position: [3.4, 14.2, 7.2], target: [0.2, 13.0, -0.3] }
   - label: A wheel that counts
     scene: Clockwork
     text: "The notches on the rim of this wheel are spaced for one blow, two blows, three, and so on up to twelve. A lever rides on the rim and stops the bell when it falls into the next notch. That makes 78 blows for one turn, every twelve hours."
@@ -225,19 +225,19 @@ hotspots:
     scene: Bells
     text: "The great bell weighs as much as two elephants and sounds the note E. It is the second Big Ben. The first was cast in 1856 and cracked during tests a year later, so it was melted down and cast again in Whitechapel, London."
     object: Bell_Big_Ben
-    marker: [0.45, 20.35, 0.85]
+    marker: [0.4, 20.35, 0.66]
     view: { position: [2.6, 19.7, 5.6], target: [0, 20.1, 0] }
   - label: The crack
     scene: Bells
     text: "Two months after it first rang in July 1859, the bell cracked. For four years the biggest quarter bell struck the hours. Then the bell was turned a quarter turn, so the hammer hits a sound spot, and a small square was cut out of the rim to stop the crack from growing. How long the crack is here is our guess."
     object: Bell_Big_Ben
-    marker: [0.3, 19.75, 1.05]
+    marker: [0.16, 19.5, 1.02]
     view: { position: [0.5, 19.35, 3.2], target: [0, 19.5, 1] }
   - label: The hour hammer
     scene: Bells
-    text: "This hammer weighs 440 lb (200 kg). It hangs lifted before the hour, so it only has to fall. The first hammer was much heavier, and Denison and the bell founders blamed each other for the crack."
+    text: "This hammer weighs 440 lb (200 kg). It hangs lifted before the hour, so it only has to fall. Rubber pads catch it so it never rests on the bell. The first hammer was much heavier, and Denison and the bell founders blamed each other for the crack."
     object: Hammer_Hour
-    marker: [1.75, 19.5, 0.1]
+    marker: [1.62, 19.6, 0.2]
     view: { position: [2.0, 19.9, 5.2], target: [1.0, 20.1, 0] }
   - label: Two hammers per bell
     scene: Bells

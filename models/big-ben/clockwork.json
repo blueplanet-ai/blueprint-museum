@@ -174,7 +174,7 @@
   {
    "node": "Turn_Quarter_Locking",
    "by": "quarter",
-   "turns": 0.005,
+   "turns": 0.01,
    "axis": [
     0,
     0,
