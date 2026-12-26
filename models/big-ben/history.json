@@ -1,0 +1,233 @@
+{
+ "milestones": [
+  {
+   "when": "1834",
+   "short": "The fire",
+   "date": "October 16, 1834",
+   "title": "Parliament burns down",
+   "text": "A furnace overheated while old wooden tally sticks were being burned, and by morning most of the Palace of Westminster was gone. The architect Charles Barry won the contest to design a new palace. His plan had a tall clock tower at its north end.",
+   "points": [
+    "Building work on the tower began in 1843",
+    "The tower took so long that the clock was ready five years before it"
+   ],
+   "pictures": [
+    {
+     "file": "photos/fire_1834.jpg",
+     "label": "The fire",
+     "alt": "A dark, fiery painting of the burning palace reflected in the Thames, with a bridge in the middle",
+     "caption": "The fire seen across the Thames, painted around 1834 by an artist whose name is lost.",
+     "credit": "Unknown artist, Yale Center for British Art",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:The_Burning_of_the_Houses_of_Parliament_-_Google_Art_Project.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1846",
+   "short": "The contest",
+   "date": "1846 to 1854",
+   "title": "A lawyer designs the clock",
+   "text": "The Astronomer Royal, George Airy, set the rules for the clock. The first stroke of each hour had to be right to within one second. Most clockmakers said no big outdoor clock could do that. Edmund Beckett Denison, a lawyer who studied clocks for fun, drew one that could. Edward Dent began to build it, and his stepson Frederick finished it in 1854.",
+   "points": [
+    "Denison invented a new escapement that wind and snow on the hands cannot disturb",
+    "He was rude to almost everyone, and argued in public for years",
+    "He later became Lord Grimthorpe"
+   ],
+   "pictures": [
+    {
+     "file": "photos/denison_1889.jpg",
+     "label": "Denison",
+     "alt": "A cartoon of an elderly man in a dark suit sitting on a red sofa with his arms folded",
+     "caption": "Denison, by then Lord Grimthorpe, in the magazine Vanity Fair in 1889. The caption was one word: “Bells.”",
+     "credit": "Leslie Ward (“Spy”), Vanity Fair",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:Lord_Grimthorpe_Vanity_Fair_2_February_1889.jpg"
+    },
+    {
+     "file": "photos/denison_plan_1860.jpg",
+     "label": "His plan",
+     "alt": "A line drawing of the clock from above, with three sets of wheels and drums on a long frame",
+     "caption": "The clock from above, from Denison's own book of 1860. The 3D model on this page was built from this drawing.",
+     "credit": "Edmund Beckett Denison",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:Westminster_Clock_%28Big_Ben%29_%E2%80%93_mechanism_plan%2C_c.1854_%28design_by_Edmund_Beckett_Denison%3B_made_by_E_J_Dent%29.png"
+    }
+   ]
+  },
+  {
+   "when": "1856",
+   "short": "First bell",
+   "date": "August 1856 to October 1857",
+   "title": "The first Big Ben cracks",
+   "text": "The first hour bell was cast at Norton, near Stockton-on-Tees, in the north of England. It hung in the palace yard and was rung for the public to hear. On October 17, 1857, it cracked. The crack was 1.2 m (4 ft) long.",
+   "points": [
+    "The hammer had been too heavy for it",
+    "The broken bell was cut up and its metal used again"
+   ],
+   "pictures": [
+    {
+     "file": "photos/casting_1856.jpg",
+     "label": "Casting",
+     "alt": "An engraving of a crowd in a foundry watching glowing metal run along a channel into a pit",
+     "caption": "Casting the first bell at Norton in August 1856. The metal runs from the furnaces on the right into a mold in the ground.",
+     "credit": "Wellcome Collection",
+     "license": "CC BY 4.0",
+     "url": "https://commons.wikimedia.org/wiki/File:Clocks%3B_casting_a_bell_for_the_clock_of_the_New_Palace_of_We_Wellcome_V0023854.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1858",
+   "short": "Second bell",
+   "date": "April to October 1858",
+   "title": "A second bell goes up the tower",
+   "text": "The Whitechapel Bell Foundry in London cast the bell again on April 10, 1858. It came out a little lighter, at 13.7 tonnes. Sixteen horses pulled it to Westminster on a cart. Winching it up the 200 ft to the belfry took 18 hours.",
+   "points": [
+    "No one is sure who “Ben” was. Many think of Sir Benjamin Hall, the large man in charge of the building works",
+    "The four quarter bells hang around it"
+   ],
+   "pictures": [
+    {
+     "file": "photos/bells_1858.jpg",
+     "label": "The bells",
+     "alt": "An engraving of six workmen standing beside a bell taller than they are, with smaller bells above",
+     "caption": "The bells in the belfry in 1858. The artist drew the men a little small.",
+     "credit": "Unknown engraver, 1858",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:Big-ben-1858.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1859",
+   "short": "It starts",
+   "date": "May 31, 1859",
+   "title": "The clock starts, and the bell cracks",
+   "text": "The clock began to keep time on May 31, 1859, and Big Ben first struck the hour on July 11. In September the new bell cracked too. For the next four years a quarter bell struck the hours instead. In 1863, on Airy's advice, Big Ben was turned a quarter turn and given a lighter hammer. It has rung with its crack ever since.",
+   "points": [
+    "The clock was finished five years earlier and had been running in the workshop",
+    "The clock reported its own time to Greenwich Observatory by telegraph"
+   ],
+   "pictures": [
+    {
+     "file": "photos/dial_design.jpg",
+     "label": "Dial design",
+     "alt": "A watercolor of a square clock face with gold corners and blue numerals, set in a stone tower",
+     "caption": "An early design for the dials. The blue, the gold and the red crosses came back in the latest restoration.",
+     "credit": "Unknown artist",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:Clock_Tower_dial_sketch.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1906",
+   "short": "Behind glass",
+   "date": "Around 1900 to 1913",
+   "title": "Life behind the dials",
+   "text": "The clock needed people. Gas lamps lit the dials from behind until 1906, when electric light took over. Twice a week, men turned cranks for hours to wind the two heavy striking weights. In 1913 an electric motor took over that job.",
+   "points": [
+    "A narrow passage runs behind each dial",
+    "At first the lamps were lit only while Parliament was sitting"
+   ],
+   "pictures": [
+    {
+     "file": "photos/behind_the_dial_1906.jpg",
+     "label": "Behind a dial",
+     "alt": "A man stands in a narrow passage beside a huge round window made of iron and white glass",
+     "caption": "The passage behind one of the dials, published in 1906.",
+     "credit": "Sir Benjamin Stone",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:Sir_Benjamin_Stone%27s_pictures%3B_records_of_national_life_and_history_reproduced_from_the_collection_of_photographs_made_by_Sir_Benjamin_Stone%2C_M.P_%281906%29_%2814778785675%29.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1923",
+   "short": "On the air",
+   "date": "December 31, 1923, to April 1945",
+   "title": "The sound of London",
+   "text": "The BBC first broadcast the chimes at midnight on New Year's Eve 1923. In the Second World War the dials went dark so that bombers could not use them, but the bells still went out on the radio. In May 1941 a small bomb broke the glass of the south dial. The clock kept going. The dials were lit again in April 1945.",
+   "points": [
+    "The palace around the tower was hit by bombs 14 times",
+    "In 1932 the chimes were broadcast around the world"
+   ],
+   "pictures": [
+    {
+     "file": "photos/visitor_1945.jpg",
+     "label": "1945",
+     "alt": "A soldier leans on a wall by the Houses of Parliament, with the clock tower behind him",
+     "caption": "Sergeant Visser, a South African soldier just freed from a prison camp, visits Westminster in 1945.",
+     "credit": "Ministry of Information, Imperial War Museums D 25862",
+     "license": "Public domain",
+     "url": "https://commons.wikimedia.org/wiki/File:South_African_Ex-pow_in_London-_Sergeant_Visser_Tours_London%2C_England%2C_UK%2C_1945_D25862.jpg"
+    }
+   ]
+  },
+  {
+   "when": "1976",
+   "short": "The wreck",
+   "date": "August 5, 1976",
+   "title": "The clock tears itself apart",
+   "text": "At about 3:45 in the morning, a policeman heard a thud. Metal in the chiming machine had grown tired after more than a century, and a shaft broke. With no fly to slow it, the heavy weight made the machine race until it flew to pieces. Parts were stuck in the walls and had gone through the ceiling. It was the clock's first big breakdown in 117 years.",
+   "points": [
+    "The clock was stopped for 26 days in all while it was repaired",
+    "The chimes came back on May 9, 1977, after nine months of repairs",
+    "It was the longest break since the clock was built"
+   ],
+   "pictures": [
+    {
+     "file": "photos/south_bank_1977.jpg",
+     "label": "July 1977",
+     "alt": "The clock tower across the Thames, between trees and a street lamp",
+     "caption": "The tower from the South Bank in July 1977, two months after the chimes came back.",
+     "credit": "wilford peloquin",
+     "license": "CC BY 2.0",
+     "url": "https://commons.wikimedia.org/wiki/File:775_London_South_Bank%2C_July_1977_%2851846073214%29.jpg",
+     "changes": "Cropped."
+    }
+   ]
+  },
+  {
+   "when": "2017",
+   "short": "Restored",
+   "date": "August 2017 to November 2022",
+   "title": "Taken down and made new",
+   "text": "For five years the tower stood wrapped in scaffolding. For the first time, the whole clock was taken out: more than 1,000 pieces, 11.5 tonnes with the hammers and hands, went to a workshop in Cumbria. The black paint came off the dials, and the blue of 1859 came back. The bells returned for good on Remembrance Sunday, November 13, 2022.",
+   "points": [
+    "Six older color schemes were found under the paint",
+    "All of the glass in the four dials was replaced",
+    "The workshop made the first full engineering drawings of the clock"
+   ],
+   "pictures": [
+    {
+     "file": "photos/dials_2022-06-03.jpg",
+     "label": "After",
+     "alt": "Two bright white dials with blue hands and gold surrounds in the sun",
+     "caption": "The dials in June 2022, blue and gold again.",
+     "credit": "ketrin1407",
+     "license": "CC BY 2.0",
+     "url": "https://commons.wikimedia.org/wiki/File:The_Great_Clock_following_restoration_-_May_2022_%2852120750076%29.png"
+    },
+    {
+     "file": "photos/scaffolding_2018-04-04.jpg",
+     "label": "During",
+     "alt": "The tower completely covered in scaffolding against a cloudy sky",
+     "caption": "April 4, 2018: nothing of the tower can be seen.",
+     "credit": "Garry Knight",
+     "license": "CC BY 2.0",
+     "url": "https://commons.wikimedia.org/wiki/File:Big_Ben_Repairs_Detail_%2841892146781%29.jpg"
+    },
+    {
+     "file": "photos/new_coat_2022-01-18.jpg",
+     "label": "Unwrapping",
+     "alt": "The top of the tower free of scaffolding, with the lower part still covered",
+     "caption": "January 18, 2022: the scaffolding comes down from the top.",
+     "credit": "mgphotography.uk",
+     "license": "CC BY 2.0",
+     "url": "https://commons.wikimedia.org/wiki/File:Big_Ben_2022-01-18.jpg"
+    }
+   ]
+  }
+ ]
+}

@@ -12,6 +12,7 @@ import os
 import sys
 
 import bpy
+from mathutils import Quaternion
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -57,6 +58,17 @@ def main():
     }
     with open(os.path.join(MODEL_DIR, "clockwork.json"), "w") as f:
         json.dump(works, f, indent=1)
+    # Frame 1 shows noon, where the site's clock counts from. Frame 2 is for pictures: nine minutes past ten.
+    for o in list(bpy.data.objects):
+        if "_Hand_" in o.name and o.name.startswith("Turn_"):
+            turns = 9 / 60 if "Minute" in o.name else (10 + 9 / 60) / 12
+            o.rotation_mode = 'QUATERNION'
+            noon = o.rotation_euler.to_quaternion()
+            for frame, angle in ((1, 0.0), (2, turns * 2 * math.pi)):
+                o.rotation_quaternion = noon @ Quaternion((0, 1, 0), angle)
+                o.keyframe_insert("rotation_quaternion", frame=frame)
+    bpy.context.scene.frame_set(1)
+
     unique = {o.data.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH'}
     drawn = {}
     for o in bpy.data.objects:

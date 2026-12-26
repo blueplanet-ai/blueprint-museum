@@ -139,7 +139,7 @@ parts:
 hotspots:
   - label: The dials
     scene: Tower
-    text: "Each dial is an iron frame about 23 ft across, filled with 312 pieces of white glass and lit from behind. Every little square around the edge is one minute, and each is about a foot wide. The blue came back in the 2017 to 2022 restoration. The dials had been painted black, probably in the 1930s, to hide the soot."
+    text: "Each dial is an iron frame about 23 ft across, filled with more than 300 pieces of white glass and lit from behind. Every little square around the edge is one minute, and each is about a foot wide. The blue came back in the 2017 to 2022 restoration. The dials had been painted black, probably in the 1930s, to hide the soot."
     object: Dial_Tracery_East
     marker: [0, 14.9, 6.5]
     view: { position: [5, 11.5, 20], target: [0, 13, 5.5] }

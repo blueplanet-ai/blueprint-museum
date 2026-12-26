@@ -978,7 +978,7 @@
    "bullets": [
     "The minute hands are 14 ft (4.2 m) long",
     "With their balance weights, the hour hands are the heavier ones",
-    "The stone tower is hidden here so you can see through"
+    "The stone tower is hidden here, and the last gears behind each dial are not modeled"
    ],
    "image": "renders/phase04.jpg",
    "caption": "The four dials and the rods that drive them, without the tower.",

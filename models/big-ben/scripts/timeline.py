@@ -38,7 +38,7 @@ PHASES = [
          callouts=[("Bob", "Swing_Pendulum", [0, -3.9, -1.5]), ("Pennies", "Swing_Pendulum", [0.14, -1.66, -1.5])]),
     dict(year="11:59:14", short="The hands", at="11:59:14", shows=DRIVE, seconds=16, date="46 seconds to noon", title="4. One clock, four dials",
          desc="The time train turns an upright rod once an hour. At the top, a bevel gear passes the turn on to four long rods, one for each side of the tower. Behind each dial a few more gears slow it down twelve times for the hour hand. All eight hands creep up on twelve together.",
-         bullets=["The minute hands are 14 ft (4.2 m) long", "With their balance weights, the hour hands are the heavier ones", "The stone tower is hidden here so you can see through"],
+         bullets=["The minute hands are 14 ft (4.2 m) long", "With their balance weights, the hour hands are the heavier ones", "The stone tower is hidden here, and the last gears behind each dial are not modeled"],
          caption="The four dials and the rods that drive them, without the tower.",
          view=([11, 17.5, 15.5], [0, 12.4, 0]), phone=([14, 19, 21], [0, 12.4, 0]),
          callouts=[("Bevel gears", "Turn_Dial_Rod_East", [0, 0.35, 0]), ("One of four rods", "Turn_Dial_Rod_North", [3.2, 0.15, 0])]),
