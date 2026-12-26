@@ -201,11 +201,12 @@ def sps_engine():
     return m
 
 
-def flame(length, r0, r1, kind="Flame"):
+def flame(length, r0, r1, kind="Flame", shells=((1.0, 1.0), (0.72, 0.8), (0.42, 0.55))):
     """Exhaust: nested glowing shells, bright inside. Kerosene burns orange; hydrogen and Eagle's propellants
-    are nearly invisible in space, so they use the pale "Haze"."""
+    are nearly invisible in space, so they use the pale "Haze". The first stage's "Blaze" is almost white.
+    shells: the radius and length of each, as shares."""
     m = Mesh()
-    for k, mat, l in ((1.0, f"{kind}_Outer", 1.0), (0.72, f"{kind}_Mid", 0.8), (0.42, f"{kind}_Core", 0.55)):
+    for (k, l), mat in zip(shells, (f"{kind}_Outer", f"{kind}_Mid", f"{kind}_Core")):
         t = np.linspace(0, 1, 14)
         r = (r0 + (r1 - r0) * np.sin(np.minimum(1, t * 1.7) * math.pi / 2)) * k * np.where(t > 0.55, np.clip(np.cos((t - 0.55) / 0.45 * math.pi / 2), 0, 1) ** 0.7, 1)
         m.lathe([(max(q, 0.01), -length * l * u) for q, u in zip(r, t)][::-1], mat, 36, closed=False)

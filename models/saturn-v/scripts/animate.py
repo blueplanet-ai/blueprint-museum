@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 
 from rocket import height          # noqa: E402
 from eagle import FOLD             # noqa: E402
+from pad import plan as smoke      # noqa: E402
 from shapes import polar           # noqa: E402
 
 BLEND = os.path.join(os.path.dirname(HERE), "saturn_v.blend")
@@ -236,7 +237,7 @@ def main():
     key("Hinge_Radar", "rotation_euler", (1, Vector((0, 0, 0)), H), (REST, Vector((0, 0, 0))), (MOVED, Vector((math.radians(-75), 0, 0))))
 
     # Flames flicker
-    burn = {"Prop_Flame_F1": (5, FIRST + 23), "Prop_Flame_J2": (FIRST + 34, SECOND + 22), "Prop_Flame_Third": (SECOND + 40, ORBIT + 14, TO_MOON + 6, TO_MOON + 74),
+    burn = {"Prop_Flame_J2": (FIRST + 34, SECOND + 22), "Prop_Flame_Third": (SECOND + 40, ORBIT + 14, TO_MOON + 6, TO_MOON + 74),
             "Prop_Flame_Tower": (RING + 42, RING + 79), "Prop_Flame_Eagle_L": (DESCENT, LAND + 62), "Prop_Flame_Eagle_A": (LEAVE + 10, LEAVE + 80), "Prop_Flame_Columbia": (AT_MOON + 8, AT_MOON + 66, HOME + 8, HOME + 66)}
     rng = np.random.default_rng(3)
     for o in bpy.data.objects:
@@ -244,6 +245,22 @@ def main():
             if o.name.startswith(start):
                 w = rng.uniform(0.94, 1.05, 200)
                 key(o.name, "scale", (1, Vector((1, 1, 1))), *[(f, Vector((w[i], w[i], w[-i - 1] ** 2))) for i, f in enumerate(f for a, b in zip(times[::2], times[1::2]) for f in range(a, b, 5))])
+    # The first stage's fire ends at the deflector below the pad until the rocket has climbed clear of it
+    rise = lambda f: 78 * max(0, (f - 14) / 66) ** 2 if f <= 80 else 1e3
+    for i in range(5):
+        w = rng.uniform(0.94, 1.05, 60)
+        key(f"Prop_Flame_F1_{i + 1}", "scale", (1, Vector((1, 1, 1))), *[(f, Vector((w[j], w[j], min(1.5, (rise(f) + 13.5) / 38.1) * w[-j - 1]))) for j, f in enumerate(range(5, FIRST + 23, 3))])
+    for n in ("Prop_Fire_South", "Prop_Fire_North"):
+        grow = lambda f: min(1.0, 0.15 + (f - 5) / 9) * (1 if f < 44 else max(0.05, 1 - (f - 44) / 26))
+        key(n, "scale", *[(f, Vector((1, 1, grow(f) * rng.uniform(0.93, 1.05)))) for f in range(5, 72, 3)])
+    for i, (_, begin, a, b, size, _) in enumerate(smoke()):
+        n, a, b = f"Prop_Smoke_{i + 1:02d}", Vector(a), Vector(b)
+        z = bpy.data.objects[n].rotation_euler.z
+        at = [begin + (80 - begin) * t / 6 for t in range(7)]
+        out = [1 - (1 - t / 6) ** 1.9 for t in range(7)]      # fast out of the trench, then slower and slower
+        key(n, "location", *[(round(f), a.lerp(b, u)) for f, u in zip(at, out)])
+        key(n, "scale", *[(round(f), Vector((1, 1, 1)) * max(4, size * u ** 0.75)) for f, u in zip(at, out)])
+        key(n, "rotation_euler", (begin, Vector((0, 0, z))), (80, Vector((0.25, 0.1, z + 0.35))))
     scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, compress=True)
     print(len(bpy.data.actions), "animated objects; rest, middle and moved are frames", *map(remap, (REST, MIDDLE, MOVED)))

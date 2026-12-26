@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BLUE_SKY, GOLDEN_SKY, setSky, skyMaterial, type Backdrop, type SkyPreset } from './sky';
+import { BLUE_SKY, GOLDEN_SKY, THIN_AIR, setSky, skyMaterial, type Backdrop, type SkyPreset } from './sky';
+
+const SKY_FADE = 2.4; // seconds
+const LANDSCAPE = 110; // meters
 
 /**
  * The default setting: a dark studio with soft room reflections and a warm key light, plus the
@@ -60,9 +63,19 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     return tex;
   }
 
+  let fading = 0; // seconds of blue sky left after a climb out of it
   let current: Backdrop = 'studio';
+  let shadowHalf = 35;
+  function shadowBox(half: number) {
+    Object.assign(key.shadow.camera, { left: -half, bottom: -half, right: half, top: half, near: 1, far: half * 6 });
+    key.shadow.camera.updateProjectionMatrix();
+  }
+
   function setBackdrop(name: Backdrop) {
     current = name;
+    shadowBox(shadowHalf);
+    fading = 0;
+    skyMat.uniforms.light.value = 1;
     const outdoor = name === 'sky' || name === 'golden';
     sky.visible = outdoor;
     ground.visible = outdoor && groundShown;
@@ -105,6 +118,12 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     get backdrop() {
       return current;
     },
+    /** After changing to Space: let the blue sky of before darken to black. */
+    fadeSky() {
+      setSky(skyMat, THIN_AIR);
+      fading = SKY_FADE;
+      sky.visible = true;
+    },
     /** Shadows and a shadow box sized to the model (at least 20 m, at most 70 m across). */
     prepareModel(model: THREE.Object3D) {
       model.traverse(o => {
@@ -118,8 +137,12 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     },
     /** The shadow box reaches this far around the point the camera looks at, in meters. */
     fitShadows(half: number) {
-      Object.assign(key.shadow.camera, { left: -half, bottom: -half, right: half, top: half, near: 1, far: half * 6 });
-      key.shadow.camera.updateProjectionMatrix();
+      shadowHalf = half;
+      shadowBox(half);
+    },
+    /** Shadows over a whole landscape, until the next backdrop: the story's outdoor steps. */
+    widenShadows() {
+      shadowBox(LANDSCAPE);
     },
     /** Put the outdoor ground just under the model as shown in Explore. */
     fitScene(box: THREE.Box3) {
@@ -128,13 +151,18 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
     },
     setGround(show: boolean) {
       groundShown = show;
-      ground.visible = show && sky.visible;
+      ground.visible = show && (current === 'sky' || current === 'golden');
     },
     setShadows(on: boolean) {
       key.castShadow = on; // the see-through X-ray parts shouldn't cast shadows
     },
-    update(camera: THREE.Camera, _dt = 0, target?: THREE.Vector3) {
+    update(camera: THREE.Camera, dt = 0, target?: THREE.Vector3) {
       sky.position.copy(camera.position);
+      if (fading > 0) {
+        fading = Math.max(0, fading - dt);
+        skyMat.uniforms.light.value = (fading / SKY_FADE) ** 1.5;
+        sky.visible = fading > 0;
+      }
       if (target) {
         key.target.position.copy(target);
         key.position.copy(target).addScaledVector(keyDirection, key.shadow.camera.far / 2);

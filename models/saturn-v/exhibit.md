@@ -257,6 +257,7 @@ sources:
   - { title: "NASA: Apollo by the Numbers, Apollo 11 timeline", url: "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm" }
   - { title: "NASA: Apollo by the Numbers, Apollo 11 ascent", url: "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11d_Ascent_Phase.htm" }
   - { title: "NASA: What Was the Saturn V?", url: "https://www.nasa.gov/learning-resources/what-was-the-saturn-v" }
+  - { title: "NASA: Moonport (SP-4204), appendix B, the size of Launch Complex 39", url: "https://www.nasa.gov/wp-content/uploads/static/history/SP-4204/appendixb.pdf" }
   - { title: "NASA: Apollo 11 mission overview", url: "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/" }
   - { title: "NASA: Blue Marble Next Generation, the Earth map used in the timeline", url: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" }
   - { title: "NASA: CGI Moon Kit, the Moon map used in the timeline", url: "https://svs.gsfc.nasa.gov/4720" }

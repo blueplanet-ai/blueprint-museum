@@ -2,7 +2,7 @@
 
 The rocket that launched Apollo 11 (SA-506) on its launch platform, and the lunar module Eagle (LM-5) as it stood at Tranquility Base, both at full size. The site shows one or the other with a switch. A second copy of Eagle, with its legs folded, rides inside the rocket.
 
-The 380 ft red launch tower is not modeled; only the platform, hold-down arms and tail service masts are.
+The 380 ft red launch tower is not modeled; only the platform, hold-down arms and tail service masts are. The Timeline's liftoff step adds Launch Pad 39A under them (`scripts/pad.py`): the concrete pad, its flame trench and deflector, the land around it, fire and smoke.
 
 ## Where the shapes come from
 
@@ -20,6 +20,6 @@ The model was compared with eight photos by solving for each photo's camera. The
 2. `python scripts/build_model.py` writes `saturn_v.blend`.
 3. `python scripts/animate.py` adds the flight and the moving parts. Its keys follow the frame counts in `timeline.json`.
 4. `python scripts/export_web.py` writes `web/model.glb`.
-5. `python scripts/render.py` renders the timeline stills, and `tools/render-thumbnails.py` the card and page hero.
+5. `python scripts/render.py` renders the timeline stills (the liftoff's is a picture of the site's own 3D view, where the smoke is soft), and `tools/render-thumbnails.py` the card and page hero.
 
 The scripts run in Python with the `bpy`, `numpy`, `scipy` and `pillow` packages. `rocket.py`, `eagle.py` and `moon.py` build the three subjects and `space.py` what the timeline adds around them, with `shapes.py` and `materials.py` shared between them.

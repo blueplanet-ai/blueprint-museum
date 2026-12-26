@@ -55,6 +55,16 @@ export const BLUE_SKY: SkyPreset = {
   disc: c(18, 17, 15),
 };
 
+/** High up on the way out of the air: deeper blue, and haze instead of land below. */
+export const THIN_AIR: SkyPreset = {
+  ...BLUE_SKY,
+  horizon: c(0.42, 0.64, 0.95),
+  low: c(0.26, 0.48, 0.88),
+  mid: c(0.11, 0.29, 0.7),
+  zenith: c(0.03, 0.12, 0.42),
+  ground: c(0.3, 0.5, 0.82),
+};
+
 /**
  * A sky dome material (put it on a large inward-facing sphere centred on the camera).
  * `stretch` carries the horizon's colours that many times higher, for a tall model seen against the upper sky.
@@ -67,6 +77,7 @@ export function skyMaterial(preset: SkyPreset, stretch = 1) {
     uniforms: {
       ...Object.fromEntries(Object.entries(preset).map(([k, val]) => [k, { value: val.clone() }])),
       stretch: { value: stretch },
+      light: { value: 1 }, // 0: black, for leaving the air
     },
     vertexShader: /* glsl */ `
       varying vec3 vDirection;
@@ -76,7 +87,7 @@ export function skyMaterial(preset: SkyPreset, stretch = 1) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 sun, horizon, low, mid, zenith, ground, glow, disc;
-      uniform float stretch;
+      uniform float stretch, light;
       varying vec3 vDirection;
       void main() {
         vec3 d = normalize(vDirection);
@@ -87,7 +98,7 @@ export function skyMaterial(preset: SkyPreset, stretch = 1) {
         if (h < 0.0) c = mix(ground, horizon, clamp(1.0 + h * 12.0, 0.0, 1.0));
         float s = max(dot(d, sun), 0.0);
         c += glow * (pow(s, 8.0) * 0.45 + pow(s, 90.0) * 0.9) + disc * smoothstep(0.9993, 0.9996, s);
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * light, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
