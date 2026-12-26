@@ -33,6 +33,30 @@ def bell(r):
     return m
 
 
+def crack(m, r):
+    """The crack of 1859 and the small square cut out of the lip to stop it, a quarter turn from the hammer.
+    Its place around the bell is known only from that turn; its length here is a guess."""
+    p = spline(OUTSIDE, 60)
+
+    def at(deg, h):
+        a = np.interp(h, [q[1] for q in p[8:]], [q[0] for q in p[8:]]) * r + 0.015
+        t = math.radians(deg - 90)
+        return [a * math.cos(t), a * math.sin(t), h * r]
+
+    for lo, hi, half in ((0.065, 0.115, 1.5),):
+        m.add(np.array([at(-half, lo), at(half, lo), at(half, hi), at(-half, hi)]), [(0, 1, 2, 3)], "Black")
+    hs = np.linspace(0.115, 0.34, 10)
+    wander = [0, 0.35, 0.1, 0.55, 0.4, 0.9, 0.75, 1.15, 1.0, 1.3]
+    v, f = [], []
+    for k, (h, d) in enumerate(zip(hs, wander)):
+        w = 0.17 * (1 - k / 10)
+        v += [at(d - w, h), at(d + w, h)]
+        if k:
+            f.append((2 * k - 2, 2 * k - 1, 2 * k + 1, 2 * k))
+    m.add(np.array(v), f, "Black")
+    return m
+
+
 def hammer(r, size, back):
     """Hangs from a pin over the crown; the head rests just off the sound bow at +X. Origin on the pin.
     Turning it counter-clockwise (seen from the front) lifts the head away from the bell."""
@@ -56,7 +80,7 @@ def build(mats, floor, rope):
     """rope: where the hour lever's rope comes up (x, y), and the quarter rods' (x, y) list."""
     root = empty("Bells", (0, 0, floor), None, 1)
     spots = []
-    m = make(bell(BIG_R), "Bell_Big_Ben", mats, root)
+    m = make(crack(bell(BIG_R), BIG_R), "Bell_Big_Ben", mats, root)
     m.location = (0, 0, BIG_CROWN - 1.52 * BIG_R)
     pin = BIG_CROWN + 0.08 * BIG_R
     o = empty("Lift_Hammer_Hour", (0, 0, 0), None, 0.2)

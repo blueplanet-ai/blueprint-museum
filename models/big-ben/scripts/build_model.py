@@ -35,7 +35,7 @@ def main():
     clock = empty("Clock", CLOCK, None, 0.5)
     up = (tower.DIAL - CLOCK[2]) / IN
     at = lambda x, y: (x / IN, (y - CLOCK[1]) / IN)
-    movement.build(clock, mats, up, [("East", *at(0, -5.55), 0), ("West", *at(0, 5.55), 0), ("North", *at(5.55, 0), 0), ("South", *at(-5.55, 0), 0)])
+    movement.build(clock, mats, up, [("East", *at(0, -6.35), 0), ("West", *at(0, 6.35), 0), ("North", *at(6.35, 0), 0), ("South", *at(-6.35, 0), 0)])
     inch = lambda px, y: (movement.P(px, 0)[0] * IN, CLOCK[1] + y * IN)
     rods = [inch(1728, 37.2 + (2 * b + 0.5) * 1.85) for b in range(4)]
     bells.build(mats, tower.BELFRY, (inch(420, 52.4), rods, CLOCK[2] + 21 * IN))

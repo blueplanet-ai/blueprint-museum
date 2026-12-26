@@ -14,7 +14,7 @@ from shapes import Mesh, arch, circle, empty, make, spline, words
 DIAL = 13.0
 R = 3.43                                                       # dial radius: 22 ft 6 in across
 FLOOR, BELFRY, ROOF = 10.41, 18.2, 23.1
-FACE = 5.75                                                    # the dial's plane, from the middle of the tower
+FACE = 6.55                                                    # the dial's plane, from the middle of the tower
 FONT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fonts", "UnifrakturCook-Bold.ttf")
 SIDES = ("East", "North", "West", "South")                       # East faces the river and the camera
 
@@ -66,8 +66,23 @@ def finial(m, x, y, z, s, mat="Gold", cross=True):
         m.box((x, y, z + 0.5 * s), (0.05 * s, 0.22 * s, 0.05 * s), mat)
 
 
+WIDER = 0.8                                                    # how far the clock stage stands out from where it was first drawn
+
+
 class Walls(Mesh):
     """Bricks that reach a corner of the tower meet the next side without sharing a plane."""
+
+    def widen(self):
+        """The shaft is 12 m across and the clock stage above it nearly 13. Push out what has been drawn so far,
+        and let the corners stretch to meet the next side."""
+        for i, v in enumerate(self.v):
+            v = np.array(v, float)
+            more = np.interp(v[:, 2], [4.93, 5.6], [0.2, WIDER])
+            out = np.clip((-v[:, 1] - 4.95) / 0.3, 0, 1)
+            side = np.clip((np.abs(v[:, 0]) - 4.6) / 1.0, 0, 1)
+            v[:, 0] += np.sign(v[:, 0]) * side * more
+            v[:, 1] -= out * more
+            self.v[i] = v
 
     def brick(self, *a):
         return super().brick(*a, corner=True)
@@ -139,14 +154,24 @@ def face(mats, root):
         s.bar([(a + 0.06, 5.72), (b - 0.06, 5.72), (b - 0.06, 6.14), (a + 0.06, 6.14)], 0.05, 5.5, 5.62, S, True)
         quatrefoil(s, (c, 5.93), 0.15, 0.045, 5.5, 5.62, S)
 
+    for sx in (-1, 1):
+        us = np.linspace(4.0, 5.6, 4)
+        for u0, u1 in zip(us, us[1:]):
+            a, b = sorted((sx * u0, sx * u1))
+            for z0, z1, rise in ((7.2, 7.4, 0.4), (6.1, 6.95, 0.0)):
+                if rise:
+                    s.bar(arch(a + 0.06, b - 0.06, 6.3, z1, rise, 6), 0.06, 5.5, 5.66, S, True)
+            s.bar([(a + 0.08, 5.72), (b - 0.08, 5.72), (b - 0.08, 6.14), (a + 0.08, 6.14)], 0.05, 5.5, 5.62, S, True)
+            s.brick(b - 0.05, b + 0.05, 5.65, 8.1, 5.5, 5.72, S)
+
     # --- string courses and the inscription, 8.2 to 8.9
     s.brick(-6.02, 6.02, 8.1, 8.28, 4.4, 5.96, S)
     s.brick(-5.75, 5.75, 8.28, 8.72, 4.4, 5.78, S)
     s.brick(-5.98, 5.98, 8.72, 8.9, 4.4, 5.92, S)
-    v, f = words("Domine Saluam fac Reginam nostram Victoriam primam", FONT, 0.44, 0.05)
-    v[:, 0] *= 7.7 / np.ptp(v[:, 0])
+    v, f = words("Domine Saluam fac Reginam nostram Victoriam primam", FONT, 0.47, 0.05)
+    v[:, 0] *= 8.1 / np.ptp(v[:, 0])
     v[:, 0] -= (v[:, 0].max() + v[:, 0].min()) / 2
-    g.add(v + [0, -5.79, 8.4], f, G)
+    g.add(v + [0, -5.79, 8.36], f, G)
     for sx in (-1, 1):
         v, f = words("Laus Deo", FONT, 0.36, 0.05)
         s.add(v + [sx * 5.25, -5.79, 8.42], f, S)
@@ -163,26 +188,26 @@ def face(mats, root):
         corner = [(0, cz), (cx, cz), (cx, DIAL)] if q in (0, 2) else [(cx, DIAL), (cx, cz), (0, cz)]
         s.slab(np.vstack([arcpts, corner]), 4.9, 5.72, S)
         assert first is not None and last is not None
-    for r, wide, d, mat, mesh in ((R + 0.13, 0.12, 5.74, S, s), (R + 0.30, 0.2, 5.8, S, s), (R + 0.46, 0.09, 5.86, G, g)):
+    for r, wide, d, mat, mesh in ((R + 0.13, 0.12, 5.74, S, s), (R + 0.30, 0.2, 5.8, S, s), (R + 0.455, 0.045, 5.86, G, g)):
         mesh.bar(circle(r, 96, (0, DIAL)), wide, 5.6, d, mat, True)
     k = 3.98
-    g.bar([(-k, DIAL - k), (k, DIAL - k), (k, DIAL + k), (-k, DIAL + k)], 0.09, 5.7, 5.86, G, True)
-    g.bar([(-k + 0.16, DIAL - k + 0.16), (k - 0.16, DIAL - k + 0.16), (k - 0.16, DIAL + k - 0.16), (-k + 0.16, DIAL + k - 0.16)], 0.05, 5.7, 5.82, G, True)
+    g.bar([(-k, DIAL - k), (k, DIAL - k), (k, DIAL + k), (-k, DIAL + k)], 0.05, 5.7, 5.8, G, True)
+    g.bar([(-k + 0.16, DIAL - k + 0.16), (k - 0.16, DIAL - k + 0.16), (k - 0.16, DIAL + k - 0.16), (-k + 0.16, DIAL + k - 0.16)], 0.03, 5.7, 5.78, G, True)
     for sx in (-1, 1):                                          # gilded beasts and scrolls in the corners
         for sz in (-1, 1):
             c = np.array([sx * 3.2, DIAL + sz * 3.2])
-            g.bar(circle(0.56, 32, c), 0.06, 5.7, 5.84, G, True)
+            g.bar(circle(0.56, 32, c), 0.045, 5.7, 5.82, G, True)
             for q in range(4):
                 a = math.radians(45 + 90 * q)
                 dark.slab(circle(0.075, 10, c + np.array([math.cos(a), math.sin(a)]) * 0.36), 5.7, 5.74, "Panel_Blue")
-            quatrefoil(g, c, 0.5, 0.05, 5.7, 5.82, G)
+            quatrefoil(g, c, 0.5, 0.035, 5.7, 5.8, G)
             beast(g, c, 0.30, G)
             for a, b in (((2.3, 3.55), 0), ((3.55, 2.3), 90)):
                 p = np.array([sx * a[0], DIAL + sz * a[1]]) if isinstance(a, tuple) else None
-                g.bar(circle(1, 24) * ([0.36, 0.2] if b == 0 else [0.2, 0.36]) + p, 0.04, 5.7, 5.81, G, True)
+                g.bar(circle(1, 24) * ([0.36, 0.2] if b == 0 else [0.2, 0.36]) + p, 0.03, 5.7, 5.79, G, True)
                 dark.slab(circle(0.05, 8, p + np.array([0.0, 0.0])), 5.7, 5.74, "Panel_Blue")
                 e = np.array([sx * 0.62, 0]) if b == 0 else np.array([0, sz * 0.62])
-                g.bar([p - e * 0.6, p - e * 1.25, p - e * 1.9], 0.04, 5.7, 5.8, G)
+                g.bar([p - e * 0.6, p - e * 1.25, p - e * 1.9], 0.03, 5.7, 5.78, G)
                 t = np.linspace(0, 1, 14)
                 wave = np.c_[0.27 * (2 * t - 1), 0.1 * np.sin(2 * np.pi * t)]
                 g.bar((wave if b == 0 else wave[:, ::-1]) + p, 0.05, 5.7, 5.8, G)
@@ -199,8 +224,8 @@ def face(mats, root):
             if abs(z - 13.1) < 0.2 or abs(z - 17.3) < 0.15:
                 continue
             c = u + (0.085 if i % 2 else -0.085)
-            g.box((c, -5.98, z), (0.16, 0.05, 0.075), G)
-            g.box((c, -5.98, z), (0.075, 0.05, 0.16), G)
+            g.box((c, -5.98, z), (0.19, 0.05, 0.08), G)
+            g.box((c, -5.98, z), (0.08, 0.06, 0.19), G)
         for z, r in ((18.75, 0.2), (18.95, 0.24), (19.3, 0.33)):   # crowned top
             g.lathe([(r * 0.8, z - 0.08), (r, z), (r * 0.8, z + 0.08), (0.001, z + 0.08), (0.001, z - 0.08)][::-1], G, 8, (u, -5.78, 0))
         s.lathe([(0.2, 18.7), (0.2, 19.2), (0.3, 19.3), (0.001, 19.4), (0.001, 18.7)][::-1], S, 8, (u, -5.78, 0))
@@ -210,23 +235,23 @@ def face(mats, root):
         g.lathe([(0.3, 19.35), (0.24, 19.62), (0.08, 19.8), (0.001, 19.82)], G, 12, (u, -5.78, 0), closed=False)
         finial(g, u, -5.78, 19.75, 0.9)
 
-    # corner panels beside the dial
+    # corner panels beside the dial, set back from it
     for sx in (-1, 1):
-        a, b = sorted((sx * 4.55, sx * 5.75))
-        s.brick(a, b, 8.85, 17.2, 4.9, 5.62, S)
+        a, b = sorted((sx * 4.55, sx * 5.66))
+        s.brick(a, b, 8.85, 17.2, 4.9, 5.52, S)
         for u in np.linspace(a, b, 3):
-            s.brick(u - 0.07, u + 0.07, 8.9, 17.1, 5.6, 5.75, S)
+            s.brick(u - 0.07, u + 0.07, 8.9, 17.1, 5.5, 5.64, S)
         us = np.linspace(a, b, 3)
         for i in range(2):
             c, h = (us[i] + us[i + 1]) / 2, (us[i + 1] - us[i]) / 2 - 0.07
             for z in (11.4, 14.6):
-                s.bar([(c - h, z - 0.55), (c + h, z - 0.55), (c + h, z + 0.55), (c - h, z + 0.55)], 0.05, 5.6, 5.72, S, True)
-                diamond(s, (c, z), h * 0.95, 0.5, 5.6, 5.72, S)
+                s.bar([(c - h, z - 0.55), (c + h, z - 0.55), (c + h, z + 0.55), (c - h, z + 0.55)], 0.05, 5.5, 5.62, S, True)
+                diamond(s, (c, z), h * 0.95, 0.5, 5.5, 5.62, S)
             for z in (10.7, 13.95, 16.9):
-                s.bar(arch(c - h, c + h, z - 0.4, z - 0.25, 0.3, 5), 0.05, 5.6, 5.72, S)
-            s.brick(c - 0.03, c + 0.03, 8.95, 16.6, 5.6, 5.68, S)
+                s.bar(arch(c - h, c + h, z - 0.4, z - 0.25, 0.3, 5), 0.05, 5.5, 5.62, S)
+            s.brick(c - 0.03, c + 0.03, 8.95, 16.6, 5.5, 5.58, S)
             for z in (9.05, 9.2):
-                s.brick(c - h, c + h, z, z + 0.08, 5.6, 5.74 - (z - 9.05) * 0.4, S)
+                s.brick(c - h, c + h, z, z + 0.08, 5.5, 5.62 - (z - 9.05) * 0.4, S)
 
     # --- cornice with the shields, 17.1 to 18.2
     s.brick(-5.95, 5.95, 17.1, 17.32, 4.4, 5.9, S)
@@ -238,14 +263,14 @@ def face(mats, root):
         u = -3.33 + i * 1.332
         shield(dark, (u, 17.68), 0.24, 5.7, 5.86, "Shield_White")
         dark.brick(u - 0.045, u + 0.045, 17.38, 17.93, 5.8, 5.875, "Shield_Red")
-        dark.brick(u - 0.235, u + 0.235, 17.72, 17.81, 5.8, 5.875, "Shield_Red")
+        dark.brick(u - 0.235, u + 0.235, 17.72, 17.81, 5.8, 5.88, "Shield_Red")
     for i in range(7):
         u = -4.0 + i * 1.332
         if abs(u) < 3.9 or True:
             c = np.clip(u, -3.85, 3.85)
-            g.bar([(c - 0.22, 17.56), (c - 0.05, 17.74), (c + 0.05, 17.6), (c + 0.22, 17.8)], 0.12, 5.7, 5.8, G)
+            g.bar([(c, 17.52), (c + 0.13, 17.66), (c, 17.8), (c - 0.13, 17.66)], 0.035, 5.7, 5.78, G, True)
             for e in (-0.33, 0.33):
-                s.slab(circle(0.12, 8, (np.clip(c + e, -4.0, 4.0), 17.66)), 5.7, 5.8, S)
+                s.slab(circle(0.13, 8, (np.clip(c + e, -4.0, 4.0), 17.66)), 5.7, 5.8, S)
     for sx in (-1, 1):
         for i in range(3):
             s.slab(circle(0.15, 8, (sx * (4.8 + 0.36 * i), 17.66)), 5.7, 5.8, S)
@@ -265,11 +290,11 @@ def face(mats, root):
         c = -4.0 + step * (i + 0.5)
         s.brick(c - step / 2 - 0.05, c - step / 2 + 0.05, 18.3, 19.0, 5.66, 5.88, S)
         s.bar([(c, 18.36), (c + 0.44, 18.8), (c, 19.32), (c - 0.44, 18.8)], 0.06, 5.68, 5.84, S, True)
-        g.bar([(c, 18.44), (c + 0.37, 18.8), (c, 19.23), (c - 0.37, 18.8)], 0.035, 5.7, 5.88, G, True)
+        g.bar([(c, 18.42), (c + 0.39, 18.8), (c, 19.25), (c - 0.39, 18.8)], 0.016, 5.7, 5.86, G, True)
         quatrefoil(s, (c, 18.8), 0.22, 0.05, 5.68, 5.84, S)
-        g.slab(circle(0.13, 8, (c, 18.8)), 5.7, 5.9, G)
+        g.slab(circle(0.09, 8, (c, 18.8)), 5.7, 5.9, G)
         for e in (-0.54, -0.36, 0.36, 0.54):
-            g.brick(c + e - 0.02, c + e + 0.02, 18.36, 18.98, 5.72, 5.85, G)
+            s.brick(c + e - 0.02, c + e + 0.02, 18.36, 18.98, 5.72, 5.82, S)
         s.lathe([(0.1, 19.5), (0.13, 19.62), (0.07, 19.8), (0.001, 19.86), (0.001, 19.5)][::-1], S, 8, (c, -5.76, 0))
         finial(g, c, -5.76, 19.74, 0.8)
     for sx in (-1, 1):                                          # plain pierced parapet at the corners
@@ -279,8 +304,11 @@ def face(mats, root):
         for u in np.linspace(a, b, 8):
             s.brick(u - 0.045, u + 0.045, 18.3, 19.02, 5.68, 5.84, S)
 
+    for m in (s, g, dark):
+        m.widen()
+
     # --- the belfry, 18.2 to 22.6
-    h = 5.2
+    h = 5.46
     s.brick(-h, h, 18.2, 18.8, h - 0.75, h, S)
     n = 7
     lines = np.linspace(-3.95, 3.95, n + 1)
@@ -309,16 +337,16 @@ def face(mats, root):
         louvre(dark, a, b, 18.8, 21.7, h - 0.5)
 
     # --- iron cornice with leaves and shields, 22.6 to 23.2
-    for z0, z1, d in ((22.5, 22.66, 5.42), (22.66, 22.98, 5.5), (22.98, 23.16, 5.72)):
+    for z0, z1, d in ((22.5, 22.66, 5.62), (22.66, 22.98, 5.7), (22.98, 23.16, 5.86)):
         dark.brick(-d, d, z0, z1, 4.4, d, "Roof_Rib")
     for i, u in enumerate(np.linspace(-5.3, 5.3, 40)):
-        g.slab(circle(0.13, 6, (u, 22.82 + 0.035 * (-1) ** i), 30, 390), 5.48, 5.6, G)
+        g.slab(circle(0.13, 6, (u, 22.82 + 0.035 * (-1) ** i), 30, 390), 5.68, 5.8, G)
     for i, (color, badge) in enumerate((("Shield_Green", 0), ("Shield_Green", 1), ("Shield_Green", 0), ("Shield_Red", 1), ("Lettering", 0), ("Lettering", 1), ("Shield_Green", 0), ("Shield_Green", 1))):
         u = -4.55 + i * 1.3
-        shield(dark, (u, 22.8), 0.24, 5.5, 5.72, "Roof_Rib")
-        dark.slab(circle(0.15, 8 if badge else 5, (u, 22.82), 90, 450), 5.6, 5.76, color)
+        shield(dark, (u, 22.8), 0.24, 5.7, 5.88, "Roof_Rib")
+        dark.slab(circle(0.15, 8 if badge else 5, (u, 22.82), 90, 450), 5.8, 5.92, color)
         if color == "Shield_Red":
-            dark.slab(circle(0.08, 6, (u, 22.82)), 5.6, 5.78, "Shield_White")
+            dark.slab(circle(0.08, 6, (u, 22.82)), 5.8, 5.94, "Shield_White")
     four(s, "Tower_Stone", mats, root)
     four(g, "Tower_Gilding", mats, root)
     four(dark, "Tower_Trim", mats, root)
@@ -357,19 +385,19 @@ def dial(mats, root):
     k = R / 440                                                 # the photo's pixels
     pt = lambda r, a: np.array([r * k * math.sin(math.radians(a)), r * k * math.cos(math.radians(a)) + DIAL])
     ring = lambda r, w, d1, mat=B, n=120: m.bar(circle(r * k, n, (0, DIAL)), w * k, d - 0.02, d + d1, mat, True)
-    ring(437, 11, 0.1)
-    ring(412, 7, 0.06)
-    ring(375, 7, 0.06)
-    ring(341, 9, 0.08)
-    ring(249, 6, 0.06)
-    ring(235, 9, 0.08)
-    ring(226, 4, 0.07, G)
+    ring(436, 6, 0.07)
+    ring(412, 6, 0.045)
+    ring(375, 6, 0.045)
+    ring(341, 8, 0.055)
+    ring(249, 5, 0.045)
+    ring(235, 8, 0.055)
+    ring(227, 3, 0.05, G)
     for i in range(60):                                         # the minutes: squares a foot across
         a = 6 * i
         if i % 5:
-            m.bar([pt(371, a), pt(416, a)], 7 * k, d - 0.02, d + 0.07, B)
-            m.slab(circle(6.5 * k, 8, pt(421, a)), d - 0.02, d + 0.07, B)
-            m.slab(circle(5 * k, 8, pt(367, a)), d - 0.02, d + 0.07, B)
+            m.bar([pt(371, a), pt(416, a)], 5.5 * k, d - 0.02, d + 0.05, B)
+            m.slab(circle(4.8 * k, 8, pt(420, a)), d - 0.02, d + 0.05, B)
+            m.slab(circle(3.8 * k, 8, pt(368, a)), d - 0.02, d + 0.05, B)
         else:
             cross(m, pt, a, d, B)
             m.bar([pt(235, a), pt(249, a)], 7 * k, d, d + 0.08, B)
@@ -377,12 +405,12 @@ def dial(mats, root):
         for a2 in (a + 3,) if i % 5 in (2,) else ():
             m.bar([pt(236, a2), pt(248, a2)], 3 * k, d, d + 0.05, B)
     for i in range(60):                                         # fine glazing bars
-        m.bar([pt(254, 6 * i + 3), pt(337, 6 * i + 3)], 1.6 * k, d - 0.02, d + 0.02, "Rail_Gray")
-        m.bar([pt(416, 6 * i + 3), pt(432, 6 * i + 3)], 1.6 * k, d - 0.02, d + 0.02, "Rail_Gray")
+        m.bar([pt(254, 6 * i + 3), pt(337, 6 * i + 3)], 1.4 * k, d - 0.02, d + 0.02, "Shield_White")
+        m.bar([pt(416, 6 * i + 3), pt(432, 6 * i + 3)], 1.4 * k, d - 0.02, d + 0.02, "Shield_White")
     for i, n in enumerate("XII I II III IV V VI VII VIII IX X XI".split()):
         numeral(m, n, 30 * i, k, d, B)
     # the gilded net in the middle: rows of pointed petals growing outward
-    line = lambda pts, w=2.0: m.bar(pts, w * k, d - 0.02, d + 0.05, G)
+    line = lambda pts, w=1.7: m.bar(pts, w * k, d - 0.02, d + 0.03, G)
     ring(28, 3, 0.05, G, 32)
     rows = (68, 98, 134, 176)
     for i in range(12):
@@ -412,7 +440,7 @@ def cross(m, pt, a, d, B):
     P = lambda x, y: c + (v * x + u * y)
     out = [(-4, -52), (4, -52), (4, -34), (13, -27), (13, -20), (4, -14), (5, -5), (18, -4), (25, -12), (31, -9), (28, 0), (31, 9), (25, 12), (18, 4), (5, 5), (4, 20), (12, 26), (12, 32), (4, 38), (0, 46)]
     pts = [P(*q) for q in out] + [P(-x, y) for x, y in out[::-1] if x > 0 and (x, y) != (4, -52)]
-    m.slab(pts, d, d + 0.11, B)
+    m.slab(pts, d, d + 0.065, B)
     assert k > 0
 
 
@@ -452,14 +480,14 @@ def hands(mats, root):
     k = R / 440
     sc = lambda pts: np.array(pts, float) * k
     # 14 ft of copper sheet, 9.5 in wide near the center and 5.5 at the end, with a gunmetal tail
-    minute.slab(sc([(-14, 10), (-15.5, 60), (-9, 396), (-5, 416), (5, 416), (9, 396), (15.5, 60), (14, 10)]), 0.30, 0.40, B)
-    minute.slab(sc([(-14, 10), (14, 10), (13, -52), (29, -96), (14, -104), (0, -116), (-14, -104), (-29, -96), (-13, -52)]), 0.27, 0.42, B)
-    minute.lathe([(36 * k, 0.24), (36 * k, 0.44), (22 * k, 0.5), (10 * k, 0.56), (0.001, 0.57), (0.001, 0.24)][::-1], B, 32, axis=(0, -1, 0))
+    minute.slab(sc([(-14, 10), (-15.5, 60), (-9, 396), (-5, 416), (5, 416), (9, 396), (15.5, 60), (14, 10)]), 0.20, 0.29, B)
+    minute.slab(sc([(-14, 10), (14, 10), (13, -52), (29, -96), (14, -104), (0, -116), (-14, -104), (-29, -96), (-13, -52)]), 0.18, 0.31, B)
+    minute.lathe([(27 * k, 0.17), (27 * k, 0.33), (20 * k, 0.38), (9 * k, 0.42), (0.001, 0.43), (0.001, 0.17)][::-1], B, 32, axis=(0, -1, 0))
     leaf = [(9, 20), (11, 92), (20, 104), (11, 112), (11, 122), (17, 130), (30, 138), (40, 154), (36, 172), (22, 180), (12, 194), (0, 226)]
-    hour.slab(sc(leaf + [(-x, y) for x, y in leaf[:-1]][::-1]), 0.12, 0.22, B)
+    hour.slab(sc(leaf + [(-x, y) for x, y in leaf[:-1]][::-1]), 0.08, 0.15, B)
     tail = [(10, -20), (12, -50), (26, -66), (30, -84), (20, -98), (0, -106)]
-    hour.slab(sc(tail + [(-x, y) for x, y in tail[:-1]][::-1]), 0.12, 0.22, B)
-    hour.lathe([(40 * k, 0.05), (40 * k, 0.24), (0.001, 0.24), (0.001, 0.05)][::-1], B, 32, axis=(0, -1, 0))
+    hour.slab(sc(tail + [(-x, y) for x, y in tail[:-1]][::-1]), 0.08, 0.15, B)
+    hour.lathe([(32 * k, 0.05), (32 * k, 0.17), (0.001, 0.17), (0.001, 0.05)][::-1], B, 32, axis=(0, -1, 0))
     a = make(minute, "Hand_Minute_East", mats)
     b = make(hour, "Hand_Hour_East", mats)
     for i, side in enumerate(SIDES):
@@ -480,20 +508,25 @@ def hands(mats, root):
 
 # ---------------------------------------------------------------- roofs and lantern
 
+SPIRE = [(3.05, 35.9), (2.6, 37.4), (1.8, 40.1), (0.82, 43.6), (0.28, 48.3)]       # half width and height: the upper roof flares at its foot
+
+
 def roof(mats, root):
     s, g = Walls(), Walls()
-    slope(s, 5.62, 23.16, 3.45, 30.3, 17)
-    crest(g, s, 5.62, 23.16, 0.95, 22)
+    slope(s, 5.72, 23.16, 3.05, 30.3, 17)
+    crest(g, s, 5.72, 23.16, 0.95, 22)
     for row, (t, n, w) in enumerate(((0.17, 4, 1.9), (0.52, 3, 1.75))):
         z = 23.16 + t * 7.14
-        d = 5.62 + (3.45 - 5.62) * t
+        d = 5.72 + (3.05 - 5.72) * t
         for i in range(n):
             dormer(s, g, (i - (n - 1) / 2) * w, z, d, 0.30)
-    slope(s, 3.45, 35.9, 0.28, 48.3, 9)
-    for t, n, w in ((0.1, 3, 1.5), (0.27, 2, 1.3), (0.47, 1, 1), (0.68, 1, 1)):
+    for (a, z0), (b, z1) in zip(SPIRE, SPIRE[1:]):
+        slope(s, a, z0, b, z1, 9, SPIRE[0][0])
+    spire = lambda z: float(np.interp(z, [q[1] for q in SPIRE], [q[0] for q in SPIRE]))
+    for t, n, w in ((0.17, 3, 1.35), (0.38, 2, 1.25), (0.61, 1, 1)):
         for i in range(n):
-            dormer(s, g, (i - (n - 1) / 2) * w, 35.9 + t * 12.4, 3.45 + (0.28 - 3.45) * t, 0.24)
-    crest(g, s, 3.45, 35.9, 0.45, 14)
+            dormer(s, g, (i - (n - 1) / 2) * w, 35.9 + t * 12.4, spire(35.9 + t * 12.4), 0.19)
+    crest(g, s, 3.05, 35.9, 0.45, 14)
     four(s, "Roof_Iron", mats, root)
     four(g, "Roof_Gilding", mats, root)
 
@@ -501,31 +534,33 @@ def roof(mats, root):
     for sx in (-1, 1):
         for sy in (-1, 1):
             hip = lambda t, a, b, z0, z1: (sx * (a + (b - a) * t), sy * (a + (b - a) * t), z0 + (z1 - z0) * t)
-            c.tube([hip(0, 5.64, 3.47, 23.16, 30.3), hip(1, 5.64, 3.47, 23.16, 30.3)], 0.09, "Roof_Rib", 8)
-            c.tube([hip(0, 3.47, 0.3, 35.9, 48.3), hip(1, 3.47, 0.3, 35.9, 48.3)], 0.07, "Roof_Rib", 8)
+            c.tube([hip(0, 5.74, 3.07, 23.16, 30.3), hip(1, 5.74, 3.07, 23.16, 30.3)], 0.09, "Roof_Rib", 8)
+            c.tube([(sx * (a + 0.02), sy * (a + 0.02), z) for a, z in SPIRE], 0.07, "Roof_Rib", 8)
             for t in np.linspace(0.08, 0.95, 9):
-                p = hip(t, 5.7, 3.52, 23.2, 30.35)
+                p = hip(t, 5.8, 3.12, 23.2, 30.35)
                 finial(c, *p, 0.42, cross=False)
             for t in np.linspace(0.06, 0.9, 10):
-                p = hip(t, 3.52, 0.34, 35.95, 48.35)
+                z = 35.95 + t * 12.4
+                p = (sx * (spire(z) + 0.06), sy * (spire(z) + 0.06), z)
                 finial(c, *p, 0.32, cross=False)
-            x, y = sx * 5.72, sy * 5.72                          # tall gilded crosses at the roof's corners
-            c.lathe([(0.09, 23.1), (0.06, 24.6), (0.035, 24.7), (0.03, 27.2), (0.001, 27.2), (0.001, 23.1)][::-1], "Gold", 10, (x, y, 0))
-            for z, r in ((24.7, 0.14), (26.0, 0.08)):
-                c.ball((x, y, z), r, "Gold", 12)
-            for q in range(4):
-                a = math.radians(90 * q)
-                c.box((x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), 26.35), (0.3 if q % 2 == 0 else 0.05, 0.05 if q % 2 == 0 else 0.3, 0.16), "Gold")
-            c.box((x, y, 26.9), (0.3, 0.05, 0.06), "Gold")
+            for at, dz in ((5.72, 0), (3.1, 12.6)):
+                x, y = sx * at, sy * at                          # tall gilded crosses at the roof's corners
+                c.lathe([(0.09, 23.1 + dz), (0.06, 24.6 + dz), (0.035, 24.7 + dz), (0.03, 27.2 + dz), (0.001, 27.2 + dz), (0.001, 23.1 + dz)][::-1], "Gold", 10, (x, y, 0))
+                for z, r in ((24.7, 0.14), (26.0, 0.08)):
+                    c.ball((x, y, z + dz), r, "Gold", 12)
+                for q in range(4):
+                    a = math.radians(90 * q)
+                    c.box((x + 0.2 * math.cos(a), y + 0.2 * math.sin(a), 26.35 + dz), (0.3 if q % 2 == 0 else 0.05, 0.05 if q % 2 == 0 else 0.3, 0.16), "Gold")
+                c.box((x, y, 26.9 + dz), (0.3, 0.05, 0.06), "Gold")
             # pinnacle and flying buttress outside the belfry
-            x, y = sx * 5.7, sy * 5.7
+            x, y = sx * 6.1, sy * 6.1
             c.lathe([(0.2, 18.2), (0.2, 20.6), (0.3, 20.7), (0.2, 20.85), (0.03, 22.4), (0.001, 22.4), (0.001, 18.2)][::-1], "Stone", 8, (x, y, 0))
             for z in (21.1, 21.5, 21.9):
                 c.ball((x, y, z), 0.24 - (z - 21.1) * 0.13, "Stone", 8)
             c.ball((x, y, 22.45), 0.09, "Stone", 8)
-            c.tube(spline([(x, y, 20.0), (sx * 5.45, sy * 5.45, 20.7), (sx * 5.15, sy * 5.15, 21.0)], 8), 0.12, "Stone", 6)
+            c.tube(spline([(x, y, 20.0), (sx * 5.8, sy * 5.8, 20.7), (sx * 5.45, sy * 5.45, 21.0)], 8), 0.12, "Stone", 6)
             # gargoyles below the parapet
-            c.hull_strip([[(sx * q + e * w, sy * q - e * w * sx * sy, z + f * w) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for q, z, w in ((5.6, 17.9, 0.2), (6.3, 18.0, 0.16), (6.75, 18.05, 0.12), (6.9, 17.95, 0.08))], "Stone")
+            c.hull_strip([[(sx * q + e * w, sy * q - e * w * sx * sy, z + f * w) for e, f in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for q, z, w in ((6.5, 17.95, 0.19), (6.8, 18.02, 0.14), (6.92, 18.1, 0.18), (7.12, 18.04, 0.09))], "Stone")
     make(c, "Roof_Corners", mats, root)
 
     f = Mesh()                                                   # the finial: crown, orb and cross
@@ -549,18 +584,21 @@ def roof(mats, root):
     make(f, "Roof_Finial", mats, root)
 
 
-def slope(m, a, z0, b, z1, ribs):
-    """One side of a steep iron roof with standing ribs. a and b are half widths at the bottom and top."""
+def slope(m, a, z0, b, z1, ribs, foot=None):
+    """One side of a steep iron roof with standing ribs. a and b are half widths at the bottom and top.
+    foot: the half width that sets the ribs apart, when this is only a part of the roof."""
     q = np.array([[-a, -a, z0], [a, -a, z0], [b, -b, z1], [-b, -b, z1]])
     n = np.cross(q[1] - q[0], q[3] - q[0])
     n /= np.linalg.norm(n)
     inner = q - n * 0.12
     m.add(np.vstack([q, inner]), [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [2, 6, 7, 3]], "Roof_Iron")
     for i in range(1, ribs):
-        u = -1 + 2 * i / ribs
-        lo = np.array([u * a, -a, z0])
-        t = 1.0 if abs(u * a) <= b else (a - abs(u * a)) / (a - b)
-        up = np.array([u * a, -(a + (b - a) * t), z0 + (z1 - z0) * t])
+        x = (-1 + 2 * i / ribs) * (foot or a)
+        if abs(x) >= a:
+            continue
+        lo = np.array([x, -a, z0])
+        t = 1.0 if abs(x) <= b else (a - abs(x)) / (a - b)
+        up = np.array([x, -(a + (b - a) * t), z0 + (z1 - z0) * t])
         if t > 0.03:
             m.tube([lo + n * 0.02, up + n * 0.02], 0.045, "Roof_Rib", 5)
     for t in np.linspace(0, 1, 8)[1:-1]:
@@ -572,9 +610,10 @@ def slope(m, a, z0, b, z1, ribs):
 def dormer(s, g, u, z, d, w):
     s.slab([(u - w, z - 0.15), (u + w, z - 0.15), (u + w, z + 0.62), (u, z + 1.15), (u - w, z + 0.62)], d - 0.75, d + 0.16, "Roof_Rib")
     s.slab([(u - w * 0.62, z), (u + w * 0.62, z), (u + w * 0.62, z + 0.5), (u, z + 0.78), (u - w * 0.62, z + 0.5)], d + 0.1, d + 0.175, "Dark_Opening")
-    g.bar([(u - w - 0.06, z + 0.58), (u, z + 1.2), (u + w + 0.06, z + 0.58)], 0.07, d - 0.2, d + 0.24, "Gold")
+    s.bar([(u - w - 0.06, z + 0.58), (u, z + 1.2), (u + w + 0.06, z + 0.58)], 0.07, d - 0.2, d + 0.22, "Roof_Iron")
+    g.bar([(u - w - 0.07, z + 0.6), (u, z + 1.23), (u + w + 0.07, z + 0.6)], 0.035, d + 0.15, d + 0.25, "Gold")
     for e in (-1, 1):
-        g.brick(u + e * w * 0.8 - 0.035, u + e * w * 0.8 + 0.035, z - 0.1, z + 0.6, d + 0.1, d + 0.2, "Gold")
+        g.brick(u + e * w * 0.8 - 0.018, u + e * w * 0.8 + 0.018, z - 0.1, z + 0.6, d + 0.1, d + 0.2, "Gold")
     finial(g, u, -d - 0.12, z + 1.15, 0.5, cross=False)
 
 
@@ -606,7 +645,7 @@ def lantern(mats, root):
         m.brick(u - 0.018, u + 0.018, 30.75, 31.75 if i % 2 else 31.6, 3.83, 3.87, G)
         if i % 2:
             m.slab(circle(0.055, 6, (u, 31.78)), 3.82, 3.88, G)
-    h = 3.12
+    h = 3.24
     n = 7
     lines = np.linspace(-h, h, n + 1)
     for u in lines:
@@ -631,10 +670,12 @@ def lantern(mats, root):
         m.brick(-d, d, z0, z1, 2.6, d, I)
     for u in np.linspace(-3.25, 3.25, 24):
         m.slab(circle(0.1, 6, (u, 35.38)), 3.34, 3.42, G)
+    slim = 0.87                                                  # its width, measured on the level photo
+    m.v = [np.array(v, float) * [slim, slim, 1] for v in m.v]
     four(m, "Lantern_Arcade", mats, root)
     o = Mesh()
-    o.box((0, 0, 30.6), (7.3, 7.3, 0.25), "Roof_Iron")
-    o.box((0, 0, 35.3), (6.2, 6.2, 0.3), "Roof_Iron")
+    o.box((0, 0, 30.6), (6.4, 6.4, 0.25), "Roof_Iron")
+    o.box((0, 0, 35.3), (5.4, 5.4, 0.3), "Roof_Iron")
     # the light that burns when either House sits after dark
     o.lathe([(0.55, 30.75), (0.55, 31.9), (0.001, 31.9), (0.001, 30.75)][::-1], "Roof_Rib", 24)
     o.lathe([(0.42, 31.9), (0.42, 33.0), (0.2, 33.25), (0.001, 33.25), (0.001, 31.9)][::-1], "Lamp_Glass", 24)
