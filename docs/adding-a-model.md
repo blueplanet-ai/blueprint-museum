@@ -24,7 +24,7 @@ models/<slug>/
 3. **Model in Blender**, following the naming convention below, so the site can find parts and hotspots.
 4. **Export** with `scripts/export_web.py`, and render `card.jpg` and `hero.jpg` with the museum's shared golden-hour look: list the two cameras in `thumbnails.json` (copy the MP4/4's or the Shuttle's) and run `python -c "exec(open('tools/render-thumbnails.py').read())" -- <slug>` from the repository root. Keep the model in the right half of the hero (a negative `shift`), clear of the home page headline. Add `fog` for a low fog bank, as the Golden Gate does. In Explore, every model gets the Studio, Blue sky and Golden hour backdrops; it starts in the look its `environment` gives it.
 5. **Write `exhibit.md`**: specs, parts, hotspots, facts, the story and sources. Set `status: published` and `added` (the day it opens, e.g. `2026-12-24`) when it is ready to show.
-6. **Preview** with `npm run dev` and open the address it prints. Check every mode on a phone-sized window too.
+6. **Preview** with `npm run dev` and open the address it prints. Check every mode on a phone-sized window too, and on a real iPhone once it is live: a desktop browser does not run out of texture memory the way an iPhone does. When a model's textures decode to more than 100 MB, the asset step also writes `model-phone.glb` with smaller textures, and phones and tablets load that one.
 7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
 
 `status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `added` puts the newest exhibit first on the home page: it holds the top spot as "Latest exhibit" for 30 days, then the open exhibits take weekly turns there as "Featured exhibit". `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
@@ -70,7 +70,7 @@ The build compresses each GLB with Meshopt (the Golden Gate Bridge, with its tex
 
 A timeline phase can show a real photo next to its render: add a `photo` entry to the phase in `timeline.json` with `file`, `label` (the toggle button, such as "1934 photo"), `caption`, `credit`, `source` and `url`. The page shows the credit and links the source.
 
-A phase can also set `backdrop: "space"` for a black sky. If the story takes the model apart, add `finished` at the top level of `timeline.json`: the frame that shows the whole model, for Explore and Inside. Without it they use the last frame.
+A phase can also set `backdrop: "space"` for a black sky. If the story takes the model apart, add `finished` at the top level of `timeline.json`: the frame that shows the whole model, for Explore and Inside. Without it they use the last frame. Give a phase a `phoneView` (`position` and `target`, like `view`) when its scene is too wide for a phone held upright.
 
 Use only photos you can show freely: works of the US federal government (National Archives, Library of Congress items marked "no known restrictions", Army, Navy, National Park Service staff photos) or ones whose copyright has expired. Check the rights on the archive's own page, not only on a copy, and record each photo in `photos/CREDITS.md`.
 

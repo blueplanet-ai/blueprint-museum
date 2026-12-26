@@ -21,6 +21,7 @@ export interface View { position: Vec3; target: Vec3 }
 interface Section { axis?: 'x' | 'y' | 'z'; start?: number; camera?: { position: Vec3; target: Vec3 } }
 export interface ViewerConfig {
   model: string; // URL of the GLB
+  phoneModel?: string; // a copy with smaller textures, for touch screens
   assetBase: string; // URL of the model's asset folder, ending in /
   timeline: boolean;
   environment: 'studio' | 'bay' | 'showroom';
@@ -153,7 +154,9 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
 
   // --- Model ---
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const gltf: GLTF = await loader.loadAsync(config.model, e => {
+  // Phones and tablets have little texture memory: past it, iPhones draw textures black.
+  const handheld = matchMedia('(pointer: coarse)').matches;
+  const gltf: GLTF = await loader.loadAsync((handheld && config.phoneModel) || config.model, e => {
     if (e.total) status.textContent = `Loading the model… ${Math.round((e.loaded / e.total) * 100)}%`;
   });
   scene.add(gltf.scene);
@@ -238,15 +241,17 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   };
   const visibleModel = () => meshes.filter(m => shown(m) && !startsWithAny(nameOf.get(m)!, config.insideHide));
   /** A saved view. On narrow (portrait) screens, step back so what it shows still fits. */
-  const fitted = (view: View): View => {
+  const fitted = (view: View, back = 1): View => {
     const t = new THREE.Vector3(...view.target);
     const p = new THREE.Vector3(...view.position);
-    const k = camera.aspect < 1.2 ? Math.min(2.2, 1.2 / camera.aspect) : 1;
+    const k = back * (camera.aspect < 1.2 ? Math.min(2.2, 1.2 / camera.aspect) : 1);
     return { position: t.clone().lerp(p, k).toArray() as Vec3, target: view.target };
   };
+  /** On a phone the scene buttons sit above the model: a little more distance keeps its top clear of them. */
+  const sceneSwitchOverModel = () => config.scenes.length > 1 && matchMedia('(max-width: 760px)').matches;
   const homeView = (): View => {
     const view = moving.travelView() ?? current()?.view ?? config.view;
-    if (view) return fitted(view);
+    if (view) return fitted(view, sceneSwitchOverModel() ? 1.2 : 1);
     const b = boxOf(visibleModel());
     const c = b.getCenter(new THREE.Vector3());
     const r = b.getBoundingSphere(new THREE.Sphere()).radius;

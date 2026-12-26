@@ -7,6 +7,7 @@ type Vec3 = [number, number, number];
 interface Phase {
   start: number; frames: number; year: string; short: string; date: string; title: string; desc: string;
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
+  phoneView?: { position: Vec3; target: Vec3 }; // for narrow screens, where the wide view would cut the scene off
   photo?: Photo;
   backdrop?: 'space'; // a black sky; default: the studio
   // `at` pins a label to a point on its object, in the object's own axes, so it follows as the object turns.
@@ -132,7 +133,7 @@ export async function createTimeline(o: {
       return [{ el, at: () => (showLabels && obj.visible ? place() : null) }];
     }));
     o.setBackdrop(p.backdrop ?? 'studio');
-    o.moveCamera(p.view, instant);
+    o.moveCamera((matchMedia('(max-width: 760px)').matches && p.phoneView) || p.view, instant);
   }
 
   // The figure shows the historical photo when the phase has one, or the model's render.

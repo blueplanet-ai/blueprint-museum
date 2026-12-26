@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { categories } from '../../site.config';
@@ -24,8 +25,11 @@ const licenses: Record<string, string> = {
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
 };
 const category = categories[d.category as keyof typeof categories];
+// The asset step makes a lighter copy for phones when a model's textures need a lot of memory.
+const phoneModel = d.model?.replace(/\.glb$/, '-phone.glb');
 const config = {
   model: d.model ? assetUrl(model, d.model) : '',
+  phoneModel: phoneModel && existsSync(`public/${assetPath(model, phoneModel)}`) ? assetUrl(model, phoneModel) : undefined,
   assetBase: assetUrl(model, ''),
   timeline: d.timeline,
   environment: d.environment,
@@ -472,7 +476,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
     .nav-rail button::after { display: none; }
     .stage-tools { top: 10px; right: 10px; }
     .hint { top: 12px; bottom: auto; left: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(13,15,20,.6); text-shadow: none; }
-    .scene-switch:not([hidden]) ~ .hint { top: 72px; }
+    .scene-switch:not([hidden]) ~ .hint { top: 72px; max-width: 108px; } /* two short lines, beside the model */
     .closeup { width: 38%; top: 34px; }
     .shell:fullscreen, .shell:global(.filled) { grid-template: minmax(0, 1fr) auto minmax(0, 34%) / minmax(0, 1fr); }
     .shell:fullscreen .panel, .shell:global(.filled) .panel { grid-area: 3 / 1; overflow-y: auto; }
