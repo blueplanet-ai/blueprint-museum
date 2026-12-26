@@ -209,12 +209,19 @@ hotspots:
     marker: [-1.6, 1.9, 1.6]
     moves: { Equipment tray: Down }
     view: { position: [-5.2, 3, 6.6], target: [-1.6, 1.6, 1.6] }
-  - label: Legs and contact probes
+  - label: Legs
     scene: Eagle
-    text: "Aluminum honeycomb inside each leg was made to crush and soak up the landing. Wire probes under three of the pads touched first and lit a blue lamp in the cabin. The leg with the ladder had none, so nobody would trip on it."
+    text: "Aluminum honeycomb inside each leg was made to crush and soak up the landing. The legs rode to the Moon folded in, and the wide gold pads kept Eagle from sinking into the dust."
     object: Eagle_Leg_2
     marker: [3.95, 0.7, 0.1]
     view: { position: [8.2, 1.9, 4.6], target: [3.2, 0.9, 0] }
+  - label: Contact probes
+    scene: Eagle
+    text: "Thin feelers 67 inches long hung below three of the pads. When one touched the Moon, a lamp in the cabin told the crew to stop the engine, and Aldrin called out \"Contact light.\" The probes bent over as Eagle settled. The leg with the ladder had none: the crew asked to have it taken off, because a broken probe could have been in their way on the ladder."
+    object: Eagle_Probe_Bent_2
+    marker: [3.86, 0.12, -1.0]
+    view: { position: [8.4, 1.7, -3.6], target: [3.3, 0.5, -0.5] }
+    figure: { file: drawings/probes.svg, alt: "Eagle from the side. Coming down, a thin probe hangs below the pad of a leg without a ladder. After landing, the probe lies bent over on the ground. The ladder leg has no probe." }
   - label: Gold foil
     scene: Eagle
     text: "The crinkled gold and copper sheets are plastic film, thinner than a hair and coated with aluminum. Up to 25 layers kept the heat and cold of space away from the tanks. The black panels guarded against hot thruster exhaust."
@@ -253,6 +260,8 @@ sources:
   - { title: "NASA: Apollo 11 mission overview", url: "https://www.nasa.gov/missions/apollo/apollo-11-mission-overview/" }
   - { title: "NASA: Blue Marble Next Generation, the Earth map used in the timeline", url: "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" }
   - { title: "NASA: CGI Moon Kit, the Moon map used in the timeline", url: "https://svs.gsfc.nasa.gov/4720" }
+  - { title: "NASA: Apollo 11 Lunar Surface Journal, the landing", url: "https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.landing.html" }
+  - { title: "NASA: Apollo lunar module landing gear report (TN D-6850)", url: "https://www.nasa.gov/wp-content/uploads/static/history/alsj/tnD6850LMLandingGearSubsytem.pdf" }
   - { title: "NASA: dimensioned drawing of the lunar module", url: "https://commons.wikimedia.org/wiki/File:Engineering_schematic_illustrating_the_dimensions_of_an_Apollo_Lunar_Module_(LROC157_-_LM3view).png" }
   - { title: "Smithsonian 3D: command module Columbia (CC0 scan, used for the cabin)", url: "https://3d.si.edu/explore/apollo-11-command-module-columbia" }
   - { title: "Lunar module scan by tushevs (CC BY 4.0, used to check Eagle's shape)", url: "https://sketchfab.com/3d-models/apollo-11-lunar-module-464e8b887cd849e497d96b4c3873c278" }
