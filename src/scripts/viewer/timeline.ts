@@ -36,7 +36,7 @@ export async function createTimeline(o: {
   scene: THREE.Scene;
   assetBase: string;
   moveCamera: (view: { position: Vec3; target: Vec3 }, instant?: boolean) => void;
-  setBackdrop: (name: 'studio' | 'space' | 'sky') => void;
+  setBackdrop: (name: 'studio' | 'space' | 'sky', onward: boolean) => void;
 }) {
   const { root, gltf, assetBase } = o;
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
@@ -116,6 +116,7 @@ export async function createTimeline(o: {
   $('[data-milestones]').replaceChildren(...buttons);
 
   function setPhase(i: number, instant?: boolean) {
+    const onward = i === current + 1; // the next step, not a jump
     current = i;
     const p = phases[i];
     frame = p.begin;
@@ -138,7 +139,7 @@ export async function createTimeline(o: {
       const place = () => (c.at ? obj.localToWorld(spot.copy(offset)) : obj.getWorldPosition(spot).add(offset));
       return [{ el, at: () => (showLabels && obj.visible ? place() : null) }];
     }));
-    o.setBackdrop(p.backdrop ?? 'studio');
+    o.setBackdrop(p.backdrop ?? 'studio', onward);
     o.moveCamera((matchMedia('(max-width: 760px)').matches && p.phoneView) || p.view, instant);
   }
 
