@@ -614,6 +614,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     }
     // The timeline travels through every scene, so come back to the one that was on show.
     if (toured && config.scenes.length) showScene(sceneIndex);
+    // It also flies far from the finished model (up to orbit), so bring the camera back. Inside does so itself.
+    else if (toured && next !== 'inside') moveCamera(homeView());
   }
   tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode as Mode)));
 
