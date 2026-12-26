@@ -841,8 +841,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   renderer.setAnimationLoop(time => {
     timer.update(time);
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
+    clockwork?.tick(dt); // also out of sight, so bells that are ringing finish
     if (!onScreen || mode === 'history') return;
-    clockwork?.tick(dt);
     if (mode === 'timeline') timeline?.tick(dt);
     else moving.tick(dt);
     if (zoomHold) {
