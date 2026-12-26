@@ -581,14 +581,20 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   opacityInput?.addEventListener('input', applyInside);
   cutInput?.addEventListener('input', () => applyCut(true));
 
+  const insideHidden = new Set<THREE.Object3D>(); // to bring back, for exhibits with no timeline to do it
   function enterInside() {
     finishedState();
-    for (const o of named) if (startsWithAny(o.name, config.insideHide)) o.visible = false;
+    for (const o of named) if (o.visible && startsWithAny(o.name, config.insideHide)) {
+      o.visible = false;
+      insideHidden.add(o);
+    }
     setupCut();
     applyCut();
     setStyle(style);
   }
   function leaveInside() {
+    insideHidden.forEach(o => { o.visible = true; });
+    insideHidden.clear();
     caps.forEach(c => { c.visible = false; });
     closeup.show(undefined);
   }
@@ -599,7 +605,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function setMode(next: Mode) {
     const toured = mode === 'timeline' && next !== 'timeline';
     if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
-    if (mode === 'inside' && next !== 'inside') leaveInside();
+    const wasInside = mode === 'inside' && next !== 'inside';
+    if (wasInside) leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
     env.setBackdrop(backdrop); // the timeline and X-ray may have changed it
     env.setGround?.(groundShown);
@@ -623,6 +630,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (toured && config.scenes.length) showScene(sceneIndex);
     // It also flies far from the finished model (up to orbit), so bring the camera back. Inside does so itself.
     else if (toured && next !== 'inside') moveCamera(homeView());
+    // Inside looks at parts up close, where the finished model's walls would shut the camera in.
+    else if (wasInside && next === 'explore') moveCamera(homeView());
   }
   tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.mode as Mode)));
 
