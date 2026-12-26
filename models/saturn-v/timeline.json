@@ -3,6 +3,39 @@
   "finished": 1,
   "end": 1441,
   "visibility": [
+    ["Prop_Site", 1, 81],
+    ["Prop_Fire_South", 5, 70],
+    ["Prop_Fire_North", 5, 70],
+    ["Prop_Smoke_01", 6, 81],
+    ["Prop_Smoke_02", 9, 81],
+    ["Prop_Smoke_03", 12, 81],
+    ["Prop_Smoke_04", 16, 81],
+    ["Prop_Smoke_05", 19, 81],
+    ["Prop_Smoke_06", 22, 81],
+    ["Prop_Smoke_07", 25, 81],
+    ["Prop_Smoke_08", 28, 81],
+    ["Prop_Smoke_09", 32, 81],
+    ["Prop_Smoke_10", 35, 81],
+    ["Prop_Smoke_11", 38, 81],
+    ["Prop_Smoke_12", 6, 81],
+    ["Prop_Smoke_13", 9, 81],
+    ["Prop_Smoke_14", 12, 81],
+    ["Prop_Smoke_15", 16, 81],
+    ["Prop_Smoke_16", 19, 81],
+    ["Prop_Smoke_17", 22, 81],
+    ["Prop_Smoke_18", 25, 81],
+    ["Prop_Smoke_19", 28, 81],
+    ["Prop_Smoke_20", 32, 81],
+    ["Prop_Smoke_21", 35, 81],
+    ["Prop_Smoke_22", 38, 81],
+    ["Prop_Smoke_23", 9, 81],
+    ["Prop_Smoke_24", 11, 81],
+    ["Prop_Smoke_25", 13, 81],
+    ["Prop_Smoke_26", 15, 81],
+    ["Prop_Smoke_27", 17, 81],
+    ["Prop_Smoke_28", 19, 81],
+    ["Prop_Smoke_29", 21, 81],
+    ["Prop_Smoke_30", 23, 81],
     ["Rocket", 1, 721, 1041, null],
     ["Eagle", 641, 1121],
     ["Env_Launcher", 1, 81],
@@ -81,6 +114,7 @@
   "phases": [
     {
       "marker": "P1_Liftoff",
+      "backdrop": "sky",
       "start": 1,
       "frames": 110,
       "still": 57,
@@ -91,33 +125,34 @@
       "desc": "Apollo 11 left Launch Complex 39A at Kennedy Space Center with Neil Armstrong, Michael Collins and Buzz Aldrin on board. Five F-1 engines lifted a rocket that weighed about 6.2 million pounds, nearly all of it propellant. Four steel arms held the rocket down until every engine was running at full power.",
       "bullets": [
         "All five first stage engines burned kerosene and liquid oxygen",
+        "A concrete trench under the pad, 43 feet deep and 450 feet long, carried the fire out both sides",
         "It took about 10 seconds to clear the launch tower, which is not modeled here",
         "The lunar module Eagle rode folded up inside the cone below the astronauts"
       ],
       "image": "renders/phase01_liftoff.jpg",
-      "caption": "Render: the Saturn V climbs away from its launch platform.",
+      "caption": "Render: the Saturn V climbs away as its fire pours out of both ends of the flame trench.",
       "view": {
         "position": [
-          120,
-          40,
-          255
+          165,
+          78,
+          350
         ],
         "target": [
           0,
-          88,
+          66,
           0
         ]
       },
       "phoneView": {
         "position": [
-          144.7,
-          5.7,
-          307.4
+          166,
+          72,
+          358
         ],
         "target": [
-          -1.7,
-          64.2,
-          -3.7
+          0,
+          66,
+          0
         ]
       },
       "callouts": [

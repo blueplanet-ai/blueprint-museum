@@ -12,6 +12,7 @@ import { addBayEnvironment } from './environments';
 import { addShowroomEnvironment } from './showroom';
 import { addStudioEnvironment } from './studio';
 import { savedBackdrop, saveBackdrop, type Backdrop } from './sky';
+import { softenSmoke } from './smoke';
 import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
@@ -136,6 +137,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     prepareModel?: (model: THREE.Object3D) => void;
     fitScene?: (box: THREE.Box3) => void;
     setShadows?: (on: boolean) => void;
+    fadeSky?: () => void;
+    widenShadows?: () => void;
     setGround?: (show: boolean) => void;
     setGlass?: (on: boolean) => void; // X-ray on or off
     fitShadows?: (half: number) => void;
@@ -160,6 +163,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const gltf: GLTF = await loader.loadAsync((handheld && config.phoneModel) || config.model, e => {
     if (e.total) status.textContent = `Loading the model… ${Math.round((e.loaded / e.total) * 100)}%`;
   });
+  const smoke = softenSmoke(gltf.scene);
   scene.add(gltf.scene);
   env.prepareModel?.(gltf.scene);
 
@@ -189,7 +193,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
 
   const timeline: Timeline | null = config.timeline
     ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: name => {
+      const fromSky = env.backdrop === 'sky';
       if (env.backdrops.includes(name)) env.setBackdrop(name);
+      if (fromSky && name === 'space') env.fadeSky?.(); // out of the air
+      if (name === 'sky') env.widenShadows?.();
       env.setGround?.(name !== 'sky'); // the story brings its own sea or land
     } })
     : null;
@@ -836,6 +843,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (move.t === 1) move = null;
     }
     controls.update();
+    smoke?.update();
     env.update?.(camera, dt, controls.target);
     updateLabels();
     renderer.render(scene, camera);

@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 import eagle          # noqa: E402
 import materials      # noqa: E402
 import moon           # noqa: E402
+import pad            # noqa: E402
 import rocket         # noqa: E402
 import space          # noqa: E402
 from shapes import empty, make, world      # noqa: E402
@@ -52,6 +53,9 @@ def cabin(parent):
     o.location = np.array(rocket.at(3751)) - world(parent)
 
 
+BLAZE = ((1.0, 1.0), (0.88, 0.93), (0.74, 0.84))           # shells of the first stage's fire
+
+
 def flames(mats):
     def put(mesh, name, parent, at=(0, 0, 0), like=None):
         o = like.copy() if like else make(mesh, name, mats, None, IN)
@@ -62,7 +66,7 @@ def flames(mats):
         o.location = np.asarray(at, float) * IN
         return o
     get = bpy.data.objects.get
-    f1 = put(rocket.flame(1500, 66, 100), "Prop_Flame_F1_1", get("Gimbal_F1_1"), (0, 0, -200))
+    f1 = put(rocket.flame(1500, 66, 100, "Blaze", BLAZE), "Prop_Flame_F1_1", get("Gimbal_F1_1"), (0, 0, -200))
     for i in range(1, 5):
         put(None, f"Prop_Flame_F1_{i + 1}", get(f"Gimbal_F1_{i + 1}"), (0, 0, -200), f1)
     j2 = put(rocket.flame(520, 36, 110, "Haze"), "Prop_Flame_J2_1", get("Gimbal_J2_1"), (0, 0, -126))
@@ -102,6 +106,7 @@ def main():
     flames(mats)
     moon.build(mats)
     space.build(mats, rocket.flame(420, 40, 120, "Haze"))
+    pad.build(mats, rocket.flame(4100, 200, 250, "Blaze", BLAZE))
     for i, m in list(mats.items()):                           # drop what nothing uses
         if m.users == 0:
             bpy.data.materials.remove(m)
