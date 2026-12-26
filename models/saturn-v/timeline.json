@@ -31,6 +31,18 @@
           0
         ]
       },
+      "phoneView": {
+        "position": [
+          144.7,
+          5.7,
+          307.4
+        ],
+        "target": [
+          -1.7,
+          64.2,
+          -3.7
+        ]
+      },
       "callouts": [
         {
           "text": "Escape tower",
@@ -98,6 +110,18 @@
           0
         ]
       },
+      "phoneView": {
+        "position": [
+          27.6,
+          67.4,
+          205.4
+        ],
+        "target": [
+          -10.1,
+          44.0,
+          0.0
+        ]
+      },
       "callouts": [
         {
           "text": "First stage, empty",
@@ -155,6 +179,18 @@
           8,
           62,
           0
+        ]
+      },
+      "phoneView": {
+        "position": [
+          21.2,
+          70.7,
+          211.2
+        ],
+        "target": [
+          1.6,
+          53.9,
+          1.2
         ]
       },
       "callouts": [
@@ -225,6 +261,18 @@
           0
         ]
       },
+      "phoneView": {
+        "position": [
+          1.0,
+          67.0,
+          132.5
+        ],
+        "target": [
+          -17.9,
+          46.9,
+          0.3
+        ]
+      },
       "callouts": [
         {
           "text": "Second stage, empty",
@@ -282,6 +330,18 @@
           -3,
           57,
           0
+        ]
+      },
+      "phoneView": {
+        "position": [
+          26.8,
+          67.6,
+          63.2
+        ],
+        "target": [
+          2.1,
+          55.9,
+          -1.8
         ]
       },
       "callouts": [
@@ -361,6 +421,18 @@
           0
         ]
       },
+      "phoneView": {
+        "position": [
+          28.8,
+          69.1,
+          53.2
+        ],
+        "target": [
+          1.2,
+          58.3,
+          0.4
+        ]
+      },
       "callouts": [
         {
           "text": "Columbia",
@@ -426,6 +498,18 @@
         "target": [
           -4,
           9,
+          0
+        ]
+      },
+      "phoneView": {
+        "position": [
+          21,
+          7,
+          24
+        ],
+        "target": [
+          -4,
+          6.5,
           0
         ]
       },
@@ -553,6 +637,18 @@
         "target": [
           0,
           13,
+          0
+        ]
+      },
+      "phoneView": {
+        "position": [
+          13,
+          8.5,
+          53
+        ],
+        "target": [
+          -5,
+          10.3,
           0
         ]
       },
