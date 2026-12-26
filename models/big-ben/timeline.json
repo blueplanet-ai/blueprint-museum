@@ -1,0 +1,1355 @@
+{
+ "fps": 30,
+ "finished": 1,
+ "end": 721,
+ "visibility": [
+  [
+   "Belfry_Frame",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Belfry_Headstocks",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Bell_Big_Ben",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Bell_Quarter_1",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Bell_Quarter_2",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Bell_Quarter_3",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Bell_Quarter_4",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Clock_Arm_Left",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Arm_Right",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Frame",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Bushes",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Day_Dial",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Escape",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Fifteen",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Great",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Hour",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Middle",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Going_Minute_Dial",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Lettering",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Levers",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Pendulum_Bracket",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Pendulum_Rod",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Piers",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Bushes",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Fly",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Great",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_1A",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_1B",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_2A",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_2B",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_3A",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_3B",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_4A",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Lever_4B",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Locking",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Second",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Third",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Quarter_Winding",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Bushes",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Fly",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Great",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Lever",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Locking",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Second",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Third",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Strike_Winding",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Weights",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Clock_Winder",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Dial_Glass_East",
+   241,
+   321
+  ],
+  [
+   "Dial_Glass_North",
+   241,
+   321
+  ],
+  [
+   "Dial_Glass_South",
+   241,
+   321
+  ],
+  [
+   "Dial_Glass_West",
+   241,
+   321
+  ],
+  [
+   "Dial_Tracery_East",
+   241,
+   321
+  ],
+  [
+   "Dial_Tracery_North",
+   241,
+   321
+  ],
+  [
+   "Dial_Tracery_South",
+   241,
+   321
+  ],
+  [
+   "Dial_Tracery_West",
+   241,
+   321
+  ],
+  [
+   "Hammer_1A",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_1B",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_2A",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_2B",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_3A",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_3B",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_4A",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_4B",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hammer_Hour",
+   401,
+   481,
+   561,
+   641
+  ],
+  [
+   "Hand_Hour_East",
+   241,
+   321
+  ],
+  [
+   "Hand_Hour_North",
+   241,
+   321
+  ],
+  [
+   "Hand_Hour_South",
+   241,
+   321
+  ],
+  [
+   "Hand_Hour_West",
+   241,
+   321
+  ],
+  [
+   "Hand_Minute_East",
+   241,
+   321
+  ],
+  [
+   "Hand_Minute_North",
+   241,
+   321
+  ],
+  [
+   "Hand_Minute_South",
+   241,
+   321
+  ],
+  [
+   "Hand_Minute_West",
+   241,
+   321
+  ],
+  [
+   "Lantern_Arcade_East",
+   722,
+   null
+  ],
+  [
+   "Lantern_Arcade_North",
+   722,
+   null
+  ],
+  [
+   "Lantern_Arcade_South",
+   722,
+   null
+  ],
+  [
+   "Lantern_Arcade_West",
+   722,
+   null
+  ],
+  [
+   "Lantern_Light",
+   722,
+   null
+  ],
+  [
+   "Motion_Beams",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Motion_Dial_Rod",
+   1,
+   401,
+   481,
+   561,
+   641,
+   null
+  ],
+  [
+   "Motion_Front_Beams",
+   241,
+   321
+  ],
+  [
+   "Motion_Rod_East",
+   241,
+   321
+  ],
+  [
+   "Motion_Rod_North",
+   241,
+   321
+  ],
+  [
+   "Motion_Rod_South",
+   241,
+   321
+  ],
+  [
+   "Motion_Rod_West",
+   241,
+   321
+  ],
+  [
+   "Roof_Corners",
+   722,
+   null
+  ],
+  [
+   "Roof_Finial",
+   722,
+   null
+  ],
+  [
+   "Roof_Gilding_East",
+   722,
+   null
+  ],
+  [
+   "Roof_Gilding_North",
+   722,
+   null
+  ],
+  [
+   "Roof_Gilding_South",
+   722,
+   null
+  ],
+  [
+   "Roof_Gilding_West",
+   722,
+   null
+  ],
+  [
+   "Roof_Iron_East",
+   722,
+   null
+  ],
+  [
+   "Roof_Iron_North",
+   722,
+   null
+  ],
+  [
+   "Roof_Iron_South",
+   722,
+   null
+  ],
+  [
+   "Roof_Iron_West",
+   722,
+   null
+  ],
+  [
+   "Room_Floors",
+   722,
+   null
+  ],
+  [
+   "Room_Rail",
+   722,
+   null
+  ],
+  [
+   "Room_Walls",
+   722,
+   null
+  ],
+  [
+   "Tower_Gilding_East",
+   722,
+   null
+  ],
+  [
+   "Tower_Gilding_North",
+   722,
+   null
+  ],
+  [
+   "Tower_Gilding_South",
+   722,
+   null
+  ],
+  [
+   "Tower_Gilding_West",
+   722,
+   null
+  ],
+  [
+   "Tower_Stone_East",
+   722,
+   null
+  ],
+  [
+   "Tower_Stone_North",
+   722,
+   null
+  ],
+  [
+   "Tower_Stone_South",
+   722,
+   null
+  ],
+  [
+   "Tower_Stone_West",
+   722,
+   null
+  ],
+  [
+   "Tower_Trim_East",
+   722,
+   null
+  ],
+  [
+   "Tower_Trim_North",
+   722,
+   null
+  ],
+  [
+   "Tower_Trim_South",
+   722,
+   null
+  ],
+  [
+   "Tower_Trim_West",
+   722,
+   null
+  ],
+  [
+   "Wires_Hammers",
+   401,
+   481,
+   561,
+   641
+  ]
+ ],
+ "phases": [
+  {
+   "start": 1,
+   "frames": 210,
+   "clock": {
+    "at": "11:57:00"
+   },
+   "year": "11:57:00",
+   "short": "The weight",
+   "date": "Three minutes to noon",
+   "title": "1. A weight wants to fall",
+   "desc": "The Great Clock has no engine. Each of its three machines is driven by an iron weight on a steel cable, wound around a drum. The middle weight pulls on the time train, all day and all night. Left to itself it would drop in moments, so something has to hold it back.",
+   "bullets": [
+    "The three weights are nearly 2.5 tonnes together",
+    "The time train needs the smallest one, because it only turns the hands",
+    "The two outer machines are standing still, waiting"
+   ],
+   "image": "renders/phase01.jpg",
+   "caption": "The clock from the front. The weights hang from their pulleys below the frame.",
+   "view": {
+    "position": [
+     1.8,
+     11.9,
+     7.6
+    ],
+    "target": [
+     0,
+     10.3,
+     0
+    ]
+   },
+   "phoneView": {
+    "position": [
+     2.2,
+     12.3,
+     10.6
+    ],
+    "target": [
+     0,
+     10.1,
+     0
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Time weight",
+     "object": "Clock",
+     "pos": [
+      0.05,
+      -2.4,
+      -0.45
+     ]
+    },
+    {
+     "text": "Hours",
+     "object": "Turn_Strike_Great",
+     "pos": [
+      0,
+      0.45,
+      0
+     ]
+    },
+    {
+     "text": "Quarters",
+     "object": "Turn_Quarter_Great",
+     "pos": [
+      0,
+      0.45,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "start": 81,
+   "frames": 210,
+   "clock": {
+    "at": "11:57:20"
+   },
+   "year": "11:57:20",
+   "short": "The tick",
+   "date": "Two and a half minutes to noon",
+   "title": "2. One leg at a time",
+   "desc": "The escapement holds the time train back. Its wheel has three long legs on each side. A leg rests against a stop on one of two arms. When the pendulum pushes that arm away, the leg slips free, the wheel turns a sixth of a turn, and the next leg is caught by the other arm. That is the tick.",
+   "bullets": [
+    "One tick every two seconds, 43,200 a day",
+    "A small fan on the same shaft softens each stop",
+    "Denison invented this escapement for this clock"
+   ],
+   "image": "renders/phase02.jpg",
+   "caption": "The escapement from behind: the wheel with its legs, and the two long arms on either side of the pendulum rod.",
+   "view": {
+    "position": [
+     -0.75,
+     11.72,
+     -2.3
+    ],
+    "target": [
+     -0.55,
+     11.72,
+     -1
+    ]
+   },
+   "phoneView": {
+    "position": [
+     -0.7,
+     11.72,
+     -2.5
+    ],
+    "target": [
+     -0.55,
+     11.72,
+     -1
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Escape wheel",
+     "object": "Turn_Going_Escape",
+     "pos": [
+      0,
+      0.25,
+      -0.6
+     ]
+    },
+    {
+     "text": "Gravity arm",
+     "object": "Swing_Arm_Right",
+     "pos": [
+      0.12,
+      -0.62,
+      -1.5
+     ]
+    }
+   ]
+  },
+  {
+   "start": 161,
+   "frames": 210,
+   "clock": {
+    "at": "11:57:40"
+   },
+   "year": "11:57:40",
+   "short": "The push",
+   "date": "Just over two minutes to noon",
+   "title": "3. The pendulum gets its push",
+   "desc": "A pendulum slows down unless something pushes it. At each tick the wheel lifts an arm a little. The pendulum swings out and meets the arm, and on the way back the arm rides on it a little farther than it did going out. The extra weight is the push. It is always the same, even when snow piles up on the hands outside.",
+   "bullets": [
+    "The pendulum weighs 310 kg (680 lb)",
+    "Each swing takes two seconds",
+    "Pennies on its tray adjust the time: one is worth two fifths of a second a day"
+   ],
+   "image": "renders/phase03.jpg",
+   "caption": "The pendulum hangs behind the clock and reaches down into the shaft.",
+   "view": {
+    "position": [
+     1.9,
+     10.7,
+     -6.0
+    ],
+    "target": [
+     -0.5,
+     10.0,
+     -1
+    ]
+   },
+   "phoneView": {
+    "position": [
+     3.0,
+     11,
+     -9
+    ],
+    "target": [
+     -0.5,
+     10.0,
+     -1
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Bob",
+     "object": "Swing_Pendulum",
+     "pos": [
+      0,
+      -3.9,
+      -1.5
+     ]
+    },
+    {
+     "text": "Pennies",
+     "object": "Swing_Pendulum",
+     "pos": [
+      0.14,
+      -1.66,
+      -1.5
+     ]
+    }
+   ]
+  },
+  {
+   "start": 241,
+   "frames": 240,
+   "clock": {
+    "at": "11:59:14"
+   },
+   "year": "11:59:14",
+   "short": "The hands",
+   "date": "46 seconds to noon",
+   "title": "4. One clock, four dials",
+   "desc": "The time train turns an upright rod once an hour. At the top, a bevel gear passes the turn on to four long rods, one for each side of the tower. Behind each dial a few more gears slow it down twelve times for the hour hand. All eight hands creep up on twelve together.",
+   "bullets": [
+    "The minute hands are 14 ft (4.2 m) long",
+    "With their balance weights, the hour hands are the heavier ones",
+    "The stone tower is hidden here, and the last gears behind each dial are not modeled"
+   ],
+   "image": "renders/phase04.jpg",
+   "caption": "The four dials and the rods that drive them, without the tower.",
+   "view": {
+    "position": [
+     11,
+     17.5,
+     15.5
+    ],
+    "target": [
+     0,
+     12.4,
+     0
+    ]
+   },
+   "phoneView": {
+    "position": [
+     14,
+     19,
+     21
+    ],
+    "target": [
+     0,
+     12.4,
+     0
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Bevel gears",
+     "object": "Turn_Dial_Rod_East",
+     "pos": [
+      0,
+      0.35,
+      0
+     ]
+    },
+    {
+     "text": "One of four rods",
+     "object": "Turn_Dial_Rod_North",
+     "pos": [
+      3.2,
+      0.15,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "start": 321,
+   "frames": 210,
+   "clock": {
+    "at": "11:59:32"
+   },
+   "year": "11:59:32",
+   "short": "Quarters start",
+   "date": "24 seconds to noon",
+   "title": "5. The chimes are let go early",
+   "desc": "The tune for the full hour takes over 20 seconds, so it has to start before the hour. A wheel in the time train lifts a lever, and the quarter train is free. Its weight falls, its great wheel turns, and rows of cams on the wheel press the levers down one after another. The big fly on top spins to hold the speed.",
+   "bullets": [
+    "Eight rows of cams, for eight hammers",
+    "The barrel plays the same five changes three times in each turn",
+    "One full turn takes an hour and a half of chimes"
+   ],
+   "image": "renders/phase05.jpg",
+   "caption": "The quarter train. Its cams push down the levers on the right.",
+   "view": {
+    "position": [
+     3.6,
+     13.6,
+     5.0
+    ],
+    "target": [
+     1.2,
+     12.55,
+     -0.2
+    ]
+   },
+   "phoneView": {
+    "position": [
+     4.0,
+     14.2,
+     8
+    ],
+    "target": [
+     1.2,
+     12.5,
+     -0.2
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Cams",
+     "object": "Turn_Quarter_Great",
+     "pos": [
+      0,
+      0.4,
+      -0.9
+     ]
+    },
+    {
+     "text": "Fly",
+     "object": "Turn_Quarter_Fly",
+     "pos": [
+      0,
+      2.6,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "start": 401,
+   "frames": 375,
+   "clock": {
+    "at": "11:59:35"
+   },
+   "year": "11:59:35",
+   "short": "Sixteen notes",
+   "date": "Almost noon",
+   "title": "6. Sixteen notes on four bells",
+   "desc": "Wires carry the pull of the levers up through the ceiling to the hammers. Four bells play four groups of four notes. This is the full tune: the first quarter gets one group, the second two and the third three. The tune is older than the clock: it came from a church in Cambridge.",
+   "bullets": [
+    "The bells sound G sharp, F sharp, E and B",
+    "Each bell has two hammers that take turns",
+    "Turn on the bell sounds at the top right to hear it"
+   ],
+   "image": "renders/phase06.jpg",
+   "caption": "The four quarter bells hang around Big Ben.",
+   "view": {
+    "position": [
+     5.2,
+     21.6,
+     11.6
+    ],
+    "target": [
+     0,
+     20.3,
+     0
+    ]
+   },
+   "phoneView": {
+    "position": [
+     6.4,
+     22,
+     15
+    ],
+    "target": [
+     0,
+     20.2,
+     0
+    ]
+   },
+   "callouts": [
+    {
+     "text": "G sharp",
+     "object": "Lift_Hammer_1A",
+     "pos": [
+      0,
+      0.5,
+      0
+     ]
+    },
+    {
+     "text": "F sharp",
+     "object": "Lift_Hammer_2A",
+     "pos": [
+      0.4,
+      1.0,
+      0
+     ]
+    },
+    {
+     "text": "E",
+     "object": "Lift_Hammer_3A",
+     "pos": [
+      0,
+      0.5,
+      0
+     ]
+    },
+    {
+     "text": "B",
+     "object": "Lift_Hammer_4A",
+     "pos": [
+      0,
+      0.5,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "start": 481,
+   "frames": 240,
+   "clock": {
+    "at": "11:59:54"
+   },
+   "year": "11:59:54",
+   "short": "The cam",
+   "date": "Seconds to noon",
+   "title": "7. A hammer already lifted",
+   "desc": "The first stroke marks the hour, so it has to come within a second. The hour train does the slow work ahead of time: it stopped after the last hour with the hammer already raised. At the 58th second it is let go. As the clock makes its last tick, the cam slips past the end of the lever, and the hammer falls.",
+   "bullets": [
+    "Ten cams on the great wheel, one for each blow",
+    "Each cam lifts a 200 kg hammer by about 13 inches",
+    "A blow every four and a half seconds"
+   ],
+   "image": "renders/phase07.jpg",
+   "caption": "The hour train, with its ten cams around the great wheel and the lever at the left.",
+   "view": {
+    "position": [
+     -2.9,
+     12.9,
+     3.3
+    ],
+    "target": [
+     -1.45,
+     11.8,
+     -0.3
+    ]
+   },
+   "phoneView": {
+    "position": [
+     -3.7,
+     13.4,
+     5.6
+    ],
+    "target": [
+     -1.4,
+     11.75,
+     -0.3
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Lever",
+     "object": "Lift_Strike_Lever",
+     "pos": [
+      0.35,
+      0.05,
+      -1.2
+     ]
+    },
+    {
+     "text": "Cams",
+     "object": "Turn_Strike_Great",
+     "pos": [
+      0,
+      0.42,
+      -0.9
+     ]
+    }
+   ]
+  },
+  {
+   "start": 561,
+   "frames": 330,
+   "clock": {
+    "at": "11:59:57"
+   },
+   "year": "12:00:00",
+   "short": "Big Ben",
+   "date": "Noon",
+   "title": "8. Big Ben sounds",
+   "desc": "The hammer drops onto the rim of the bell, and it is twelve o'clock. The sound is low and a little rough, because the bell has been cracked since 1859. It was turned so that the hammer strikes a sound part of the rim.",
+   "bullets": [
+    "The bell weighs 13.7 tonnes",
+    "It is 2.7 m (9 ft) across and sounds the note E",
+    "Rubber buffers hold the hammer just clear, so the bell can ring on"
+   ],
+   "image": "renders/phase08.jpg",
+   "caption": "The hammer of Big Ben, just off the rim of the bell.",
+   "view": {
+    "position": [
+     3.6,
+     20.3,
+     6.4
+    ],
+    "target": [
+     0.3,
+     20.2,
+     0
+    ]
+   },
+   "phoneView": {
+    "position": [
+     4.6,
+     20.6,
+     9
+    ],
+    "target": [
+     0.3,
+     20.2,
+     0
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Hammer, 200 kg",
+     "object": "Lift_Hammer_Hour",
+     "pos": [
+      1.4,
+      -1.75,
+      0
+     ]
+    },
+    {
+     "text": "The note E",
+     "object": "Bells",
+     "pos": [
+      0,
+      1.4,
+      1.4
+     ]
+    }
+   ]
+  },
+  {
+   "start": 641,
+   "frames": 240,
+   "clock": {
+    "at": "12:00:42"
+   },
+   "year": "12:00:44",
+   "short": "The count",
+   "date": "44 seconds past noon",
+   "title": "9. The wheel that counts to twelve",
+   "desc": "The hour train can't tell the time, so a wheel does the counting. It has notches around its rim, set farther and farther apart: one blow, two blows, three, up to twelve. A lever rides along the rim. After the twelfth stroke it drops into a notch and the train stops, with the hammer raised for one o'clock.",
+   "bullets": [
+    "78 blows for a full turn, every twelve hours",
+    "The quarter train has a counting wheel of its own",
+    "Then only the pendulum is left moving, until a quarter past"
+   ],
+   "image": "renders/phase09.jpg",
+   "caption": "The counting wheel at the front of the hour train.",
+   "view": {
+    "position": [
+     -1.9,
+     12.1,
+     2.7
+    ],
+    "target": [
+     -1.2,
+     11.6,
+     0.3
+    ]
+   },
+   "phoneView": {
+    "position": [
+     -1.9,
+     12.2,
+     3.4
+    ],
+    "target": [
+     -1.2,
+     11.6,
+     0.3
+    ]
+   },
+   "callouts": [
+    {
+     "text": "Counting wheel",
+     "object": "Turn_Strike_Locking",
+     "pos": [
+      0,
+      0.24,
+      0.2
+     ]
+    }
+   ]
+  }
+ ]
+}

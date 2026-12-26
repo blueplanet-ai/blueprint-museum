@@ -12,6 +12,7 @@ models/<slug>/
   thumbnails.json      the card and hero cameras for tools/render-thumbnails.py
   scripts/             export and render scripts
   timeline.json        optional: phases for the Timeline mode
+  clockwork.json       optional: how the wheels of a running clock turn
   history.json         optional: milestones for the History mode, told with photos instead of the 3D model
   photos/              optional: photos for the timeline or history, with photos/CREDITS.md
   drawings/            optional: our own drawings for the history, such as track maps
@@ -61,6 +62,15 @@ moving:
   - { name: Robot arm, states: [Stowed, Raised], objects: [Arm_], frames: [400, 445], needs: Payload bay doors }
   - { name: Elevons, states: [Up, Level, Down], rest: 1, objects: [Elevon_Hinge_], frames: [730, 740, 750] }
 ```
+
+## A running clock
+
+`clockwork: true` in `exhibit.md` lets a clock run by itself, from the time of day instead of from Blender animation. Big Ben's Clock uses it. The model's build script writes `clockwork.json` next to the blend file:
+
+- `spin`: every turning object, the train that drives it (`going`, `strike` or `quarter`), its turns for one unit of that train, and its axis in the viewer's axes. A unit is an hour, one blow of the hour bell, or one step of the chimes. Work the turns out from tooth counts, with a minus for clockwise.
+- `pendulum`, `hour` and `quarters`: the pendulum with its two gravity arms, and the levers and hammers, with how far each one lifts in degrees.
+
+Put the origin of each part, or of an empty that holds it, on its axle. Explore then gets the panel "The clock" (London time, 60× faster, and buttons that ring the next quarter or hour) and a sound button. The sound is off until a visitor turns it on or rings the bells, and it is made in the browser from the bells' notes, so there is no recording to license. In `timeline.json`, give a phase `"clock": { "at": "11:59:35" }` to start the clock at that time (`speed` is optional). The code is `src/scripts/viewer/clockwork.ts`; its bells and its London time are Big Ben's, so another clock would need those made into settings.
 
 ## File sizes
 

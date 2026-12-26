@@ -1,0 +1,379 @@
+{
+ "beat": 2,
+ "spin": [
+  {
+   "node": "Turn_Minute_Hand_East",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Hour_Hand_East",
+   "by": "going",
+   "turns": -0.083333333,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Minute_Hand_North",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Hour_Hand_North",
+   "by": "going",
+   "turns": -0.083333333,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Minute_Hand_West",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Hour_Hand_West",
+   "by": "going",
+   "turns": -0.083333333,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Minute_Hand_South",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Hour_Hand_South",
+   "by": "going",
+   "turns": -0.083333333,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Strike_Great",
+   "by": "strike",
+   "turns": 0.1,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Strike_Second",
+   "by": "strike",
+   "turns": -0.666666667,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Strike_Third",
+   "by": "strike",
+   "turns": 4.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Strike_Fly",
+   "by": "strike",
+   "turns": 16.0,
+   "axis": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Strike_Locking",
+   "by": "strike",
+   "turns": -0.012820513,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Quarter_Great",
+   "by": "quarter",
+   "turns": -0.013333333,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Quarter_Second",
+   "by": "quarter",
+   "turns": 0.1,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Quarter_Third",
+   "by": "quarter",
+   "turns": -0.6,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Quarter_Fly",
+   "by": "quarter",
+   "turns": -2.4,
+   "axis": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Quarter_Locking",
+   "by": "quarter",
+   "turns": 0.01,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Great",
+   "by": "going",
+   "turns": -0.266666667,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Fifteen",
+   "by": "going",
+   "turns": 4.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Middle",
+   "by": "going",
+   "turns": -40.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Escape",
+   "by": "going",
+   "turns": 300.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Hour",
+   "by": "going",
+   "turns": 1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Day",
+   "by": "going",
+   "turns": 0.041666667,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Going_Minute_Dial",
+   "by": "going",
+   "turns": 1.0,
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "node": "Turn_Dial_Rod",
+   "by": "going",
+   "turns": 1.0,
+   "axis": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Dial_Rod_East",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Dial_Rod_West",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Dial_Rod_North",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  {
+   "node": "Turn_Dial_Rod_South",
+   "by": "going",
+   "turns": -1.0,
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  }
+ ],
+ "pendulum": {
+  "node": "Swing_Pendulum",
+  "swing": 2.75,
+  "arms": [
+   "Swing_Arm_Right",
+   "Swing_Arm_Left"
+  ]
+ },
+ "hour": {
+  "every": 4.5,
+  "lever": [
+   "Lift_Strike_Lever",
+   -5.5
+  ],
+  "hammer": [
+   "Lift_Hammer_Hour",
+   9.5
+  ]
+ },
+ "quarters": {
+  "step": 1.1,
+  "lead": 24,
+  "changes": [
+   "1236",
+   "3126",
+   "3213",
+   "1326",
+   "6213"
+  ],
+  "bells": [
+   {
+    "levers": [
+     "Lift_Quarter_Lever_1A",
+     "Lift_Quarter_Lever_1B"
+    ],
+    "hammers": [
+     "Lift_Hammer_1A",
+     "Lift_Hammer_1B"
+    ]
+   },
+   {
+    "levers": [
+     "Lift_Quarter_Lever_2A",
+     "Lift_Quarter_Lever_2B"
+    ],
+    "hammers": [
+     "Lift_Hammer_2A",
+     "Lift_Hammer_2B"
+    ]
+   },
+   {
+    "levers": [
+     "Lift_Quarter_Lever_3A",
+     "Lift_Quarter_Lever_3B"
+    ],
+    "hammers": [
+     "Lift_Hammer_3A",
+     "Lift_Hammer_3B"
+    ]
+   },
+   {
+    "levers": [
+     "Lift_Quarter_Lever_4A",
+     "Lift_Quarter_Lever_4B"
+    ],
+    "hammers": [
+     "Lift_Hammer_4A",
+     "Lift_Hammer_4B"
+    ]
+   }
+  ],
+  "lever": 4.0,
+  "hammer": 14.0
+ }
+}

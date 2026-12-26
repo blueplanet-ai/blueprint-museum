@@ -21,7 +21,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
       <div class="shade"></div>
       <div class="wrap copy">
         <div class="kicker"><span data-hero-label>{i === 0 ? 'Latest' : 'Featured'} exhibit</span> · Live 3D</div>
-        <h1>The {m.data.title}</h1>
+        <h1>{/['’]s /.test(m.data.title) ? '' : 'The '}{m.data.title}</h1>
         <p>{m.data.summary}</p>
         <div class="actions">
           <a class="btn btn-primary" href={pageUrl(m)}>Explore the model</a>

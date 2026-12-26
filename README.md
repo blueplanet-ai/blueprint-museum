@@ -12,6 +12,7 @@ A growing digital museum of famous structures and machines, built in Blender and
 | [Space Shuttle Discovery](https://blueplanet-ai.github.io/blueprint-museum/models/space-shuttle/) | Open: Explore, Inside, Timeline | [`models/space-shuttle`](./models/space-shuttle/) |
 | [McLaren MP4/4](https://blueplanet-ai.github.io/blueprint-museum/models/mclaren-mp4-4/) | Open: Explore, Inside, History | [`models/mclaren-mp4-4`](./models/mclaren-mp4-4/) |
 | [Wright Flyer](https://blueplanet-ai.github.io/blueprint-museum/models/wright-flyer/) | Open: Explore, Inside, History | [`models/wright-flyer`](./models/wright-flyer/) |
+| [Big Ben's Clock](https://blueplanet-ai.github.io/blueprint-museum/models/big-ben/) | Open: Explore, Inside, Timeline, History | [`models/big-ben`](./models/big-ben/) |
 | Boeing 747, Artemis SLS and Orion, Great Pyramid, Eiffel Tower | Planned | [`models/`](./models/) |
 
 ## Working on the site

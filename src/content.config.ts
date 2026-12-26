@@ -34,6 +34,7 @@ const models = defineCollection({
     hero: z.string().optional(), // image file in renders/, for the exhibit header and share previews
     model: z.string().optional(), // GLB file name in web/
     timeline: z.boolean().default(false), // uses timeline.json for the Timeline mode
+    clockwork: z.boolean().default(false), // a running clock: clockwork.json says how its wheels, hammers and hands move
     scale: z.string().optional(),
     environment: z.enum(['studio', 'bay', 'showroom']).default('studio'), // showroom: studio lights and a backdrop picker, for cars
     // Inside > Section: a cross-section that slides along the model's length.
