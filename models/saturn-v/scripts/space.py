@@ -145,6 +145,28 @@ def splash():
     return m
 
 
+COLLAR = 0.72                                                 # its height above the heat shield's lowest point
+
+
+def collar():
+    """The inflated ring that divers put around Columbia. The Smithsonian has it: 28 inches wide when flat, so about
+    18 inches thick when full. Its stripe, straps and flaps follow NASA photos S69-21698 and S69-21783."""
+    m = Mesh()
+    big, small = 2.16, 0.228
+    m.torus((0, 0, 0), big, small, "Collar_Orange", 96, 18)
+    band = lambda a0, a1, k: [(big + small * k * math.cos(math.radians(a)), small * k * math.sin(math.radians(a))) for a in np.linspace(a0, a1, 6)]
+    m.lathe(band(8, 34, 1.012), "Collar_Green", 96, closed=False)
+    for k in range(9):
+        d = 40 * k + 12
+        for w, lift, mat in ((1.5, 0.005, "Chute_White"), (1.0, 0.009, "Collar_Strap")):    # black straps with white edges
+            m.torus((0, 0, 0), big, small + lift, mat, 4, 24, a0=d - w, a1=d + w)
+        a, b, tip = polar(d + 13, 2.06, 0.18), polar(d + 27, 2.06, 0.18), polar(d + 20, 1.485, 0.56)    # flaps tied up the cone
+        out = polar(d + 20, 0.02, 0.012)
+        m.add([a, b, tip, a - out, b - out, tip - out], [[0, 1, 2], [5, 4, 3], [0, 3, 4, 1], [1, 4, 5, 2], [2, 5, 3, 0]], "Collar_Orange")
+    m.torus((0, 0, 0.53), 1.5, 0.014, "Rope", 72, 6)        # the rope through their tips
+    return m
+
+
 def heat():
     """Glowing air around Columbia, which flies blunt end first toward -Z: shells that trail off behind."""
     m = Mesh()
@@ -166,7 +188,8 @@ def build(mats, flame):
     mats["Earth"] = material("Earth", (255, 255, 255), 0, 0.8, image=picture("earth.jpg"))
     mats["Moon_Globe"] = material("Moon_Globe", (255, 255, 255), 0, 1.0, image=picture("moon_globe.jpg"))
     for n, c, r in (("Chute_Orange", (232, 96, 34), 0.8), ("Chute_Ring", (84, 110, 104), 0.8), ("Chute_White", (240, 238, 230), 0.8),
-                    ("Foam", (244, 248, 250), 0.7), ("Float_Bag", (226, 222, 206), 0.6)):
+                    ("Foam", (244, 248, 250), 0.7), ("Collar_Orange", (236, 92, 40), 0.55), ("Collar_Green", (22, 104, 84), 0.6),
+                    ("Collar_Strap", (24, 24, 26), 0.8), ("Rope", (206, 192, 160), 0.9), ("Float_Bag", (226, 222, 206), 0.6)):
         mats[n] = material(n, c, 0, r)
     for n, c, k, a in (("Heat_Outer", (255, 90, 36), 1.0, 0.09), ("Heat_Mid", (255, 140, 70), 1.3, 0.1), ("Heat_Front", (255, 196, 150), 2.4, 0.22), ("Heat_Core", (255, 214, 190), 1.8, 0.12)):
         mats[n] = glow(n, c, k, a)
@@ -196,3 +219,4 @@ def build(mats, flame):
         g.location = polar(60 + 120 * k, 0.62, 2.55)
         b = Mesh().ball(polar(60 + 120 * k, 0.45, 0.35), 0.62, "Float_Bag", 24)
         make(b, f"Prop_Bag_{k + 1}", mats, g, 1.0, smooth=180)
+    make(collar(), "Prop_Collar", mats, cabin, 1.0, smooth=50).location = (0, 0, COLLAR)

@@ -181,8 +181,8 @@ def main():
     offset("Fly_Service", (1, 0, H), (REENTRY, joint), (REENTRY + 8, joint), (REENTRY + 40, Vector((-3, 5, joint + 24))), (REENTRY + 60, Vector((-6, 9, joint + 46)), H), (REST, 0, H))
     key("Fly_Service", "rotation_euler", (1, zero, H), (REENTRY, ahead), (REENTRY + 8, ahead), (REENTRY + 60, ahead + Vector((0.7, 0.4, 0)), H), (REST, zero, H))
     key("Fly_Cabin", "rotation_euler", (1, zero, H), (REENTRY, ahead), (REENTRY + 18, ahead), (REENTRY + 42, zero, H),
-        (SPLASH + 18, zero), (SPLASH + 30, Vector((0, math.radians(150), 0))), (SPLASH + 52, Vector((0, math.radians(156), 0))), (SPLASH + 68, Vector((0, math.radians(-8), 0))), (SPLASH + 74, Vector((0, math.radians(5), 0))), (SPLASH + 79, zero, H), (REST, zero, H))
-    offset("Fly_Cabin", (1, 0), (SPLASH + 18, 0), (SPLASH + 30, 1.9), (SPLASH + 52, 2.0), (SPLASH + 68, 0), (SPLASH + 79, 0, H), (REST, 0, H))
+        (SPLASH + 17, zero), (SPLASH + 27, Vector((0, math.radians(150), 0))), (SPLASH + 43, Vector((0, math.radians(156), 0))), (SPLASH + 55, Vector((0, math.radians(-8), 0))), (SPLASH + 60, Vector((0, math.radians(5), 0))), (SPLASH + 65, zero, H), (REST, zero, H))
+    offset("Fly_Cabin", (1, 0), (SPLASH + 17, 0), (SPLASH + 27, 1.9), (SPLASH + 43, 2.0), (SPLASH + 55, 0, H), (REST, 0, H))
     for k in range(3):
         n = f"Prop_Parachute_{k + 1}"
         out = Vector(polar(20 + 120 * k, 1))
@@ -191,7 +191,9 @@ def main():
             (SPLASH, lean_out(22)), (SPLASH + 18, lean_out(22)), (SPLASH + 40, Vector((0, math.radians(84 + 5 * k), 0)), H))
         key(n, "scale", (CHUTES, Vector((0.1, 0.1, 1.0))), (CHUTES + 9 + 2 * k, Vector((0.3, 0.3, 1.02))), (CHUTES + 26 + 2 * k, Vector((1, 1, 1))), (CHUTES + 79, Vector((1, 1, 1)), H),
             (SPLASH, Vector((1, 1, 1))), (SPLASH + 18, Vector((1, 1, 1))), (SPLASH + 40, Vector((0.35, 0.9, 1)), H))
-        key(f"Prop_Float_{k + 1}", "scale", (SPLASH, Vector((0.02,) * 3)), (SPLASH + 36 + 3 * k, Vector((0.02,) * 3)), (SPLASH + 52 + 3 * k, Vector((1, 1, 1)), H))
+        key(f"Prop_Float_{k + 1}", "scale", (SPLASH, Vector((0.02,) * 3)), (SPLASH + 30 + 2 * k, Vector((0.02,) * 3)), (SPLASH + 42 + 2 * k, Vector((1, 1, 1)), H))
+    # Divers put the collar around Columbia flat, and it fills with air
+    key("Prop_Collar", "scale", (SPLASH + 63, Vector((1.12, 1.12, 0.08))), (SPLASH + 66, Vector((1.1, 1.1, 0.12))), (SPLASH + 74, Vector((1, 1, 1)), H))
     key("Prop_Splash", "scale", (SPLASH + 14, Vector((1, 1, 0.1))), (SPLASH + 20, Vector((5.5, 5.5, 4.5))), (SPLASH + 26, Vector((8, 8, 2.4))), (SPLASH + 33, Vector((10, 10, 0.05)), H))
     key("Prop_Heat", "scale", (REENTRY + 46, Vector((0.7, 0.7, 0.05))), (REENTRY + 60, Vector((0.95, 0.95, 0.7))), *[(REENTRY + 60 + 3 * i, Vector((1, 1, 1 + 0.07 * (-1) ** i))) for i in range(1, 6)], (REENTRY + 79, Vector((1, 1, 1.05)), H))
     for k in range(4):
