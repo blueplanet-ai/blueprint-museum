@@ -1,7 +1,7 @@
 {
   "fps": 30,
   "finished": 1,
-  "end": 1441,
+  "end": 1521,
   "visibility": [
     ["Prop_Site", 1, 81],
     ["Prop_Fire_South", 5, 70],
@@ -37,7 +37,7 @@
     ["Prop_Smoke_29", 21, 81],
     ["Prop_Smoke_30", 23, 81],
     ["Rocket", 1, 721, 1041, null],
-    ["Eagle", 641, 1121],
+    ["Eagle", 641, 1201],
     ["Env_Launcher", 1, 81],
     ["Env_Launcher_Hold_Down_Arms", 1, 81],
     ["Env_Launcher_Masts", 1, 81],
@@ -81,7 +81,7 @@
     ["Prop_Flame_Eagle_Ascent", 972, 1041],
     ["Stack_Third", 1, 561],
     ["Stack_Eagle", 1, 641],
-    ["Fly_Service", 1, 1261],
+    ["Fly_Service", 1, 1341],
     ["Eagle_Deflectors", 641, 1041],
     ["Eagle_Frame", 641, 1041],
     ["Eagle_Lower_Body", 641, 1041],
@@ -98,18 +98,18 @@
     ["Eagle_Braces_3", 659, 1041],
     ["Eagle_Braces_4", 659, 1041],
     ["Prop_Flame_Third", 281, 335, 407, 475],
-    ["Prop_Flame_Columbia", 569, 627, 1129, 1187],
-    ["Prop_Earth", 81, 561, 1201, 1281],
-    ["Prop_Moon", 561, 801, 1041, 1201],
-    ["Prop_Heat", 1247, 1281],
-    ["Prop_Sea", 1281, null],
-    ["Prop_Splash", 1377, 1390],
-    ["Prop_Parachute_1", 1285, 1405],
-    ["Prop_Parachute_2", 1285, 1405],
-    ["Prop_Parachute_3", 1285, 1405],
-    ["Prop_Float_1", 1397, null],
-    ["Prop_Float_2", 1397, null],
-    ["Prop_Float_3", 1397, null]
+    ["Prop_Flame_Columbia", 569, 627, 1209, 1267],
+    ["Prop_Earth", 81, 561, 1281, 1361],
+    ["Prop_Moon", 561, 801, 1041, 1281],
+    ["Prop_Heat", 1327, 1361],
+    ["Prop_Sea", 1361, null],
+    ["Prop_Splash", 1457, 1470],
+    ["Prop_Parachute_1", 1365, 1485],
+    ["Prop_Parachute_2", 1365, 1485],
+    ["Prop_Parachute_3", 1365, 1485],
+    ["Prop_Float_1", 1477, null],
+    ["Prop_Float_2", 1477, null],
+    ["Prop_Float_3", 1477, null]
   ],
   "phases": [
     {
@@ -1058,19 +1058,19 @@
       "marker": "P14_Back_Together",
       "start": 1041,
       "frames": 140,
-      "still": 1067,
+      "still": 1101,
       "year": "128:03",
       "short": "Back together",
       "date": "July 21, 1969, 5:35 p.m. Eastern",
       "title": "14. Eagle returns to Columbia",
-      "desc": "Less than four hours after leaving the ground, the upper stage caught up with Columbia, and Collins docked the two ships again. They had been apart for almost 28 hours. Armstrong and Aldrin passed the boxes of Moon rock through the tunnel and climbed after them. Then the crew closed the hatch and let Eagle go.",
+      "desc": "Less than four hours after leaving the ground, the upper stage caught up with Columbia, and Collins docked the two ships again. They had been apart for almost 28 hours. The two ships stayed joined for about two hours while Armstrong and Aldrin passed the boxes of Moon rock through the tunnel between them, then climbed after them.",
       "bullets": [
         "Only the upper stage came back: the legs stayed on the Moon as its launch pad",
         "47.5 pounds of rock and soil moved across",
-        "Eagle was left in orbit around the Moon"
+        "The crew first vacuumed off as much Moon dust as they could"
       ],
       "image": "renders/phase14_back_together.jpg",
-      "caption": "Render: Eagle's upper stage closes in on Columbia's nose.",
+      "caption": "Render: Eagle's upper stage, docked to Columbia's nose again.",
       "view": {
         "position": [
           8,
@@ -1088,8 +1088,8 @@
           "text": "Eagle, upper stage only",
           "object": "Fly_Ascent",
           "at": [
-            1.6,
-            1.6,
+            7,
+            2.2,
             0
           ]
         },
@@ -1114,33 +1114,96 @@
       "backdrop": "space",
       "phoneView": {
         "position": [
-          13.4,
-          70.2,
-          42.0
+          11.5,
+          71.5,
+          50.0
         ],
         "target": [
-          -2,
+          -6,
           59,
           0
         ]
       }
     },
     {
-      "marker": "P15_Heading_Home",
+      "marker": "P15_Goodbye_Eagle",
       "start": 1121,
+      "frames": 110,
+      "still": 1175,
+      "year": "130:09",
+      "short": "Goodbye, Eagle",
+      "date": "July 21, 1969, 7:41 p.m. Eastern",
+      "title": "15. Goodbye, Eagle",
+      "desc": "Two hours after docking, with everyone and everything safely in Columbia, the crew closed the hatches and let the empty Eagle go. It had done its job. It had no heat shield, so it could never have come down through the Earth's air, and Columbia did not need to carry it home.",
+      "bullets": [
+        "This was on purpose: only Columbia was built to return to the Earth",
+        "Columbia then used its small thrusters to back away",
+        "NASA says Eagle crashed on the Moon months later, but nobody saw it, and a 2021 study found that it could still be in orbit"
+      ],
+      "image": "renders/phase15_goodbye_eagle.jpg",
+      "caption": "Render: the empty Eagle drifts away from Columbia.",
+      "view": {
+        "position": [
+          8,
+          67,
+          30
+        ],
+        "target": [
+          -3,
+          59,
+          0
+        ]
+      },
+      "callouts": [
+        {
+          "text": "Eagle, now empty",
+          "object": "Fly_Ascent",
+          "at": [
+            7,
+            2.2,
+            0
+          ]
+        },
+        {
+          "text": "Columbia, with all three men",
+          "object": "Fly_Columbia",
+          "at": [
+            -3.4,
+            -1,
+            0
+          ]
+        }
+      ],
+      "backdrop": "space",
+      "phoneView": {
+        "position": [
+          11.5,
+          71.5,
+          50.0
+        ],
+        "target": [
+          -6,
+          59,
+          0
+        ]
+      }
+    },
+    {
+      "marker": "P16_Heading_Home",
+      "start": 1201,
       "frames": 120,
-      "still": 1155,
+      "still": 1235,
       "year": "135:24",
       "short": "Heading home",
       "date": "July 22, 1969, 12:55 a.m. Eastern",
-      "title": "15. Columbia fires for home",
+      "title": "16. Columbia fires for home",
       "desc": "Behind the Moon once more, Columbia fired its engine for two and a half minutes to leave lunar orbit. There was only one engine for the job, so it had been made as simple and as sure as possible. The coast back to the Earth took two and a half days.",
       "bullets": [
         "The burn lasted 2 minutes 31 seconds",
         "All three men now rode in Columbia, with the Moon rocks",
         "The cylinder behind the cabin carried the engine, oxygen, water and electric power"
       ],
-      "image": "renders/phase15_heading_home.jpg",
+      "image": "renders/phase16_heading_home.jpg",
       "caption": "Render: Columbia, alone now, fires its engine and leaves the Moon behind.",
       "view": {
         "position": [
@@ -1197,21 +1260,21 @@
       }
     },
     {
-      "marker": "P16_Reentry",
-      "start": 1201,
+      "marker": "P17_Reentry",
+      "start": 1281,
       "frames": 140,
-      "still": 1271,
+      "still": 1351,
       "year": "195:03",
       "short": "Reentry",
       "date": "July 24, 1969, 12:35 p.m. Eastern",
-      "title": "16. Back into the air at 24,700 mph",
+      "title": "17. Back into the air at 24,700 mph",
       "desc": "Fifteen minutes before reaching the air, the crew let go of the cylinder that had carried their engine and supplies. Only the cone was built to come home. They turned its blunt end forward and hit the atmosphere at about 24,700 mph. The coating on the heat shield charred and wore away, and carried the heat off with it.",
       "bullets": [
         "The glowing air blocked the radio for about three minutes",
         "The cone weighed about 12,000 pounds, of a rocket that had weighed 6.2 million",
         "Columbia came down through the last 400,000 feet in about 15 minutes"
       ],
-      "image": "renders/phase16_reentry.jpg",
+      "image": "renders/phase17_reentry.jpg",
       "caption": "Render: Columbia enters the atmosphere with its heat shield to the front.",
       "view": {
         "position": [
@@ -1268,21 +1331,21 @@
       }
     },
     {
-      "marker": "P17_Parachutes",
-      "start": 1281,
+      "marker": "P18_Parachutes",
+      "start": 1361,
       "frames": 130,
-      "still": 1331,
+      "still": 1411,
       "year": "195:12",
       "short": "Parachutes",
       "date": "July 24, 1969, 12:44 p.m. Eastern",
-      "title": "17. Three parachutes over the Pacific",
+      "title": "18. Three parachutes over the Pacific",
       "desc": "About 24,000 feet up, two small parachutes steadied Columbia and slowed it. At about 10,000 feet three large ones took over. They opened in steps, first partly and then fully, so that the pull stayed gentle enough for the lines and the crew. Columbia came down the last stretch at about 20 mph.",
       "bullets": [
         "Each main parachute was more than 80 feet across",
         "Two would have been enough: the third was a spare",
         "The cone hung at an angle, so that one edge cut into the water first"
       ],
-      "image": "renders/phase17_parachutes.jpg",
+      "image": "renders/phase18_parachutes.jpg",
       "caption": "Render: Columbia comes down under its three main parachutes.",
       "view": {
         "position": [
@@ -1327,21 +1390,21 @@
       "backdrop": "sky"
     },
     {
-      "marker": "P18_Splashdown",
-      "start": 1361,
+      "marker": "P19_Splashdown",
+      "start": 1441,
       "frames": 170,
-      "still": 1439,
+      "still": 1519,
       "year": "195:18:35",
       "short": "Splashdown",
       "date": "July 24, 1969, 12:50 p.m. Eastern",
-      "title": "18. Splashdown, and home",
+      "title": "19. Splashdown, and home",
       "desc": "Columbia landed in the Pacific southwest of Hawaii, 15 miles from the aircraft carrier USS Hornet. The waves and the parachutes pulled it upside down, so the crew pumped up three air bags at the nose, and after nearly eight minutes it turned upright. Divers fitted a collar to keep it afloat, and a helicopter carried the crew to the ship about an hour after they landed.",
       "bullets": [
         "The whole flight took 8 days, 3 hours and 18 minutes",
         "The crew spent the next weeks in quarantine, in case they had brought back germs",
         "Columbia is now at the Smithsonian's National Air and Space Museum in Washington"
       ],
-      "image": "renders/phase18_splashdown.jpg",
+      "image": "renders/phase19_splashdown.jpg",
       "caption": "Render: Columbia floats upright, held by its three air bags.",
       "view": {
         "position": [

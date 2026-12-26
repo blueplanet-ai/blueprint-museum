@@ -37,8 +37,8 @@ PHASE = [p["start"] for p in PHASES] + [1 + 80 * len(PHASES)]
 END = PHASE[-1]
 REST, MIDDLE, MOVED = END + 9, END + 24, END + 39             # written as frames here; see remap()
 # The phases by name
-(LIFTOFF, FIRST, RING, SECOND, ORBIT, TO_MOON, DOCK, AT_MOON, UNDOCK, DESCENT, LAND, WALK, LEAVE, REJOIN, HOME, REENTRY,
- CHUTES, SPLASH) = PHASE[:-1]
+(LIFTOFF, FIRST, RING, SECOND, ORBIT, TO_MOON, DOCK, AT_MOON, UNDOCK, DESCENT, LAND, WALK, LEAVE, REJOIN, GOODBYE, HOME,
+ REENTRY, CHUTES, SPLASH) = PHASE[:-1]
 LAST = sum(p["frames"] for p in PHASES)
 
 
@@ -156,7 +156,7 @@ def main():
           (DOCK, 0.5, 2800, 288, FAR), (DOCK + 79, 0.5, 3250, 291, FAR),
           (REENTRY, 1.2, 250, 236), (REENTRY + 79, 1.2, 125, 262))
     globe("Prop_Moon", (AT_MOON, 0.8, 190, 150), (AT_MOON + 79, 0.8, 85, 184), (UNDOCK, 0.8, 85, 190), (UNDOCK + 79, 0.8, 85, 212),
-          (DESCENT, 0.8, 95, -50), (DESCENT + 79, 0.8, 26, -24), (REJOIN, 0.8, 80, 150), (REJOIN + 79, 0.8, 80, 176),
+          (DESCENT, 0.8, 95, -50), (DESCENT + 79, 0.8, 26, -24), (REJOIN, 0.8, 80, 150), (REJOIN + 79, 0.8, 80, 176), (GOODBYE, 0.8, 80, 176), (GOODBYE + 79, 0.8, 80, 198),
           *recede(HOME, (52, 2900), (176, 190), (-0.65, 0.73, -0.35)))
 
     # Stages: dropped one by one in flight; lifted apart in Explore
@@ -172,7 +172,7 @@ def main():
     dock = (3646 - 3700) * 0.0254
     home = bpy.data.objects["Fly_Columbia"].location.copy()
     offset("Fly_Columbia", (1, 0), (DOCK + 4, 0), (DOCK + 24, 15), (DOCK + 46, 15), (DOCK + 64, dock), (DOCK + 68, dock), (DOCK + 79, dock + 10, H),
-           (AT_MOON, dock, H), (UNDOCK + 30, dock), (UNDOCK + 79, dock + 5), (REJOIN, dock), (REJOIN + 79, dock, H), (HOME, 0, H), (REST, 0, H))
+           (AT_MOON, dock, H), (UNDOCK + 30, dock), (UNDOCK + 79, dock + 5), (REJOIN, dock, H), (GOODBYE + 24, dock), (GOODBYE + 79, dock - 3, H), (HOME, 0, H), (REST, 0, H))
     key("Fly_Columbia", "rotation_euler", (1, zero), (DOCK + 24, zero), (DOCK + 46, Vector((math.pi, 0, 0)), H), (HOME, zero, H), (REST, zero, H))
 
     # Before reentry the service module leaves, and Columbia turns its heat shield to the front
@@ -216,14 +216,15 @@ def main():
     key("Eagle", "location", (1, zero, H), (UNDOCK, docked()), (UNDOCK + 28, docked()), (UNDOCK + 46, free), (UNDOCK + 79, free + Vector((-3, 0, 0)), H),
         (DESCENT, fly(-90, -8, 2)), (DESCENT + 30, fly(-80, -4, 1)), (DESCENT + 60, fly(-24, 3, -2)), (DESCENT + 79, fly(-6, 7, -5), H),
         (LAND, Vector((-15, 6, 30))), (LAND + 34, Vector((-3, 1.2, 9))), (LAND + 62, zero, H),
-        (REJOIN, docked(34)), (REJOIN + 24, docked(7)), (REJOIN + 40, docked()), (REJOIN + 58, docked()), (REJOIN + 79, docked(17), H), (REST, zero, H))
+        (REJOIN, docked(28)), (REJOIN + 26, docked(7)), (REJOIN + 46, docked(), H),
+        (GOODBYE + 14, docked()), (GOODBYE + 79, docked(14), H), (REST, zero, H))
     o = bpy.data.objects["Eagle"]
     o.rotation_mode = 'QUATERNION'
     # After undocking, Collins looks Eagle over as it turns
     q = lambda tilt, turn=0.0: Quaternion((0, 1, 0), math.radians(tilt)) @ Quaternion((0, 0, 1), math.radians(turn))
     key("Eagle", "rotation_quaternion", (1, q(0), H), (UNDOCK, q(90)), (UNDOCK + 44, q(90)), *[(UNDOCK + 44 + 7 * i, q(90, 50 * i)) for i in range(1, 5)], (UNDOCK + 79, q(90, 250), H),
         (DESCENT, q(-90, 90)), (DESCENT + 30, q(-80, 90)), (DESCENT + 60, q(-24, 90)), (DESCENT + 79, q(-6, 90), H), (LAND, q(0), H),
-        (REJOIN, q(90)), (REJOIN + 40, q(90)), (REJOIN + 58, q(90)), (REJOIN + 79, q(90, 30), H), (REST, q(0), H))
+        (REJOIN, q(90), H), (GOODBYE + 14, q(90)), (GOODBYE + 79, q(90, 30), H), (REST, q(0), H))
     for k in range(4):                                        # the legs unfold
         key(f"Hinge_Leg_{k + 1}", "rotation_euler", (1, zero, H), (UNDOCK, lean(FOLD)), (UNDOCK + 4, lean(FOLD)), (UNDOCK + 20, zero, H), (REST, zero, H))
     key("Hinge_Hatch", "rotation_euler", (1, Vector((0, 0, 0)), H), (WALK + 4, Vector((0, 0, 0))), (WALK + 26, Vector((0, 0, math.radians(88))), H),

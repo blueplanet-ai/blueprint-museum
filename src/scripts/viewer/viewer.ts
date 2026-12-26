@@ -192,10 +192,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
 
   const timeline: Timeline | null = config.timeline
-    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: name => {
+    ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: (name, onward) => {
       const fromSky = env.backdrop === 'sky';
       if (env.backdrops.includes(name)) env.setBackdrop(name);
-      if (fromSky && name === 'space') env.fadeSky?.(); // out of the air
+      if (fromSky && onward && name === 'space') env.fadeSky?.(); // out of the air
       if (name === 'sky') env.widenShadows?.();
       env.setGround?.(name !== 'sky'); // the story brings its own sea or land
     } })
