@@ -9,6 +9,7 @@ interface Phase {
   bullets: string[]; image: string; caption: string; view: { position: Vec3; target: Vec3 };
   phoneView?: { position: Vec3; target: Vec3 }; // for narrow screens, where the wide view would cut the scene off
   photo?: Photo;
+  clock?: { at: string; speed?: number }; // for an exhibit with a running clock: the time of day this phase starts at, and how fast time runs
   backdrop?: 'space' | 'sky'; // a black sky, or a blue one without a ground; default: the studio
   // `at` pins a label to a point on its object, in the object's own axes, so it follows as the object turns.
   // Name an empty or an object the timeline moves: compressing the model re-centers the still ones.
@@ -37,6 +38,7 @@ export async function createTimeline(o: {
   assetBase: string;
   moveCamera: (view: { position: Vec3; target: Vec3 }, instant?: boolean) => void;
   setBackdrop: (name: 'studio' | 'space' | 'sky', onward: boolean) => void;
+  setClock?: (at: string, speed?: number) => void;
 }) {
   const { root, gltf, assetBase } = o;
   const $ = (sel: string) => root.querySelector(sel) as HTMLElement;
@@ -140,6 +142,7 @@ export async function createTimeline(o: {
       return [{ el, at: () => (showLabels && obj.visible ? place() : null) }];
     }));
     o.setBackdrop(p.backdrop ?? 'studio', onward);
+    if (p.clock) o.setClock?.(p.clock.at, p.clock.speed);
     o.moveCamera((matchMedia('(max-width: 760px)').matches && p.phoneView) || p.view, instant);
   }
 

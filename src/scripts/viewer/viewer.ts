@@ -16,6 +16,7 @@ import { softenSmoke } from './smoke';
 import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
+import { createClockwork } from './clockwork';
 
 type Vec3 = [number, number, number];
 export interface View { position: Vec3; target: Vec3 }
@@ -25,6 +26,7 @@ export interface ViewerConfig {
   phoneModel?: string; // a copy with smaller textures, for touch screens
   assetBase: string; // URL of the model's asset folder, ending in /
   timeline: boolean;
+  clockwork?: boolean; // a clock that runs, from clockwork.json (see clockwork.ts)
   environment: 'studio' | 'bay' | 'showroom';
   view?: View;
   // More than one thing to look at, one at a time: a rocket, and the lander it carried. Hotspots, parts,
@@ -191,6 +193,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const named: THREE.Object3D[] = [];
   gltf.scene.traverse(o => { if (fileName(o)) named.push(o); });
 
+  const clockwork = config.clockwork ? await createClockwork({ root, gltf, assetBase: config.assetBase }) : null;
+
   const timeline: Timeline | null = config.timeline
     ? await createTimeline({ root, gltf, scene, assetBase: config.assetBase, moveCamera: (v, instant) => moveCamera(fitted(v), instant), setBackdrop: (name, onward) => {
       const fromSky = env.backdrop === 'sky';
@@ -198,7 +202,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (fromSky && onward && name === 'space') env.fadeSky?.(); // out of the air
       if (name === 'sky') env.widenShadows?.();
       env.setGround?.(name !== 'sky'); // the story brings its own sea or land
-    } })
+    }, setClock: clockwork?.story })
     : null;
 
   const moving = createMovingParts({ root, gltf, parts: config.moving, onTravel: () => moveCamera(homeView()) });
@@ -604,7 +608,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
   function setMode(next: Mode) {
     const toured = mode === 'timeline' && next !== 'timeline';
-    if (mode === 'timeline' && next !== 'timeline') timeline?.stop();
+    if (mode === 'timeline' && next !== 'timeline') { timeline?.stop(); clockwork?.now(); }
     const wasInside = mode === 'inside' && next !== 'inside';
     if (wasInside) leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
@@ -838,6 +842,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     timer.update(time);
     const dt = Math.min(timer.getDelta(), 0.1); // don't jump ahead after a background tab
     if (!onScreen || mode === 'history') return;
+    clockwork?.tick(dt);
     if (mode === 'timeline') timeline?.tick(dt);
     else moving.tick(dt);
     if (zoomHold) {
