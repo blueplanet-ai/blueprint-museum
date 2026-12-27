@@ -322,9 +322,16 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
 
   // --- Modes ---
   let mode: Mode = 'explore';
+  const sceneHidden = new Set<THREE.Object3D>(); // to bring back, as the timeline only restores the objects it lists
   const finishedState = () => {
+    sceneHidden.forEach(o => { o.visible = true; });
+    sceneHidden.clear();
     timeline?.showFinished();
-    for (const o of named) if (startsWithAny(o.name, config.hide) || startsWithAny(o.name, current()?.hide ?? [])) o.visible = false;
+    for (const o of named) if (startsWithAny(o.name, config.hide)) o.visible = false;
+    for (const o of named) if (o.visible && startsWithAny(o.name, current()?.hide ?? [])) {
+      o.visible = false;
+      sceneHidden.add(o);
+    }
     moving.applyAll(); // keep the doors, arm and gear where the visitor left them
   };
   const restoreMaterials = () => { for (const m of meshes) m.material = original.get(m)!; };
