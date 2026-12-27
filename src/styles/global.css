@@ -49,6 +49,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-stro
 .site-footer { border-top: 1px solid var(--line); margin-top: 80px; }
 .site-footer .wrap { padding-top: 32px; padding-bottom: 40px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-size: 14px; color: var(--faint); }
 .site-footer a { text-decoration: underline; text-underline-offset: 3px; }
+.site-footer .more { flex-basis: 100%; margin: 0; }
 .site-footer .license { flex-basis: 100%; margin: 0; font-size: 13px; }
 .site-footer .license a { white-space: nowrap; }
 
