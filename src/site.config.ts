@@ -7,6 +7,12 @@ export const site = {
   github: 'https://github.com/blueplanet-ai/blueprint-museum',
 };
 
+// Chuhee's other sites, linked in the footer of every page.
+export const sisterSites = [
+  { name: 'Little Blue Atlas', href: 'https://blueplanet-ai.github.io/little-blue-atlas/' },
+  { name: 'Time and Attention on the Move', href: 'https://blueplanet-ai.github.io/' },
+];
+
 // Filters on the home page, in this order. A model's `category` must be one of these keys.
 export const categories = {
   landmarks: 'Landmarks',
