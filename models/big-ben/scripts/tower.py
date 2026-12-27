@@ -101,7 +101,7 @@ def lower(mats, root):
     s, dark = Walls(), Walls()
     S = "Stone"
     wall, rib = 5.3, 5.52                                       # the bays stand back between the piers
-    foot = -39.2
+    foot = -40.5                                                # the shafts run down to 1.5 m above the ground
     s.brick(-4.4, 4.4, foot, 5.2, wall - 0.5, wall, S)
 
     def pier(z0, z1, inner, d):
@@ -231,9 +231,27 @@ def lower(mats, root):
         s.slab(np.vstack([top[n:], [(b, 5.02), (c, 5.02)]]), wall + 0.1, wall + 0.55, S)
         s.bar(top, 0.07, wall + 0.35, wall + 0.62, S)
 
-    # the foot: moldings that step out to a broad base
-    for z0, z1, d in ((foot, foot + 0.16, 6.24), (foot - 0.3, foot, 6.34), (foot - 1.5, foot - 0.3, 6.44), (foot - 1.72, foot - 1.5, 6.56), (GROUND, foot - 1.72, 6.68)):
-        s.brick(-d, d, z0, z1, 4.6, d, S)
+    # the foot: a carved band, a sloping ledge and a plain plinth, all stepping out around the corner piers
+    inner, d = 4.0, 6.34
+    string(foot, 4.12, 6.16, 0.24)
+    steps = ((foot - 0.85, foot - 0.1, 0.0), (foot - 0.98, foot - 0.85, 0.1), (GROUND + 0.2, foot - 0.98, 0.22), (GROUND, GROUND + 0.2, 0.32))
+    for z0, z1, out in steps:
+        s.brick(-inner, inner, z0, z1, 4.6, 5.62 + out, S)
+        for sx in (-1, 1):
+            a, b = sorted((sx * inner, sx * (d + out)))
+            s.brick(a, b, z0, z1, 4.6, d + out, S)
+    mid = foot - 0.47
+    for j in range(8):
+        u = (j - 3.5) * BAY
+        if abs(u) < inner:
+            s.brick(u - 0.06, u + 0.06, foot - 0.85, foot - 0.1, 5.6, 5.76, S)
+    for j in range(7):
+        quatrefoil(s, ((j - 3) * BAY, mid), 0.25, 0.06, 5.6, 5.72, S)
+    for sx in (-1, 1):
+        for u in np.linspace(inner + 0.02, d - 0.02, 4):
+            s.brick(sx * u - 0.05, sx * u + 0.05, foot - 0.85, foot - 0.1, d - 0.02, d + 0.09, S)
+        for q in range(3):
+            quatrefoil(s, (sx * (inner + (q + 0.5) * (d - inner) / 3), mid), 0.25, 0.055, d - 0.02, d + 0.08, S)
     four(s, "Tower_Shaft", mats, root)
     four(dark, "Tower_Slits", mats, root)
 

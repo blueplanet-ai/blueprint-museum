@@ -14,18 +14,20 @@ timeline: true
 clockwork: true
 scale: "1:1 (1 unit = 1 m)"
 groundColor: "#8a8478"
+ground: [Env_]
+insideHide: [Env_]
 goldenStretch: 2
 scenes:
   - name: Tower
     hide: []
-    view: { position: [76, -33, 141], target: [0, 1, 0] }
+    view: { position: [84, -16, 140], target: [5, 0, 0] }
     section: { axis: z, start: 0.55, camera: { position: [-46, 0, 131], target: [0, 6, 0] } }
   - name: Clockwork
-    hide: [Tower_, Dial_, Hand_, Room_, Bell_, Hammer_, Belfry_, Roof_, Lantern_, Wires_, Motion_Front_Beams]
+    hide: [Env_, Tower_, Dial_, Hand_, Room_, Bell_, Hammer_, Belfry_, Roof_, Lantern_, Wires_, Motion_Front_Beams]
     view: { position: [2.6, 13.5, 8.0], target: [0, 11.4, 0] }
     section: { axis: z, start: 0.5, camera: { position: [1.6, 12.4, 7.4], target: [0, 10.8, 0] } }
   - name: Bells
-    hide: [Tower_, Dial_, Hand_, Roof_, Lantern_, Room_, Clock_, Motion_]
+    hide: [Env_, Tower_, Dial_, Hand_, Roof_, Lantern_, Room_, Clock_, Motion_]
     view: { position: [5.6, 21.4, 12.4], target: [0, 19.6, 0] }
     section: { axis: z, start: 0.5, camera: { position: [4.5, 21.6, 11], target: [0, 20.2, 0] } }
 specs:
@@ -206,6 +208,12 @@ hotspots:
     object: Tower_Slits_East
     marker: [1.17, -29, 5.6]
     view: { position: [-8, -34, 30], target: [0, -28, 0] }
+  - label: Down on Bridge Street
+    scene: Tower
+    text: "People pass right under the tower, but a low wall and iron railings keep them off it. The green lamp with three lanterns is like the ones on Westminster Bridge, which starts just past the edge of this scene. The grown-ups here are about 5½ ft tall, so you can judge the tower by them. The ground button hides the street."
+    object: Env_Lamp
+    marker: [16.4, -36.2, 34.8]
+    view: { position: [27, -36, 46], target: [10, -35, 8] }
   - label: Three machines in one
     scene: Clockwork
     text: "The clock is three machines on one frame. The left one strikes the hour, the middle one keeps time, and the right one plays the quarters. Each has its own weight, and the outer two stand still until the middle one lets them go. Press Ring the bells to watch them."
@@ -295,6 +303,8 @@ sources:
     url: https://ribaj.com/products/bespoke-lift-big-ben-elizabeth-tower-westminster-london
   - title: "Big Ben and Westminster Palace, 3D scan by eyesCloud3D (Sketchfab, CC BY 4.0), used to check proportions"
     url: https://sketchfab.com/3d-models/big-ben-and-westminster-palace-1ef25e52287e4fa19f967809a591e2af
+  - title: "OpenStreetMap: Bridge Street and the foot of the Elizabeth Tower (© OpenStreetMap contributors), for the street's layout"
+    url: https://www.openstreetmap.org/#map=19/51.50072/-0.12462
   - title: "ABC News: Inside Big Ben, the bell ringing in New Year's Day"
     url: https://www.abc.net.au/news/2025-12-29/inside-big-ben-the-bell-ringing-in-new-years-day/106172402
   - title: "UK Parliament: Turning Big Ben's clock dials blue"
@@ -326,5 +336,7 @@ Every wheel here turns at its true speed, worked out from the number of its teet
 The clock follows its designer's own plan, published in 1860, which has a scale bar and the number of teeth on the wheels. His book from 1883 gave the shape of the escapement, the hammers and many sizes. Parliament's virtual tour was used to check where the hidden parts sit, and photos taken since the restoration for the colors. No scan of the clock is public, so everything was modeled by hand.
 
 The tower stands at its full height, 316 ft (96 m). Its carved bands, windows and curved roofs were measured on photos after working out where each camera stood, and a public 3D scan of the whole site was used to check the proportions. The palace that joins the south side is left out.
+
+The street corner follows OpenStreetMap for the distances and photos for the railings, piers and lamps. The people are there for scale. The carving at the very foot of the tower is a guess, because railings hide it in every photo we found.
 
 Some things are simplified. The stairs, floors and shafts are in the right parts of the tower as far as Parliament describes them, but their exact places are our guess, and some inner walls are left out so you can see them. The electric winder is a plain version of the real one. The floor around the pendulum is left open so you can see it. The weights are drawn wound up. Two small gears in the time train have no tooth count on the plan, so theirs are a guess that gives the right speed. The gilded beasts in the corners of the dials are only suggested.

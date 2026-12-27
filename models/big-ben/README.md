@@ -11,6 +11,7 @@ The Elizabeth Tower as it looks since the 2017 to 2022 restoration, all 96 m fro
 - **Tower:** photos taken since the restoration. Four of them were matched by solving for the camera, with heights scaled between the dial centers (55 m) and the tip (96.3 m). That gave the width of the clock stage (its dials stand about 6.5 m from the middle), the inward curves of both roofs (`MAIN` and `SPIRE` in `tower.py`), and the carved bands and windows of the shaft (`COURSES`).
 - **Proportions:** checked against a public scan of the whole site, [Big Ben and Westminster Palace](https://sketchfab.com/3d-models/big-ben-and-westminster-palace-1ef25e52287e4fa19f967809a591e2af) by eyesCloud3D (CC BY 4.0). It is a soft cloud of points, good to about half a meter. None of it is in the model.
 - **Inside the shaft:** Parliament describes a stone stair in one corner, a weight shaft in the middle and an air shaft, and the RIBA Journal gives the air shaft's size (4.9 by 2.4 m) and the 11 levels that its new lift serves.
+- **Street corner:** `street.py`. The distances between the tower, the railings, the kerbs, the cycle track and the road come from OpenStreetMap (ODbL), turned to line up with the tower. A 2025 photo from the street, with its camera solved, gave the place of the green lamp and the piers, and showed that the street lies about 1.4 m above the tower's own ground. Railings, gate piers, lamps and wall heights were judged from street photos on Wikimedia Commons.
 - **Dials:** traced from a straight-on photo.
 - **What was only looked at:** Parliament's virtual tour showed where hidden parts sit and the colors of the restored clock. It is copyrighted, and none of its pictures or shapes are here.
 - **Lettering:** the Latin line uses the typeface UnifrakturCook (`fonts/`, SIL Open Font License).
@@ -19,7 +20,9 @@ The Elizabeth Tower as it looks since the 2017 to 2022 restoration, all 96 m fro
 ## What is simplified or guessed
 
 - Which corner the stairs are in, the heights of the floors, and the thickness of the inner walls are guesses. Some inner walls are left out so the stairs and the lift can be seen.
-- The palace that joins the south side is left out, and all four sides are the same down to the ground. The foot of the tower stands behind railings in every photo, so its plain base is a guess.
+- The palace that joins the south side is left out, and so are the stone arcade along the west side, the trees and the buildings across the road. All four sides of the tower are the same down to the ground.
+- The foot of the tower stands behind a wall and railings in every photo, so the carved band and plinth in its lowest 1.5 m are a guess.
+- The street is flat (it really climbs toward the bridge) and its bend is smoothed. The gate, its steps, the walls and the lawns inside are simplified. Lane lines, bollards, the traffic light and the tall lamps are placed by eye. There is no traffic.
 - The 1913 electric winder is a plain version of the real one.
 - The floor around the pendulum is left out, and the weights are drawn wound nearly to the top.
 - Two pinions in the time train have no tooth count on the plan. 12 and 12 gives the right speed.
@@ -34,4 +37,4 @@ The Elizabeth Tower as it looks since the 2017 to 2022 restoration, all 96 m fro
 3. `python scripts/timeline.py` writes `timeline.json`.
 4. `node scripts/stills.mjs` takes the timeline pictures from the site's own viewer (start `npm run dev` first), and `tools/render-thumbnails.py` renders the card and page hero.
 
-The scripts run in Python with the `bpy`, `numpy` and `pillow` packages. `tower.py`, `movement.py` and `bells.py` build the three subjects, with `shapes.py` and `materials.py` shared between them.
+The scripts run in Python with the `bpy`, `numpy` and `pillow` packages. `tower.py`, `movement.py` and `bells.py` build the three subjects and `street.py` the ground, with `shapes.py` and `materials.py` shared between them.
