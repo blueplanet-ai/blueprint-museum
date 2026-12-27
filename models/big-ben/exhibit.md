@@ -210,7 +210,7 @@ hotspots:
     view: { position: [-8, -34, 30], target: [0, -28, 0] }
   - label: Down on Bridge Street
     scene: Tower
-    text: "People pass right under the tower, but a low wall and iron railings keep them off it. The green lamp with three lanterns is like the ones on Westminster Bridge, which starts just past the edge of this scene. The grown-ups here are about 5½ ft tall, so you can judge the tower by them. G hides the street."
+    text: "People pass right under the tower, but a low wall and iron railings keep them off it. The green lamp with three lanterns is like the ones on Westminster Bridge, which starts just past the edge of this scene. The grown-ups here are about 5½ ft tall, so you can judge the tower by them. The ground button hides the street."
     object: Env_Lamp
     marker: [16.4, -36.2, 34.8]
     view: { position: [27, -36, 46], target: [10, -35, 8] }
