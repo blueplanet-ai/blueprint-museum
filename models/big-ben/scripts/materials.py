@@ -69,6 +69,38 @@ def tiles(path, size=512, seed=4):
     Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(path, quality=88)
 
 
+def paving(path, size=1024, seed=6, color=(150, 138, 120), rows=9, spread=0.055, warm=0.03):
+    """Six meters of stone slabs in rows of different lengths, tileable, with dark joints and old stains."""
+    rng = np.random.default_rng(seed)
+    tone = np.zeros((size, size, 3), np.float32)
+    joint = np.zeros((size, size), np.float32)
+    ys = np.linspace(0, size, rows + 1).astype(int)
+    for r, (y0, y1) in enumerate(zip(ys, ys[1:])):
+        n = rng.integers(5, 8)
+        cuts = np.sort(((np.arange(n) + rng.uniform(-0.25, 0.25, n)) / n % 1 * size).astype(int))
+        for i in range(n):
+            a, b = cuts[i], cuts[(i + 1) % n]
+            t = rng.normal() * spread + rng.normal() * warm * np.array([1, 0.2, -1])
+            if b > a:
+                tone[y0:y1, a:b] = t
+            else:
+                tone[y0:y1, a:] = tone[y0:y1, :b] = t
+            joint[y0:y1, a:a + 3] = 1
+        joint[y0:y0 + 3] = 1
+    v = 1 + 0.05 * noise(size, 5, rng) + 0.03 * noise(size, 24, rng) + 0.03 * noise(size, 256, rng) - 0.3 * joint
+    c = np.array(color, np.float32) * (v[..., None] + tone)
+    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5)).save(path, quality=86)
+
+
+def rough(path, size, seed, color, soft, fine, tint=(0, 0, 0)):
+    """An even surface with soft patches and fine grain: asphalt, or short grass."""
+    rng = np.random.default_rng(seed)
+    v = 1 + soft * noise(size, 4, rng) + soft * noise(size, 13, rng) + fine * noise(size, size // 3, rng)
+    t = noise(size, 9, rng)[..., None] * np.array(tint, np.float32)
+    c = np.array(color, np.float32) * v[..., None] + t
+    Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).save(path, quality=84)
+
+
 # name: (sRGB color, metallic, roughness)
 PLAIN = {
     "Frame_Gray": ((82, 85, 92), 0.2, 0.42),
@@ -112,6 +144,44 @@ PLAIN = {
     "Stair_Stone": ((206, 194, 170), 0, 0.85),
     "Lift_Car": ((176, 184, 190), 0.5, 0.4),
     "Rail_Gray": ((92, 97, 104), 0.3, 0.45),
+    # the street
+    "Rail_Iron": ((30, 30, 33), 0.3, 0.5),
+    "Kerb": ((150, 147, 141), 0, 0.88),
+    "Edge": ((112, 104, 94), 0, 0.95),
+    "Pier_Stone": ((206, 196, 174), 0, 0.88),
+    "Paint_White": ((222, 220, 212), 0, 0.8),
+    "Paint_Red": ((158, 48, 44), 0, 0.8),
+    "Lamp_Green": ((84, 104, 86), 0.15, 0.5),
+    "Lantern_Glass": ((206, 220, 208), 0, 0.2),
+    "Light_Red": ((210, 40, 30), 0, 0.4),
+    "Skin_1": ((226, 180, 150), 0, 0.7),
+    "Skin_2": ((178, 124, 88), 0, 0.7),
+    "Skin_3": ((112, 74, 52), 0, 0.7),
+    "Hair_Dark": ((40, 32, 28), 0, 0.8),
+    "Hair_Brown": ((104, 72, 46), 0, 0.8),
+    "Hair_Gray": ((168, 164, 158), 0, 0.8),
+    "Shoe": ((44, 40, 38), 0, 0.7),
+    "Cloth_Navy": ((44, 54, 80), 0, 0.9),
+    "Cloth_Denim": ((78, 100, 132), 0, 0.9),
+    "Cloth_Black": ((42, 42, 46), 0, 0.9),
+    "Cloth_Gray": ((122, 124, 126), 0, 0.9),
+    "Cloth_Tan": ((166, 142, 110), 0, 0.9),
+    "Cloth_Olive": ((86, 92, 64), 0, 0.9),
+    "Cloth_Cream": ((220, 210, 190), 0, 0.9),
+    "Cloth_Teal": ((52, 110, 114), 0, 0.9),
+    "Cloth_Red": ((172, 52, 44), 0, 0.9),
+    "Cloth_Yellow": ((222, 172, 60), 0, 0.9),
+}
+
+# The street's surfaces: file, meters across, roughness, and how to draw it
+SURFACES = {
+    "Paving": ("paving.jpg", 6.0, 0.85, lambda p: paving(p)),
+    "Paving_Old": ("paving-old.jpg", 6.0, 0.9, lambda p: paving(p, 512, 9, (142, 134, 120), 8, 0.05, 0.02)),
+    "Cobbles": ("cobbles.jpg", 1.6, 0.9, lambda p: paving(p, 512, 11, (112, 108, 104), 10, 0.09, 0.02)),
+    "Wall_Granite": ("street-wall.jpg", 3.0, 0.9, lambda p: rough(p, 512, 15, (156, 144, 124), 0.06, 0.05, (5, 2, -2))),
+    "Asphalt": ("asphalt.jpg", 9.0, 0.94, lambda p: rough(p, 1024, 12, (80, 77, 74), 0.035, 0.045)),
+    "Asphalt_Track": ("asphalt-track.jpg", 7.0, 0.94, lambda p: rough(p, 512, 13, (98, 94, 89), 0.035, 0.04)),
+    "Grass": ("grass.jpg", 5.0, 0.97, lambda p: rough(p, 512, 14, (84, 102, 54), 0.06, 0.12, (7, 4, 0))),
 }
 
 
@@ -142,6 +212,12 @@ def build():
     if not os.path.exists(plates):
         tiles(plates)
     mats["Roof_Tiles"] = material("Roof_Tiles", (172, 165, 154), 0, 0.62, bpy.data.images.load(plates, check_existing=True))
+    for name, (file, across, r, draw) in SURFACES.items():
+        path = os.path.join(TEX, file)
+        if not os.path.exists(path):
+            draw(path)
+        mats[name] = material(name, (128, 128, 128), 0, r, bpy.data.images.load(path, check_existing=True))
+        mats[name]["tile"] = across
     glass = material("Dial_Glass", (244, 244, 238), 0, 0.28)      # opal glass, lit from behind
     p = glass.node_tree.nodes["Principled BSDF"]
     p.inputs["Emission Color"].default_value = (1, 0.97, 0.88, 1)

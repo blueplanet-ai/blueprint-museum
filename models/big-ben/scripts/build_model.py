@@ -1,4 +1,4 @@
-"""Builds the top of the Elizabeth Tower with its clock and bells, and saves big_ben.blend and clockwork.json.
+"""Builds the Elizabeth Tower with its clock, its bells and the street corner below, and saves big_ben.blend and clockwork.json.
 
     python scripts/build_model.py      (with the `bpy` module, or `blender --background --python`)
 
@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 import bells          # noqa: E402
 import materials      # noqa: E402
 import movement       # noqa: E402
+import street         # noqa: E402
 import tower          # noqa: E402
 from shapes import empty      # noqa: E402
 
@@ -40,6 +41,7 @@ def main():
     inch = lambda px, y: (movement.P(px, 0)[0] * IN, CLOCK[1] + y * IN)
     rods = [inch(1728, 37.2 + (2 * b + 0.5) * 1.85) for b in range(4)]
     bells.build(mats, tower.BELFRY, (inch(420, 52.4), rods, CLOCK[2] + 21 * IN))
+    street.build(mats)
     for m in list(mats.values()):
         if m.users == 0:
             bpy.data.materials.remove(m)
