@@ -15,6 +15,7 @@ Each model lists its shots in models/<slug>/thumbnails.json:
       "scenery": "track",           # track (asphalt, kerbs, fence), field (grass only), sand (flats and dunes) or none
       "exposure": -0.3,             # optional: lower it for a pale subject on pale ground
       "hills": true,                # low distant hills on the horizon
+      "ground": -42,                # optional: the height the scenery sits at, when the model doesn't stand on zero
       "fog": {"center": [-75, 0], "size": 330, "height": 9},  # optional low fog bank (Blender units)
       "hide": ["Marker_", "Prop_"], # object-name prefixes left out of the render
       "shots": {
@@ -333,6 +334,9 @@ def main():
         add_sand()
     if cfg.get("hills", True):
         add_hills(color=(0.24, 0.19, 0.12) if scenery == "sand" else (0.05, 0.06, 0.03))
+    for o in bpy.data.objects:  # the scenery is built around zero: take it to where the model stands
+        if o.name.startswith("Render_"):
+            o.location.z += cfg.get("ground", 0)
     if "fog" in cfg:
         add_fog(**cfg["fog"])
 
