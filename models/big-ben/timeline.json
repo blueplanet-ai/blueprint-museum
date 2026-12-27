@@ -683,7 +683,22 @@
    null
   ],
   [
+   "Room_Brick",
+   722,
+   null
+  ],
+  [
    "Room_Floors",
+   722,
+   null
+  ],
+  [
+   "Room_Levels",
+   722,
+   null
+  ],
+  [
+   "Room_Lift",
    722,
    null
   ],
@@ -693,7 +708,17 @@
    null
   ],
   [
+   "Room_Stairs",
+   722,
+   null
+  ],
+  [
    "Room_Walls",
+   722,
+   null
+  ],
+  [
+   "Room_Weight_Shaft",
    722,
    null
   ],
@@ -714,6 +739,46 @@
   ],
   [
    "Tower_Gilding_West",
+   722,
+   null
+  ],
+  [
+   "Tower_Shaft_East",
+   722,
+   null
+  ],
+  [
+   "Tower_Shaft_North",
+   722,
+   null
+  ],
+  [
+   "Tower_Shaft_South",
+   722,
+   null
+  ],
+  [
+   "Tower_Shaft_West",
+   722,
+   null
+  ],
+  [
+   "Tower_Slits_East",
+   722,
+   null
+  ],
+  [
+   "Tower_Slits_North",
+   722,
+   null
+  ],
+  [
+   "Tower_Slits_South",
+   722,
+   null
+  ],
+  [
+   "Tower_Slits_West",
    722,
    null
   ],
