@@ -6,14 +6,17 @@ A growing digital museum of famous structures and machines, built in Blender and
 
 ## Models
 
+<!-- models:start (written by `npm run readme`, do not edit by hand) -->
 | Model | Status | Folder |
 | :--- | :--- | :--- |
 | [Golden Gate Bridge](https://blueplanet-ai.github.io/blueprint-museum/models/golden-gate-bridge/) | Open: Explore, Inside, Timeline | [`models/golden-gate-bridge`](./models/golden-gate-bridge/) |
 | [Space Shuttle Discovery](https://blueplanet-ai.github.io/blueprint-museum/models/space-shuttle/) | Open: Explore, Inside, Timeline | [`models/space-shuttle`](./models/space-shuttle/) |
 | [McLaren MP4/4](https://blueplanet-ai.github.io/blueprint-museum/models/mclaren-mp4-4/) | Open: Explore, Inside, History | [`models/mclaren-mp4-4`](./models/mclaren-mp4-4/) |
 | [Wright Flyer](https://blueplanet-ai.github.io/blueprint-museum/models/wright-flyer/) | Open: Explore, Inside, History | [`models/wright-flyer`](./models/wright-flyer/) |
+| [Saturn V and Eagle](https://blueplanet-ai.github.io/blueprint-museum/models/saturn-v/) | Open: Explore, Inside, Timeline | [`models/saturn-v`](./models/saturn-v/) |
 | [Big Ben's Clock](https://blueplanet-ai.github.io/blueprint-museum/models/big-ben/) | Open: Explore, Inside, Timeline, History | [`models/big-ben`](./models/big-ben/) |
-| Boeing 747, Artemis SLS and Orion, Great Pyramid, Eiffel Tower | Planned | [`models/`](./models/) |
+| Hoover Dam, Statue of Liberty, Curiosity Mars Rover, Colosseum, Eiffel Tower, Empire State Building, Boeing 747, Great Pyramid of Giza, Ford Model T, Union Pacific Big Boy, Artemis SLS and Orion, Pantheon | Planned | [`models/`](./models/) |
+<!-- models:end -->
 
 ## Working on the site
 
@@ -23,6 +26,7 @@ Needs Node.js 22.
 npm install
 npm run dev        # preview at http://localhost:4321/blueprint-museum/
 npm run build      # build the site into dist/
+npm run readme     # update the Models table above from models/
 ```
 
 - `models/<slug>/exhibit.md`: each exhibit's content. See [adding a model](./docs/adding-a-model.md).
