@@ -8,7 +8,8 @@
     "build": "npm run assets && astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "new-model": "node tools/new-model.mjs"
+    "new-model": "node tools/new-model.mjs",
+    "readme": "node tools/readme-models.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",

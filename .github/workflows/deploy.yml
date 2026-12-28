@@ -18,6 +18,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fails when the Models table in README.md is behind models/. It does not hold up the deploy.
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/readme-models.mjs --check
+
   build:
     runs-on: ubuntu-latest
     steps:
