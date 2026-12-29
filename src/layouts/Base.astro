@@ -60,7 +60,8 @@ const nav = [
   <body>
     <header class:list={['site-header', header]}>
       <div class="wrap">
-        <a class="brand" href={base}>{site.name}</a>
+        {/* On the home page the museum's name is the page's main heading; every other page has its own. */}
+        {path === base ? <h1 class="brand-heading"><a class="brand" href={base}>{site.name}</a></h1> : <a class="brand" href={base}>{site.name}</a>}
         <nav class="site-nav" aria-label="Main">
           {nav.map(n => <a href={n.href} aria-current={path === n.href ? 'page' : undefined}>{n.label}</a>)}
         </nav>

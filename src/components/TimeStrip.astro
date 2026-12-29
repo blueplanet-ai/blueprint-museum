@@ -1,5 +1,5 @@
 ---
-import { type Model, pageUrl, base } from '../lib/models';
+import { type Model, pageUrl, base, statusLabel } from '../lib/models';
 interface Props { models: Model[] }
 const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.sortYear);
 ---
@@ -20,7 +20,7 @@ const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.s
       <li class:list={{ open }}>
         <span class="dot" aria-hidden="true"></span>
         <span class="yr">{m.data.year}</span>
-        {open ? <a href={pageUrl(m)}>{m.data.title}</a> : <span class="nm">{m.data.title}</span>}
+        {open ? <a href={pageUrl(m)}>{m.data.title}</a> : <><span class="nm">{m.data.title}</span><span class="status">{statusLabel[m.data.status]}</span></>}
       </li>
     );
   })}
@@ -129,6 +129,7 @@ const sorted = [...Astro.props.models].sort((a, b) => a.data.sortYear - b.data.s
   li:last-child::before { right: 0; }
   .dot { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: #3a3d45; }
   .yr { font-size: 13px; color: var(--faint); }
+  .status { font-size: 13px; color: var(--faint); }
   li.open .dot { background: var(--accent); }
   li.open .yr { color: var(--accent-soft); }
   li.open a { color: #fff; font-weight: 600; }

@@ -41,6 +41,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-stro
 .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 20px; padding-bottom: 20px; }
 .brand { font-family: var(--serif); font-size: 24px; font-weight: 600; color: #f5f3ee; }
 .brand:hover { color: #fff; }
+.brand-heading { font-size: 24px; line-height: 1.5; } /* takes the same room as the plain link on other pages */
 .site-nav { display: flex; gap: clamp(16px, 3vw, 30px); font-size: 15px; }
 .site-nav a { color: var(--muted); }
 .site-nav a[aria-current="page"], .site-nav a:hover { color: #fff; }
@@ -56,6 +57,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; color: var(--text-stro
 /* Cards */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
 .card { display: flex; flex-direction: column; background: var(--surface); border-radius: 16px; overflow: hidden; color: #f5f3ee; border: 1px solid transparent; transition: transform .2s ease, border-color .2s ease; }
+.card[hidden] { display: none; } /* or the display above beats the filters */
 a.card:hover { transform: translateY(-3px); border-color: #3a3d45; color: #fff; }
 .card img, .card .placeholder { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .card .placeholder { display: grid; place-items: center; background: #15181f; color: #5a5e68; }

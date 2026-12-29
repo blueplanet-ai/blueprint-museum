@@ -12,6 +12,7 @@ const used = new Set(models.map(m => m.data.category));
 // Exhibits people can open (and any being built) come first; the planned ones fold away below.
 const current = models.filter(m => m.data.status !== 'planned');
 const planned = models.filter(m => m.data.status === 'planned');
+const UP_NEXT = 3; // the first planned exhibits, in build order, say "Up next" instead of "Planned"
 const filters = Object.entries(categories).filter(([key]) => used.has(key));
 ---
 <Base header="overlay">
@@ -21,7 +22,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
       <div class="shade"></div>
       <div class="wrap copy">
         <div class="kicker"><span data-hero-label>{i === 0 ? 'Latest' : 'Featured'} exhibit</span> · Live 3D</div>
-        <h1>{/['’]s /.test(m.data.title) ? '' : 'The '}{m.data.title}</h1>
+        <h2>{/['’]s /.test(m.data.title) ? '' : 'The '}{m.data.title}</h2>
         <p>{m.data.summary}</p>
         <div class="actions">
           <a class="btn btn-primary" href={pageUrl(m)}>Explore the model</a>
@@ -63,7 +64,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
       <details class="planned" id="planned">
         <summary class="chip">Planned exhibits (<span data-planned-count>{planned.length}</span>)</summary>
         <div class="grid">
-          {planned.map(m => <ModelCard model={m} />)}
+          {planned.map((m, i) => <ModelCard model={m} upNext={i < UP_NEXT} />)}
         </div>
       </details>
     )}
@@ -79,6 +80,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
   const cards = [...document.querySelectorAll<HTMLElement>('#cards [data-category], #planned [data-category]')];
   const planned = document.querySelector<HTMLDetailsElement>('#planned');
   const plannedCount = document.querySelector<HTMLElement>('[data-planned-count]');
+  let openedByFilter = false;
   for (const b of buttons) {
     b.addEventListener('click', () => {
       const f = b.dataset.filter;
@@ -89,7 +91,10 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
       const coming = shown.filter(c => planned.contains(c)).length;
       plannedCount.textContent = String(coming);
       planned.hidden = coming === 0;
-      if (coming === shown.length) planned.open = true; // nothing to visit yet in this category, so show what is coming
+      // Nothing to visit yet in this category: show what is coming, and fold it away again on leaving.
+      const onlyPlanned = coming === shown.length;
+      if (onlyPlanned && !planned.open) { planned.open = true; openedByFilter = true; }
+      else if (!onlyPlanned && openedByFilter) { planned.open = false; openedByFilter = false; }
     });
   }
 </script>
@@ -101,7 +106,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
   .shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,15,20,.72) 0%, rgba(13,15,20,.38) 38%, rgba(13,15,20,0) 62%), linear-gradient(0deg, rgba(13,15,20,1) 0%, rgba(13,15,20,0) 18%), linear-gradient(180deg, rgba(13,15,20,.6) 0%, rgba(13,15,20,0) 18%); }
   .copy { text-shadow: 0 1px 2px rgba(0,0,0,.25), 0 2px 28px rgba(13,15,20,.45); }
   .copy { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 64px; }
-  .hero h1 { font-size: clamp(40px, 6vw, 68px); max-width: 680px; margin: 14px 0; line-height: 1.02; }
+  .hero h2 { font-size: clamp(40px, 6vw, 68px); max-width: 680px; margin: 14px 0; line-height: 1.02; }
   .hero p { font-size: 18px; color: #d6d2c8; max-width: 520px; margin: 0 0 26px; }
   /* Phones: the picture on top and the words below it, clear of the menu and easy to read. */
   @media (max-width: 700px) {
@@ -109,7 +114,7 @@ const filters = Object.entries(categories).filter(([key]) => used.has(key));
     .hero img { position: static; height: min(58vw, 46vh); min-height: 230px; margin-top: 104px; object-position: 82% 50%; }
     .shade { display: none; }
     .copy { height: auto; padding-top: 22px; padding-bottom: 8px; text-shadow: none; }
-    .hero h1 { margin: 10px 0 12px; }
+    .hero h2 { margin: 10px 0 12px; }
     .hero p { font-size: 17px; margin-bottom: 20px; }
   }
   .planned { margin-top: 28px; }

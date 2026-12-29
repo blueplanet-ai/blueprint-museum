@@ -28,7 +28,7 @@ models/<slug>/
 6. **Preview** with `npm run dev` and open the address it prints. Check every mode on a phone-sized window too, and on a real iPhone once it is live: a desktop browser does not run out of texture memory the way an iPhone does. When a model's textures decode to more than 100 MB, the asset step also writes `model-phone.glb` with smaller textures, and phones and tablets load that one.
 7. **Open a pull request.** GitHub Actions builds the site; after merging to `main` it is published.
 
-`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `added` puts the newest exhibit first on the home page: it holds the top spot as "Latest exhibit" for 30 days, then the open exhibits take weekly turns there as "Featured exhibit". `order` sets the build order of planned and workshop models on the home page (1 is next). Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
+`status` controls where a model appears: `planned` and `workshop` show a "coming" card on the home page and on Through time, and `published` gets its own exhibit page. `added` puts the newest exhibit first on the home page: it holds the top spot as "Latest exhibit" for 30 days, then the open exhibits take weekly turns there as "Featured exhibit". `order` sets the build order of planned and workshop models on the home page (1 is next); the first three planned models say "Up next" on their cards. Until a model has a `card` render, its card shows a line drawing from `src/lib/sketches.ts`, keyed by folder name.
 
 ## Naming convention in Blender
 
