@@ -5,6 +5,7 @@ export const site = {
   description:
     'A growing digital museum of bridges, aircraft, spacecraft and other landmarks of engineering, built in Blender and explorable in your browser. See inside every model.',
   github: 'https://github.com/blueplanet-ai/blueprint-museum',
+  linkedin: 'https://www.linkedin.com/in/chuheel',
 };
 
 // Chuhee's other sites, linked in the footer of every page.
