@@ -153,6 +153,7 @@ export function addStudioEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRe
       groundShown = show;
       ground.visible = show && (current === 'sky' || current === 'golden');
     },
+    groundLevel: () => (current === 'sky' || current === 'golden' ? ground.position.y : null),
     setShadows(on: boolean) {
       key.castShadow = on; // the see-through X-ray parts shouldn't cast shadows
     },

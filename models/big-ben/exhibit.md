@@ -15,6 +15,7 @@ clockwork: true
 scale: "1:1 (1 unit = 1 m)"
 groundColor: "#8a8478"
 ground: [Env_]
+groundLevel: -40.6
 insideHide: [Env_]
 goldenStretch: 2
 scenes:

@@ -14,7 +14,8 @@ timeline: true
 scale: "1:1 (1 unit = 1 m)"
 hide: [Prop_]
 insideHide: [Env_]
-ground: [Env_]
+ground: [Env_, Prop_Pad, Prop_Land, Prop_Site, Prop_Sea]
+terrain: [Env_Moon_Ground]
 groundColor: "#7d8266"
 goldenStretch: 2
 scenes:

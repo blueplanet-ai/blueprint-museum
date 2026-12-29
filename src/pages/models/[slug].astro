@@ -39,6 +39,8 @@ const config = {
   hide: d.hide,
   insideHide: d.insideHide,
   ground: d.ground,
+  groundLevel: d.groundLevel,
+  terrain: d.terrain,
   groundColor: d.groundColor,
   goldenStretch: d.goldenStretch,
   tags: d.tags,
@@ -103,7 +105,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             <button data-zoom="in" aria-label="Zoom in (+)" data-tip="Zoom in · hold to keep going" data-key="+"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
             <button data-zoom="out" aria-label="Zoom out (−)" data-tip="Zoom out · hold to keep going" data-key="−"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
             <span class="sep" aria-hidden="true"></span>
-            {d.ground.length > 0 && <button data-ground aria-pressed="true" aria-label="Hide the ground (G)" data-tip="Ground: hide it to see underneath" data-key="G"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 20h14M12 4l5 9H7z" /></svg></button>}
+            <button data-ground aria-pressed="true" aria-label="Hide the ground (G)" data-tip="Ground: hide it to see underneath" data-key="G"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 20h14M12 4l5 9H7z" /></svg></button>
             {d.hotspots.length > 0 && <button data-markers aria-pressed="false" aria-label="Show the numbered labels (L)" data-tip="Labels: show the numbered points" data-key="L"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M11 9l1.5-1v8" /></svg></button>}
             <button data-reset aria-label="Back to the starting view (H)" data-tip="Back to the starting view" data-key="H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10" /></svg></button>
           </div>
@@ -362,6 +364,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
   .nav-rail { position: absolute; right: 12px; top: 68px; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(13,15,20,.55); border: 1px solid var(--line); }
   .nav-rail button { position: relative; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(13,15,20,.85); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
   .nav-rail button:hover { border-color: #6a6f7d; }
+  .nav-rail button:disabled { opacity: 0.35; cursor: default; }
   .nav-rail button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #16100c; }
   .nav-rail svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .nav-rail .sep { height: 1px; background: var(--line-2); margin: 1px 6px; }
@@ -508,6 +511,12 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
     .closeup { width: 38%; top: 34px; }
     .shell:fullscreen, .shell:global(.filled) { grid-template: minmax(0, 1fr) auto minmax(0, 34%) / minmax(0, 1fr); }
     .shell:fullscreen .panel, .shell:global(.filled) .panel { grid-area: 3 / 1; overflow-y: auto; }
+  }
+  /* A short window: the stage is not tall enough for the full-size buttons. */
+  @media (max-height: 760px) and (min-width: 761px) {
+    .nav-rail { gap: 4px; padding: 4px; }
+    .nav-rail button { width: 38px; height: 36px; }
+    .nav-rail .sep { display: none; }
   }
   /* A phone on its side: short, so keep the buttons compact. */
   @media (max-height: 480px) and (min-width: 761px) {

@@ -57,6 +57,8 @@ const models = defineCollection({
     hide: z.array(z.string()).default([]), // object-name prefixes hidden outside Timeline mode
     insideHide: z.array(z.string()).default([]), // also hidden in Inside mode
     ground: z.array(z.string()).default([]), // object-name prefixes the "ground" button can hide, to see underneath
+    groundLevel: z.number().default(0), // the height of that ground; the camera stays above it while it shows
+    terrain: z.array(z.string()).default([]), // those of the ground objects that are hills, for the camera to stay above too
     groundColor: z.string().regex(/^#[0-9a-f]{6}$/).optional(), // studio environment: the outdoor backdrops' ground, to match the model's own
     goldenStretch: z.number().min(1).max(4).optional(), // studio environment: carry the Golden hour colors this many times higher, for a tall model
     // Words pinned to the model in Explore from the start, such as Front and Back when that is not obvious.
