@@ -142,7 +142,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
             <div class="backdrops">
               <h2 class="panel-title">Backdrop</h2>
               <div class="seg" role="group" aria-label="Backdrop">
-                {backdrops.map(([key, label]) => <button data-backdrop={key} aria-pressed={String(key === startBackdrop)} hidden={key === 'space'}>{label}</button>)}
+                {backdrops.map(([key, label]) => <button data-backdrop={key} aria-pressed={key === startBackdrop ? 'true' : 'false'} hidden={key === 'space'}>{label}</button>)}
               </div>
             </div>
             {d.clockwork && (
@@ -172,7 +172,7 @@ const repoFolder = `https://github.com/blueplanet-ai/blueprint-museum/tree/main/
                   <div class="moving-row" data-moving-part>
                     <span>{m.name}</span>
                     <div class="seg" role="group" aria-label={m.name}>
-                      {m.states.map((label, i) => <button aria-pressed={String(i === (m.rest ?? 0))}>{label}</button>)}
+                      {m.states.map((label, i) => <button aria-pressed={i === (m.rest ?? 0) ? 'true' : 'false'}>{label}</button>)}
                     </div>
                   </div>
                 ))}
