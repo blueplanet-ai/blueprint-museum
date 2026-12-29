@@ -3,11 +3,11 @@ import { categories } from '../site.config';
 import { type Model, assetUrl, getHistory, pageUrl, statusLabel } from '../lib/models';
 import Silhouette from './Silhouette.astro';
 
-interface Props { model: Model }
-const { model } = Astro.props;
+interface Props { model: Model; upNext?: boolean }
+const { model, upNext = false } = Astro.props;
 const d = model.data;
 const open = d.status === 'published';
-const badges = [d.parts.length && 'Inside view', d.timeline && 'Timeline', (await getHistory(model)) && 'History'].filter(Boolean);
+const badges = [d.parts.length && 'Inside view', d.timeline && '3D timeline', (await getHistory(model)) && 'Photo history'].filter(Boolean);
 const Tag = open ? 'a' : 'div';
 ---
 <Tag class:list={['card', { upcoming: !open }]} href={open ? pageUrl(model) : undefined} data-category={d.category}>
@@ -15,6 +15,6 @@ const Tag = open ? 'a' : 'div';
   <div class="body">
     <div class="meta">{categories[d.category as keyof typeof categories]} · {d.year}</div>
     <h3>{d.title}</h3>
-    {open ? <div class="badges">{badges.map(b => <span class="badge">{b}</span>)}</div> : <div class="status">{statusLabel[d.status]}</div>}
+    {open ? <div class="badges">{badges.map(b => <span class="badge">{b}</span>)}</div> : <div class="status">{upNext ? 'Up next' : statusLabel[d.status]}</div>}
   </div>
 </Tag>
