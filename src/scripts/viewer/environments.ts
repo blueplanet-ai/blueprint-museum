@@ -138,6 +138,8 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
   setBackdrop('golden');
 
   let shadowsOn = true;
+  let glass = false;
+  let groundShown = true;
   return {
     backdrops: ['studio', 'sky', 'golden'] as Backdrop[],
     setBackdrop,
@@ -163,8 +165,15 @@ export function addBayEnvironment(scene: THREE.Scene, renderer: THREE.WebGLRende
     },
     /** X-ray shows the bridge alone, on the dark: glass is hard to see against the water. */
     setGlass(on: boolean) {
-      water.visible = !on;
+      glass = on;
+      water.visible = groundShown && !glass;
     },
+    /** The water is the bay's ground. */
+    setGround(show: boolean) {
+      groundShown = show;
+      water.visible = groundShown && !glass;
+    },
+    groundLevel: () => (glass ? null : 0),
     /** X-ray parts are see-through, so they shouldn't throw shadows. */
     setShadows(on: boolean) {
       if (on === shadowsOn) return;

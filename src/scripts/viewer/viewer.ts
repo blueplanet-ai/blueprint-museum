@@ -17,6 +17,7 @@ import { createTimeline, type Timeline } from './timeline';
 import { createMovingParts, type MovingPart } from './moving';
 import { createCloseup, type Closeup } from './closeup';
 import { createClockwork } from './clockwork';
+import { createTerrain } from './terrain';
 
 type Vec3 = [number, number, number];
 export interface View { position: Vec3; target: Vec3 }
@@ -35,6 +36,8 @@ export interface ViewerConfig {
   hide: string[];
   insideHide: string[];
   ground: string[]; // object-name prefixes the ground button hides, so the model can be seen from below
+  groundLevel: number; // the height of the model's own ground
+  terrain: string[]; // the ground objects with hills, which the camera also stays above
   groundColor?: string; // the outdoor ground of the studio environment, to match the model's own
   goldenStretch?: number; // studio environment: carry the Golden hour colors this many times higher, for a tall model
   tags: { label: string; object: string; at: Vec3; main?: boolean; scene?: string }[]; // words pinned to the model in Explore, such as Front and Back
@@ -50,6 +53,8 @@ export interface ViewerConfig {
 type Mode = 'explore' | 'inside' | 'timeline' | 'history';
 
 const CAMERA_MOVE_SECONDS = 1.4;
+const EYE_HEIGHT = 0.3; // the lowest the camera goes over a visible ground; closer, the lens would cut through it
+const HILL_CLEARANCE = 1; // more over a slope
 const HIGHLIGHT = new THREE.Color('#ff6a33');
 const CUT_FACE = new THREE.Color('#ffd23f'); // cut faces: yellow, so they stand out from an orange model
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -141,7 +146,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     setShadows?: (on: boolean) => void;
     fadeSky?: () => void;
     widenShadows?: () => void;
-    setGround?: (show: boolean) => void;
+    setGround: (show: boolean) => void;
+    groundLevel: () => number | null; // the height of the backdrop's ground, or null while there is none (hidden by the button counts as there)
     setGlass?: (on: boolean) => void; // X-ray on or off
     fitShadows?: (half: number) => void;
     backdrops: Backdrop[];
@@ -150,10 +156,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   };
   if (config.environment === 'bay') {
     env = addBayEnvironment(scene, renderer);
-    controls.maxPolarAngle = Math.PI * 0.49;
   } else if (config.environment === 'showroom') {
     env = addShowroomEnvironment(scene, renderer);
-    controls.maxPolarAngle = Math.PI * 0.495; // stay above the floor
   } else {
     env = addStudioEnvironment(scene, renderer, config.groundColor, config.goldenStretch);
   }
@@ -200,7 +204,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       if (env.backdrops.includes(name)) env.setBackdrop(name);
       if (fromSky && onward && name === 'space') env.fadeSky?.(); // out of the air
       if (name === 'sky') env.widenShadows?.();
-      env.setGround?.(name !== 'sky'); // the story brings its own sea or land
+      storyGround = name === 'sky'; // the story brings its own sea or land
+      env.setGround(groundShown && !storyGround);
     }, setClock: clockwork?.story })
     : null;
 
@@ -221,6 +226,80 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     return i;
   };
 
+  // --- The ground ---
+  // While a ground is in sight, the camera stays above it. Hidden with the ground button (see setGround), or
+  // where there is none (X-ray, a clock on its own in the studio), the model can be seen from every side.
+  let groundShown = true;
+  let storyGround = false; // a timeline phase with its own sea or land, instead of the backdrop's
+  const groundParts: THREE.Object3D[] = [];
+  for (const o of named) if (startsWithAny(o.name, config.ground)) o.traverse(c => groundParts.push(c));
+  // Something that only stands on the ground and is also a part to look at (a launching rail) is no ground by itself.
+  const partNames = config.parts.flatMap(p => p.match);
+  const groundSurfaces = groundParts.filter(o => (o as THREE.Mesh).isMesh && !startsWithAny(blenderName(o), partNames));
+  const backdropLevel = () => (storyGround ? null : env.groundLevel());
+  /** Is there anything for the ground button to hide or show right now? */
+  const groundHere = () => backdropLevel() !== null || groundParts.some(o => (o as THREE.Mesh).isMesh && shown(o));
+  /** The height the camera has to stay above, or null when it may go anywhere. */
+  function lockLevel() {
+    if (!groundShown) return null;
+    const own = groundSurfaces.some(shown) ? config.groundLevel : null;
+    const backdrop = backdropLevel();
+    return own === null ? backdrop : backdrop === null ? own : Math.max(own, backdrop);
+  }
+  // Hills rise above that level.
+  const hills = groundSurfaces.filter(o => startsWithAny(blenderName(o), config.terrain)) as THREE.Mesh[];
+  const heightOf = hills.length ? createTerrain(hills) : null;
+  const hillHeight = (x: number, z: number) => (heightOf && hills.some(shown) ? heightOf(x, z) : -Infinity);
+  /** The lowest the camera may be at this point. */
+  const lowest = (level: number, p: THREE.Vector3) => Math.max(level + EYE_HEIGHT, hillHeight(p.x, p.z) + HILL_CLEARANCE);
+  /** Turn a camera position up around its target, at the same distance, until it clears the ground. */
+  function liftAbove(level: number, position: THREE.Vector3, target: THREE.Vector3) {
+    target.y = Math.max(target.y, level);
+    const distance = position.distanceTo(target);
+    const out = new THREE.Vector3(position.x - target.x, 0, position.z - target.z);
+    if (out.lengthSq() < 1e-6) out.set(0, 0, 1);
+    out.normalize();
+    // Turning up also brings it closer in, over other ground, so look again a few times.
+    for (let i = 0; i < 4; i++) {
+      const low = lowest(level, position);
+      if (position.y >= low) return;
+      const rise = Math.min(low - target.y, distance * 0.99);
+      position.copy(target).addScaledVector(out, Math.sqrt(distance * distance - rise * rise));
+      position.y = low;
+    }
+  }
+  const liftedP = new THREE.Vector3();
+  const liftedT = new THREE.Vector3();
+  let lastLevel: number | null = null;
+  let rising = false; // gliding up, after a ground appeared above the camera
+  /** Before the controls' own update: how far down they may turn the camera. */
+  function limitTurning() {
+    controls.maxPolarAngle = Math.PI;
+    if (move) { rising = false; return; }
+    const level = lockLevel();
+    // A ground can appear above the camera: shown again, or brought by a backdrop.
+    if (level !== lastLevel) rising = level !== null && !reducedMotion.matches;
+    lastLevel = level;
+    if (level === null) return;
+    const low = Math.min(lowest(level, camera.position), rising ? camera.position.y : Infinity);
+    controls.maxPolarAngle = Math.acos(THREE.MathUtils.clamp((low - controls.target.y) / camera.position.distanceTo(controls.target), -1, 1));
+  }
+  /** After it: zooming out, sliding the view or turning toward a hill can bring the camera under the ground too. */
+  function stayAbove(dt: number) {
+    const level = move ? null : lockLevel();
+    if (level === null) return;
+    liftedP.copy(camera.position);
+    liftedT.copy(controls.target);
+    liftAbove(level, liftedP, liftedT);
+    const off = liftedP.distanceTo(camera.position) + liftedT.distanceTo(controls.target);
+    if (off < camera.position.distanceTo(controls.target) * 0.002) rising = false;
+    if (off === 0) return;
+    const step = rising ? 1 - Math.exp(-5 * dt) : 1;
+    camera.position.lerp(liftedP, step);
+    controls.target.lerp(liftedT, step);
+    camera.lookAt(controls.target);
+  }
+
   // --- Camera moves ---
   let move: null | { t: number; fromP: THREE.Vector3; fromT: THREE.Vector3; toP: THREE.Vector3; toT: THREE.Vector3 } = null;
   controls.addEventListener('start', () => { move = null; });
@@ -229,6 +308,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   function moveCamera(view: { position: Vec3 | THREE.Vector3; target: Vec3 | THREE.Vector3 }, instant = reducedMotion.matches) {
     const toP = toVector(view.position);
     const toT = toVector(view.target);
+    const level = lockLevel();
+    if (level !== null) liftAbove(level, toP, toT);
     if (instant) {
       camera.position.copy(toP);
       controls.target.copy(toT);
@@ -253,7 +334,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     const radius = b.getBoundingSphere(new THREE.Sphere()).radius;
     const dist = (radius * margin) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2));
     const dir = camera.position.clone().sub(controls.target).normalize();
-    if (config.environment !== 'studio' && dir.y < 0.15) dir.y = 0.15;
+    if (config.environment !== 'studio' && lockLevel() !== null && dir.y < 0.15) dir.y = 0.15;
     moveCamera({ position: center.clone().addScaledVector(dir.normalize(), dist), target: center });
   }
 
@@ -628,7 +709,8 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     if (wasInside) leaveInside();
     if (mode === 'explore' && next !== 'explore') clearHotspot();
     env.setBackdrop(backdrop); // the timeline and X-ray may have changed it
-    env.setGround?.(groundShown);
+    storyGround = false;
+    env.setGround(groundShown);
     env.setGlass?.(false);
     mode = next;
     env.setShadows?.(next !== 'inside');
@@ -691,22 +773,25 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
   // Ground button: moving the ground to another layer hides it (and its shadow) from the camera
   // without touching its visibility, which the timeline and the modes manage.
   const GROUND_OFF = 2;
-  const groundParts: THREE.Object3D[] = [];
-  for (const o of named) if (startsWithAny(o.name, config.ground)) o.traverse(c => groundParts.push(c));
   const groundButton = $('[data-ground]') as HTMLButtonElement | null;
-  let groundShown = true;
   function setGround(show: boolean) {
     groundShown = show;
     for (const o of groundParts) o.layers.set(show ? 0 : GROUND_OFF);
-    env.setGround?.(show);
+    env.setGround(show && !storyGround);
     groundButton?.setAttribute('aria-pressed', String(show));
     groundButton?.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} the ground (G)`);
+    groundButton?.setAttribute('data-tip', show ? 'Ground: hide it to see underneath' : 'Ground: show it again');
   }
   /** Bring the ground back when what was picked is part of it, such as a launching rail. */
   function needGround(objects: THREE.Object3D[]) {
     if (!groundShown && objects.some(o => groundParts.includes(o))) setGround(true);
   }
   groundButton?.addEventListener('click', () => setGround(!groundShown));
+  /** Dim the button where there is no ground, such as in X-ray. */
+  function showGroundButton() {
+    const off = !groundHere();
+    if (groundButton && groundButton.disabled !== off) groundButton.disabled = off;
+  }
 
   // Backdrop buttons: each model starts in its own look; once a visitor picks a backdrop, it is
   // remembered and used on every exhibit that offers it.
@@ -831,7 +916,7 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
     else if (e.key === 'r' || e.key === 'R') setNavMode('rotate');
     else if (e.key === 'p' || e.key === 'P') setNavMode('pan');
     else if (e.key === 'h' || e.key === 'H') goHome();
-    else if ((e.key === 'g' || e.key === 'G') && groundParts.length) setGround(!groundShown);
+    else if ((e.key === 'g' || e.key === 'G') && groundHere()) setGround(!groundShown);
     else if ((e.key === 'l' || e.key === 'L') && markersButton && mode === 'explore') setMarkers(!markersShown);
     else return;
     e.preventDefault();
@@ -871,7 +956,10 @@ export async function createViewer(root: HTMLElement, config: ViewerConfig) {
       controls.target.lerpVectors(move.fromT, move.toT, e);
       if (move.t === 1) move = null;
     }
+    limitTurning();
     controls.update();
+    stayAbove(dt);
+    showGroundButton();
     smoke?.update();
     env.update?.(camera, dt, controls.target);
     updateLabels();

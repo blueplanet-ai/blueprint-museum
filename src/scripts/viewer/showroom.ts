@@ -114,7 +114,10 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
   key.shadow.radius = 4;
   const rim = new THREE.DirectionalLight(0xffffff, 2);
   const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 0.3);
-  scene.add(key, key.target, rim, rim.target, fill);
+  // With the floor hidden the car can be seen from below, where no light reaches: one more, from under it.
+  const under = new THREE.DirectionalLight(0xffffff, 3);
+  under.visible = false;
+  scene.add(key, key.target, rim, rim.target, fill, under, under.target);
 
   // Floors and scenery for each backdrop, built once the model's size is known.
   const sets = new Map<Backdrop, THREE.Group>();
@@ -122,6 +125,15 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
   shadowCatcher.rotation.x = -Math.PI / 2;
   shadowCatcher.receiveShadow = true;
   let contact: THREE.Mesh | null = null;
+  const grounds: THREE.Object3D[] = []; // what the ground button hides: the floors, and the whole track
+  let groundShown = true;
+  let shadowsOn = true;
+  function showGround() {
+    for (const g of grounds) g.visible = groundShown;
+    shadowCatcher.visible = groundShown;
+    under.visible = !groundShown;
+    if (contact) contact.visible = groundShown && shadowsOn;
+  }
   const floorY = { value: 0 };
 
   const skyMat = skyMaterial(GOLDEN_SKY);
@@ -245,6 +257,8 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
     key.shadow.camera.updateProjectionMatrix();
     key.target.position.copy(center);
     rim.target.position.copy(center);
+    under.target.position.copy(center);
+    under.position.copy(center).add(new THREE.Vector3(3, -10, 2));
 
     // Showroom: a polished dark plinth floor that fades into the dark, with a pool of light.
     const showroom = new THREE.Group();
@@ -271,6 +285,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       floor.position.set(center.x, y, center.z);
       floor.receiveShadow = true;
       showroom.add(floor);
+      grounds.push(floor);
     }
 
     // Pit lane garage: epoxy floor with painted bay lines, walls, strip lights, tyre stacks and
@@ -309,6 +324,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       floor.position.set(center.x, y, center.z);
       floor.receiveShadow = true;
       pitlane.add(floor);
+      grounds.push(floor);
 
       const wallTex = canvasTexture(512, (g, s) => {
         g.fillStyle = '#d9dbde';
@@ -455,6 +471,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
         strip.position.x = -2;
       }
       track.add(strip, grass);
+      grounds.push(strip, grass);
       track.position.set(center.x, y, center.z);
     }
 
@@ -485,6 +502,7 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
       floor.position.set(center.x, y, center.z);
       floor.receiveShadow = true;
       blueprint.add(floor);
+      grounds.push(floor);
     }
 
     sets.set('studio', showroom);
@@ -547,8 +565,14 @@ export function addShowroomEnvironment(scene: THREE.Scene, renderer: THREE.WebGL
     },
     setShadows(on: boolean) {
       key.castShadow = on;
-      if (contact) contact.visible = on;
+      shadowsOn = on;
+      showGround();
     },
+    setGround(show: boolean) {
+      groundShown = show;
+      showGround();
+    },
+    groundLevel: () => floorY.value,
     backdrops: BACKDROPS,
     setBackdrop: apply,
     get backdrop() {

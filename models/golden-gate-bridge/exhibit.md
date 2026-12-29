@@ -18,6 +18,8 @@ view:
   target: [0, 9.5, 0]
 hide: [Prop_]
 insideHide: [Env_]
+ground: [Env_] # and the bay's water
+terrain: [Env_Marin, Env_Presidio]
 section:
   axis: x
   start: 0.41
